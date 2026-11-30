@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto'
 import CryptoJS from 'crypto-js'
 import { BaseEndpointTypes } from '../endpoint/reserve'
 
-export interface SignatureParams {
+interface SignatureParams {
   method: string
   path: string
   timestamp: number
@@ -14,7 +14,7 @@ export interface SignatureParams {
 
 // The provider signs the method, the timestamp, the nonce, the path, the user ID
 // and the agreement number, one per line, with HMAC-SHA256 and base64 output.
-export const signRequest = (params: SignatureParams): Record<string, string> => {
+const signRequest = (params: SignatureParams): Record<string, string> => {
   const { method, path, timestamp, nonce, userId, agreementNumber, hmacSecret } = params
   const message = [method, timestamp, nonce, path, userId, agreementNumber].join('\n')
   const signature = CryptoJS.HmacSHA256(message, hmacSecret).toString(CryptoJS.enc.Base64)

@@ -1,9 +1,6 @@
+import crypto from 'crypto'
 import { BaseEndpointTypes } from '../../src/endpoint/reserve'
-import {
-  SignatureParams,
-  buildPositionHeaders,
-  signRequest,
-} from '../../src/transport/authentication'
+import { buildPositionHeaders } from '../../src/transport/authentication'
 
 const PATH = '/api/b2c/v1/securities/portfolios/900000001/positions'
 const USER_ID = '31415926'
@@ -23,19 +20,19 @@ const settings = {
   AMINA_AGREEMENT_NUMBER: AGREEMENT,
 } as unknown as BaseEndpointTypes['Settings']
 
-describe('signRequest', () => {
-  const params: SignatureParams = {
-    method: 'GET',
-    path: PATH,
-    timestamp: TIMESTAMP,
-    nonce: NONCE,
-    userId: USER_ID,
-    agreementNumber: AGREEMENT,
-    hmacSecret: HMAC_SECRET,
-  }
+describe('buildPositionHeaders signature', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
 
   it('signs the six lines with HMAC-SHA256 and base64 in the provider order', () => {
-    expect(signRequest(params)).toEqual({
+    jest.spyOn(Date, 'now').mockReturnValue(TIMESTAMP * 1000)
+    jest.spyOn(crypto, 'randomUUID').mockReturnValue(NONCE)
+
+    expect(buildPositionHeaders({ path: PATH, accessToken: ACCESS_TOKEN, settings })).toEqual({
+      Authorization: `Bearer ${ACCESS_TOKEN}`,
+      'X-Request-Id': NONCE,
+      'X-Correlation-Id': NONCE,
       'Amina-Nonce': NONCE,
       'Amina-Timestamp': '1700000000',
       'Amina-Uri': PATH,

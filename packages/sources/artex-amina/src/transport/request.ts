@@ -26,10 +26,24 @@ export interface PositionsReply {
 export const positionsPath = (portfolio: string): string =>
   `/api/b2c/v1/securities/portfolios/${portfolio}/positions`
 
-const invalidReply = (): AdapterError =>
-  new AdapterError({
-    statusCode: 502,
-    message: 'The provider returned an unusable positions reply',
+const sendPositionsPage = async (
+  requester: Requester,
+  requestKey: string,
+  context: EndpointContext<BaseEndpointTypes>,
+  path: string,
+  page: number,
+  accessToken: string,
+) =>
+  requester.request<PositionsReply>(requestKey, {
+    baseURL: context.adapterSettings.API_ENDPOINT,
+    url: path,
+    method: 'GET',
+    params: { page, size: PAGE_SIZE },
+    headers: buildPositionHeaders({
+      path,
+      accessToken,
+      settings: context.adapterSettings,
+    }),
   })
 
 /**
@@ -56,31 +70,25 @@ export const fetchPositionsPage = async (
     transportName,
   })
 
-  const send = async (accessToken: string) =>
-    requester.request<PositionsReply>(requestKey, {
-      baseURL: context.adapterSettings.API_ENDPOINT,
-      url: path,
-      method: 'GET',
-      params: { page, size: PAGE_SIZE },
-      headers: buildPositionHeaders({
-        path,
-        accessToken,
-        settings: context.adapterSettings,
-      }),
-    })
-
   // A login or refresh failure is not a page failure: it propagates as the auth
   // error and never reaches the page 401 handling below.
   const accessToken = await tokens.getAccessToken()
 
   let response
   try {
-    response = await send(accessToken)
+    response = await sendPositionsPage(requester, requestKey, context, path, page, accessToken)
   } catch (error) {
     if ((error as AdapterDataProviderError).providerStatusCode !== 401) {
       throw error
     }
-    response = await send(await tokens.renew())
+    response = await sendPositionsPage(
+      requester,
+      requestKey,
+      context,
+      path,
+      page,
+      await tokens.renew(),
+    )
   }
 
   const reply = response.response?.data
@@ -89,7 +97,10 @@ export const fetchPositionsPage = async (
     typeof reply?.totalPages !== 'number' ||
     typeof reply?.last !== 'boolean'
   ) {
-    throw invalidReply()
+    throw new AdapterError({
+      statusCode: 502,
+      message: 'The provider returned an unusable positions reply',
+    })
   }
 
   return reply

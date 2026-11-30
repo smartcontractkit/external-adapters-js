@@ -6,7 +6,7 @@ export const config = new AdapterConfig(
       description:
         'The AMINA API origin, without a path. The production and the sandbox environment have separate hosts and credentials',
       type: 'string',
-      required: true,
+      default: 'https://integration.aminagroup.io',
       sensitive: false,
     },
     AMINA_USER_ID: {
