@@ -4,23 +4,23 @@ import { SubscriptionTransport } from '@chainlink/external-adapter-framework/tra
 import { AdapterResponse, makeLogger, sleep } from '@chainlink/external-adapter-framework/util'
 import { Requester } from '@chainlink/external-adapter-framework/util/requester'
 import { AdapterError } from '@chainlink/external-adapter-framework/validation/error'
-import { BaseEndpointTypes, inputParameters } from '../endpoint/positions'
+import { BaseEndpointTypes, inputParameters } from '../endpoint/reserve'
 import { TokenManager } from './auth'
 import { fetchAllPositions } from './request'
 
-const logger = makeLogger('PositionsTransport')
+const logger = makeLogger('ReserveTransport')
 
 type RequestParams = typeof inputParameters.validated
 
-type PositionsTransportTypes = BaseEndpointTypes
+type ReserveTransportTypes = BaseEndpointTypes
 
-export class PositionsTransport extends SubscriptionTransport<PositionsTransportTypes> {
+export class ReserveTransport extends SubscriptionTransport<ReserveTransportTypes> {
   requester!: Requester
   tokens!: TokenManager
 
   override async initialize(
-    dependencies: TransportDependencies<PositionsTransportTypes>,
-    adapterSettings: PositionsTransportTypes['Settings'],
+    dependencies: TransportDependencies<ReserveTransportTypes>,
+    adapterSettings: ReserveTransportTypes['Settings'],
     endpointName: string,
     transportName: string,
   ): Promise<void> {
@@ -30,7 +30,7 @@ export class PositionsTransport extends SubscriptionTransport<PositionsTransport
   }
 
   async backgroundHandler(
-    context: EndpointContext<PositionsTransportTypes>,
+    context: EndpointContext<ReserveTransportTypes>,
     entries: RequestParams[],
   ): Promise<void> {
     await Promise.all(entries.map(async (param) => this.handleRequest(context, param)))
@@ -38,10 +38,10 @@ export class PositionsTransport extends SubscriptionTransport<PositionsTransport
   }
 
   async handleRequest(
-    context: EndpointContext<PositionsTransportTypes>,
+    context: EndpointContext<ReserveTransportTypes>,
     param: RequestParams,
   ): Promise<void> {
-    let response: AdapterResponse<PositionsTransportTypes['Response']>
+    let response: AdapterResponse<ReserveTransportTypes['Response']>
     try {
       response = await this.buildResponse(context, param)
     } catch (error) {
@@ -61,9 +61,9 @@ export class PositionsTransport extends SubscriptionTransport<PositionsTransport
   }
 
   async buildResponse(
-    context: EndpointContext<PositionsTransportTypes>,
+    context: EndpointContext<ReserveTransportTypes>,
     params: RequestParams,
-  ): Promise<AdapterResponse<PositionsTransportTypes['Response']>> {
+  ): Promise<AdapterResponse<ReserveTransportTypes['Response']>> {
     const { portfolio, isin, agreementNumber } = params
     // The login is not part of the time that the positions GET takes.
     await this.tokens.getAccessToken()
@@ -119,9 +119,9 @@ export class PositionsTransport extends SubscriptionTransport<PositionsTransport
     }
   }
 
-  getSubscriptionTtlFromConfig(adapterSettings: PositionsTransportTypes['Settings']): number {
+  getSubscriptionTtlFromConfig(adapterSettings: ReserveTransportTypes['Settings']): number {
     return adapterSettings.WARMUP_SUBSCRIPTION_TTL
   }
 }
 
-export const httpTransport = new PositionsTransport()
+export const httpTransport = new ReserveTransport()

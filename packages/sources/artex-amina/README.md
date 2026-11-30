@@ -23,13 +23,13 @@ There are no rate limits for this adapter.
 
 ## Input Parameters
 
-| Required? |   Name   |     Description     |  Type  |             Options              |   Default   |
-| :-------: | :------: | :-----------------: | :----: | :------------------------------: | :---------: |
-|           | endpoint | The endpoint to use | string | [positions](#positions-endpoint) | `positions` |
+| Required? |   Name   |     Description     |  Type  |           Options            |  Default  |
+| :-------: | :------: | :-----------------: | :----: | :--------------------------: | :-------: |
+|           | endpoint | The endpoint to use | string | [reserve](#reserve-endpoint) | `reserve` |
 
-## Positions Endpoint
+## Reserve Endpoint
 
-`positions` is the only supported name for this endpoint.
+`reserve` is the only supported name for this endpoint.
 
 ### Input Params
 
@@ -46,7 +46,7 @@ Request:
 ```json
 {
   "data": {
-    "endpoint": "positions",
+    "endpoint": "reserve",
     "portfolio": "900000001",
     "isin": "DE0000000001",
     "agreementNumber": "111111-1"

@@ -4,7 +4,7 @@ import {
 } from '@chainlink/external-adapter-framework/adapter/por'
 import { InputParameters } from '@chainlink/external-adapter-framework/validation'
 import { config } from '../config'
-import { httpTransport } from '../transport/positions'
+import { httpTransport } from '../transport/reserve'
 
 export const inputParameters = new InputParameters(
   {
@@ -49,7 +49,7 @@ export type BaseEndpointTypes = {
 }
 
 export const endpoint = new PoRProviderEndpoint({
-  name: 'positions',
+  name: 'reserve',
   aliases: [],
   transport: httpTransport,
   inputParameters,

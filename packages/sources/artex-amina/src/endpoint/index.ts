@@ -1,1 +1,1 @@
-export { endpoint as positions } from './positions'
+export { endpoint as reserve } from './reserve'

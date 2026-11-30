@@ -3,7 +3,7 @@ import CensorList from '@chainlink/external-adapter-framework/util/censor/censor
 import { Requester } from '@chainlink/external-adapter-framework/util/requester'
 import { AdapterError } from '@chainlink/external-adapter-framework/validation/error'
 import { randomUUID } from 'crypto'
-import { BaseEndpointTypes } from '../endpoint/positions'
+import { BaseEndpointTypes } from '../endpoint/reserve'
 import { toProviderError } from './utils'
 
 const logger = makeLogger('AminaTokenManager')

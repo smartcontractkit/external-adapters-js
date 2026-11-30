@@ -1,5 +1,5 @@
 import { createHmac, randomUUID } from 'crypto'
-import { BaseEndpointTypes } from '../endpoint/positions'
+import { BaseEndpointTypes } from '../endpoint/reserve'
 
 type PositionHeadersInput = {
   path: string
