@@ -1,14 +1,10 @@
+import type { SubscriptionDeltas } from '@chainlink/external-adapter-framework/transports/abstract/streaming'
+
 export const toNumber = (s?: string | number) => {
   if (s === undefined || s === null || String(s).trim() === '') return undefined
   const number = Number(s)
   if (!isFinite(number)) return undefined
   return number
-}
-
-type SubscriptionDeltas<T> = {
-  desired: T[]
-  new: T[]
-  stale: T[]
 }
 
 /**
