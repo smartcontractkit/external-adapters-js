@@ -16,7 +16,6 @@ type RequestParams = typeof inputParameters.validated
 
 export class SsaHttpTransport extends HttpTransport<HttpTransportTypes> {
   private authManager!: AuthManager
-  private bearerToken = ''
 
   constructor() {
     const transportConfig: HttpTransportConfig<HttpTransportTypes> = {
@@ -27,7 +26,7 @@ export class SsaHttpTransport extends HttpTransport<HttpTransportTypes> {
           baseURL: settings.API_ENDPOINT,
           url: '/api/v1/ssa/getAllScores',
           headers: {
-            Authorization: `Bearer ${this.bearerToken}`,
+            Authorization: `Bearer ${this.authManager.getToken()}`,
             apikey: settings.SPGI_APIKEY,
             Accept: 'application/json',
             'Content-Type': 'application/json',
@@ -46,22 +45,23 @@ export class SsaHttpTransport extends HttpTransport<HttpTransportTypes> {
     transportName: string,
   ): Promise<void> {
     await super.initialize(dependencies, adapterSettings, endpointName, transportName)
-    this.authManager = new AuthManager(this.requester, {
+    this.authManager = AuthManager.getInstance(this.requester, {
       AUTH_API_ENDPOINT: adapterSettings.AUTH_API_ENDPOINT,
       SPGI_CLIENT_ID: adapterSettings.SPGI_CLIENT_ID,
       BACKGROUND_EXECUTE_MS_HTTP: adapterSettings.BACKGROUND_EXECUTE_MS_HTTP,
     })
   }
 
-  // The token is shared by every entry of the batch, so it is refreshed once
-  // before the scores GET. An empty batch makes no provider call.
+  // One token holder serves every entry of the batch; it is refreshed once
+  // before the scores GET and the transport keeps no token. An empty batch
+  // makes no provider call.
   override async backgroundHandler(
     context: EndpointContext<HttpTransportTypes>,
     entries: RequestParams[],
   ): Promise<void> {
     if (entries.length) {
       try {
-        this.bearerToken = await this.authManager.getBearerToken()
+        await this.authManager.getBearerToken()
       } catch (e) {
         // The login path rejects with an AdapterError that carries the status
         // code and the message to publish, so this catch reuses them.

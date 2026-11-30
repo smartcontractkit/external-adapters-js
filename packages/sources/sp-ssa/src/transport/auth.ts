@@ -25,10 +25,30 @@ export class AuthManager {
   private latestToken: TokenDuration | undefined
   private requester: Requester
   private settings: AuthSettings
+  private static instance: AuthManager
 
   constructor(requester: Requester, settings: AuthSettings) {
     this.requester = requester
     this.settings = settings
+  }
+
+  static getInstance(requester: Requester, settings: AuthSettings): AuthManager {
+    if (!this.instance) {
+      this.instance = new AuthManager(requester, settings)
+    }
+
+    return this.instance
+  }
+
+  getToken(): string {
+    if (!this.latestToken?.token) {
+      throw new AdapterError({
+        statusCode: 502,
+        message: 'Unable to get a token from the S&P token endpoint',
+      })
+    }
+
+    return this.latestToken.token
   }
 
   async getBearerToken(): Promise<string> {
@@ -46,7 +66,7 @@ export class AuthManager {
       }
     }
 
-    return this.latestToken.token
+    return this.getToken()
   }
 
   private async requestAuth(): Promise<AuthResponseSchema> {
