@@ -11,6 +11,7 @@ export const EXCHANGE_TO_DP = {
   hyperliquid: 'pv_04',
   aster: 'pv_05',
   lighter: 'pv_06',
+  // binance-spot not added because no data coming from pv_07
 }
 
 export const TYPE_TO_CHANNEL = {
@@ -90,6 +91,7 @@ export class StockWebSocketTransport extends WebSocketTransport<WsTransportTypes
             logger.error(`Invalid ask/bid/mid in: ${JSON.stringify(message)}`)
             return
           }
+          // all values are equal for mark price
           if (bid > mid || ask < mid) {
             logger.error(`bid > mid or ask < mid in: ${JSON.stringify(message)}`)
             return
