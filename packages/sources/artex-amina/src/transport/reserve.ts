@@ -156,7 +156,11 @@ export class ReserveTransport extends SubscriptionTransport<BaseEndpointTypes> {
     return {
       data: {
         result: validation.result,
+        aum: validation.result,
+        navPerShare: 0,
+        navDate: 0,
         ripcord: false,
+        ripcordAsInt: 0,
       },
       result: validation.result,
       statusCode: 200,
