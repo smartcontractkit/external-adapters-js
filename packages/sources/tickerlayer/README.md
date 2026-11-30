@@ -1,6 +1,6 @@
 # TICKERLAYER
 
-![1.3.0](https://img.shields.io/github/package-json/v/smartcontractkit/external-adapters-js?filename=packages/sources/tickerlayer/package.json) ![v3](https://img.shields.io/badge/framework%20version-v3-blueviolet)
+![1.4.0](https://img.shields.io/github/package-json/v/smartcontractkit/external-adapters-js?filename=packages/sources/tickerlayer/package.json) ![v3](https://img.shields.io/badge/framework%20version-v3-blueviolet)
 
 This document was generated automatically. Please see [README Generator](../../scripts#readme-generator) for more info.
 
@@ -23,9 +23,9 @@ There are no rate limits for this adapter.
 
 ## Input Parameters
 
-| Required? |   Name   |     Description     |  Type  |                                                                                                                   Options                                                                                                                   | Default |
-| :-------: | :------: | :-----------------: | :----: | :-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :-----: |
-|           | endpoint | The endpoint to use | string | [cme_futures](#stock_quotes-endpoint), [commodities](#stock_quotes-endpoint), [forex](#stock_quotes-endpoint), [price](#stock-endpoint), [quotes](#stock_quotes-endpoint), [stock](#stock-endpoint), [stock_quotes](#stock_quotes-endpoint) | `stock` |
+| Required? |   Name   |     Description     |  Type  |                                                                                                                                    Options                                                                                                                                    | Default |
+| :-------: | :------: | :-----------------: | :----: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :-----: |
+|           | endpoint | The endpoint to use | string | [cme_futures](#stock_quotes-endpoint), [commodities](#stock_quotes-endpoint), [forex](#stock_quotes-endpoint), [markprice](#markprice-endpoint), [price](#stock-endpoint), [quotes](#stock_quotes-endpoint), [stock](#stock-endpoint), [stock_quotes](#stock_quotes-endpoint) | `stock` |
 
 ## Stock Endpoint
 
@@ -77,6 +77,35 @@ Request:
     "base": "US:AAPL",
     "assetType": "stocks",
     "isOvernight": true
+  }
+}
+```
+
+---
+
+## Markprice Endpoint
+
+`markprice` is the only supported name for this endpoint.
+
+### Input Params
+
+| Required? |   Name   | Aliases  |                 Description                  |  Type  |                           Options                            | Default | Depends On | Not Valid With |
+| :-------: | :------: | :------: | :------------------------------------------: | :----: | :----------------------------------------------------------: | :-----: | :--------: | :------------: |
+|    ✅     | exchange |          | The exchange to obtain the market price from | string | `aster`, `binance`, `bybit`, `hyperliquid`, `lighter`, `okx` |         |            |                |
+|    ✅     |   base   | `symbol` |   The symbol of the base quote asset pair    | string |                                                              |         |            |                |
+|    ✅     |   type   |          |       The type of the price to obtain        | string |              `mark_price`, `top_of_book_perps`               |         |            |                |
+
+### Example
+
+Request:
+
+```json
+{
+  "data": {
+    "endpoint": "markprice",
+    "exchange": "binance",
+    "base": "BTCUSDT",
+    "type": "mark_price"
   }
 }
 ```
