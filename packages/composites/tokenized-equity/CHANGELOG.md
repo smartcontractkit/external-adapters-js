@@ -1,5 +1,33 @@
 # @chainlink/tokenized-equity-adapter
 
+## 1.8.0
+
+### Minor Changes
+
+- [#5607](https://github.com/smartcontractkit/external-adapters-js/pull/5607) [`b751f0c`](https://github.com/smartcontractkit/external-adapters-js/commit/b751f0c577f5e750346779caf92b5faa377a2b1e) Thanks [@kyleburton-cl](https://github.com/kyleburton-cl)! - Add opt-in session-start gating to the 24/7 `issuer-price-247` endpoint (env-gated via `ISSUER_247_SESSION_START_GATING_ENABLED`, default off): reports whose `lastSeenTimestampNs` predates the start of the session their `marketStatus` declares are rejected with 503 `PRE_SESSION(...)`; WEEKEND/closed-span reports gate against the end of the last trading phase before the gap. An open-status report (REGULAR/PRE/POST/OVERNIGHT) is gated only while the market is currently open, so on a day tradinghours marks closed the schedule resolves no session start and gating falls through to the hard-coded fallback (or fails closed when no tier resolves one) rather than anchoring to a session open from up to five days back (a phase without an end counts as not open, so a missing end cannot bypass the guard). Indeterminate sessions (UNKNOWN/unmapped `marketStatus` or an unresolvable session start) fail closed with 503 `Session start unknown` — there is no fail-open toggle (ADR-0007). Also flattens the hard-coded fallback session schedule to a single per-market entry with per-phase end times (24/5 behavior unchanged), parses the tradinghours `market-session` `endTime` passthrough, and routes both gating paths' tradinghours schedule fetches through a shared in-process stale-while-revalidate cache (`TRADINGHOURS_SESSION_CACHE_TTL_MS`, default 60s) whose blocking fetches are deduped per key and, after a failure, suppressed for `TRADINGHOURS_SESSION_CACHE_FAILURE_BACKOFF_MS` (default 5s) so an outage cannot stampede tradinghours or add the fetch timeout to every gated request. A missing or empty `endTime` is treated as "no end" rather than a malformed schedule. See `docs/issuer-247-session-start-gating-tdd.md` and `docs/adr/0007-247-session-start-gating-weekend-and-fail-closed.md`.
+
+### Patch Changes
+
+- [#5607](https://github.com/smartcontractkit/external-adapters-js/pull/5607) [`b751f0c`](https://github.com/smartcontractkit/external-adapters-js/commit/b751f0c577f5e750346779caf92b5faa377a2b1e) Thanks [@kyleburton-cl](https://github.com/kyleburton-cl)! - Alert-facing logging for session-start gating schedule failures (24/5 and 24/7): a distinct error line (`Market schedule undetermined: …`) now discriminates the two no-schedule-tier causes — an invalid market session name (unknown `sessionMarketType`, logged up front since tradinghours cannot resolve the type either) vs. no fallback schedule entry for the market (logged only when the tradinghours fetch also fails or cannot run — a healthy tradinghours is itself a schedule tier, so the line stays quiet during healthy operation) — which previously surfaced only as an unattributed 503 `Session start unknown`. A malformed tradinghours schedule (unparseable phase `time`/`endTime`) is now rejected whole and lands in the existing `TradingHoursEA request failed` line instead of silently propagating NaN timestamps. The 24/7 gate gains the 24/5 fallback-activation warn (fetched schedule has no transition opening the report's session). The `TradingHoursEA request failed` line is now throttled to one per minute per market/type, so a sustained outage stays visible without re-logging on every gated request (the cache's failure backoff suppresses the upstream fetch, not the caller's log). No gating behavior change.
+
+## 1.7.0
+
+### Minor Changes
+
+- [#5584](https://github.com/smartcontractkit/external-adapters-js/pull/5584) [`0ac2d01`](https://github.com/smartcontractkit/external-adapters-js/commit/0ac2d01e03b4c83e11022cc605416e54ee0154d7) Thanks [@mxiao-cll](https://github.com/mxiao-cll)! - Add ea-multiplier endpoint
+
+### Patch Changes
+
+- [#5579](https://github.com/smartcontractkit/external-adapters-js/pull/5579) [`869ef1d`](https://github.com/smartcontractkit/external-adapters-js/commit/869ef1db6c9de17854f503ba7e717cc6c93beb11) Thanks [@mxiao-cll](https://github.com/mxiao-cll)! - Internal refactor: price calculation modules moved from src/transport to src/price; the issuer-price-247 transport renamed to issuerPrice247Transport. Nobehavior change.
+
+- [#5564](https://github.com/smartcontractkit/external-adapters-js/pull/5564) [`40ac475`](https://github.com/smartcontractkit/external-adapters-js/commit/40ac47559cd616421eefd46d005fe92e067afb40) Thanks [@kyleburton-cl](https://github.com/kyleburton-cl)! - Add consumer-side stream freshness (staleness) gating. New optional env config family `DS_VALID_MAX_AGE_SECONDS` (+ `_REGULAR`/`_EXTENDED`/`_OVERNIGHT` overrides); when set, reports older than the threshold are rejected with 503 instead of being published. Disabled by default.
+
+  Also adds pre-open warm-up (session-start) gating behind `SESSION_START_GATING_ENABLED` (default false): when enabled, a report whose `lastSeenTimestampNs` predates the start of the current session (per the tradinghours market-session schedule) is rejected with 503; fails closed when the session start cannot be determined.
+
+- [#5581](https://github.com/smartcontractkit/external-adapters-js/pull/5581) [`3599f9a`](https://github.com/smartcontractkit/external-adapters-js/commit/3599f9a759b98bb6b098792495ddc51214e33b7f) Thanks [@mxiao-cll](https://github.com/mxiao-cll)! - Code refactor
+
+- [#5573](https://github.com/smartcontractkit/external-adapters-js/pull/5573) [`1ccae9a`](https://github.com/smartcontractkit/external-adapters-js/commit/1ccae9a688dbf95d0228a0f4a0289b1b0053bcaf) Thanks [@cl-efornaciari](https://github.com/cl-efornaciari)! - Add ADRs and a glossary documenting the `issuer-price-247` decisions and accepted risks
+
 ## 1.6.0
 
 ### Minor Changes

@@ -34,6 +34,10 @@ export class OndoTransport extends SmoothedPriceTransport<BaseEndpointTypes> {
       url: this.getDataEngineUrl(),
       tradingHoursUrl: this.getTradingHoursUrl(),
       requester: this.requester,
+      streamMaxAgeSeconds: this.streamMaxAgeSeconds,
+      sessionStartGatingEnabled: this.sessionStartGatingEnabled,
+      allowMarketSessionOverride: this.allowMarketSessionOverride,
+      sessionScheduleCacheTtlMs: this.sessionScheduleCacheTtlMs,
     })
 
     return Object.fromEntries(

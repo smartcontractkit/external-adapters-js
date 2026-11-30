@@ -8,7 +8,10 @@ import { Requester } from '@chainlink/external-adapter-framework/util/requester'
 import { AdapterError } from '@chainlink/external-adapter-framework/validation/error'
 import { TypeFromDefinition } from '@chainlink/external-adapter-framework/validation/input-params'
 import type { config } from '../config'
+import { resolveStreamMaxAgeSeconds } from '../config'
 import type { inputDefinition, output, Smoother } from '../endpoint/common'
+import { setFailedFetchRetryBackoffMs } from '../lib/session/transitionCache'
+import type { StreamMaxAgeSeconds } from '../lib/streams'
 
 export type CommonEndpointTypes = {
   // Allow each endpoint to have different descriptions for the same input param
@@ -38,6 +41,10 @@ export abstract class SmoothedPriceTransport<
 
   requester!: Requester
   config!: T['Settings']
+  streamMaxAgeSeconds!: StreamMaxAgeSeconds
+  sessionStartGatingEnabled!: boolean
+  allowMarketSessionOverride!: boolean
+  sessionScheduleCacheTtlMs!: number
 
   async initialize(
     dependencies: TransportDependencies<T>,
@@ -48,6 +55,11 @@ export abstract class SmoothedPriceTransport<
     await super.initialize(dependencies, adapterSettings, endpointName, transportName)
     this.requester = dependencies.requester
     this.config = adapterSettings
+    this.streamMaxAgeSeconds = resolveStreamMaxAgeSeconds(adapterSettings)
+    this.sessionStartGatingEnabled = adapterSettings.SESSION_START_GATING_ENABLED
+    this.allowMarketSessionOverride = adapterSettings.ALLOW_MARKET_SESSION_OVERRIDE
+    this.sessionScheduleCacheTtlMs = adapterSettings.TRADINGHOURS_SESSION_CACHE_TTL_MS
+    setFailedFetchRetryBackoffMs(adapterSettings.TRADINGHOURS_SESSION_CACHE_FAILURE_BACKOFF_MS)
     this.getDataEngineUrl()
   }
 

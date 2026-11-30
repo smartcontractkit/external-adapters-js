@@ -1,5 +1,19 @@
 # @chainlink/token-allocation-adapter
 
+## 1.15.27
+
+### Patch Changes
+
+- Updated dependencies [[`02fcf79`](https://github.com/smartcontractkit/external-adapters-js/commit/02fcf79d314fbb05e28ba32f078543b745b9f784)]:
+  - @chainlink/ncfx-adapter@4.12.0
+
+## 1.15.26
+
+### Patch Changes
+
+- Updated dependencies [[`205d54d`](https://github.com/smartcontractkit/external-adapters-js/commit/205d54d5a165be34c70fb497b4d3054d5ac37dad)]:
+  - @chainlink/tiingo-adapter@2.16.0
+
 ## 1.15.25
 
 ### Patch Changes
