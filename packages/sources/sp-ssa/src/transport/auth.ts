@@ -1,4 +1,3 @@
-import CensorList from '@chainlink/external-adapter-framework/util/censor/censor-list'
 import { Requester } from '@chainlink/external-adapter-framework/util/requester'
 import { AdapterError } from '@chainlink/external-adapter-framework/validation/error'
 
@@ -21,11 +20,6 @@ interface TokenDuration {
 
 // S&P issues a token for 30 minutes at most, even when the reply gives a longer lifetime.
 const MAX_TOKEN_LIFETIME_S = 1800
-
-// An issued token must not appear in a log, so it is added to the redaction
-// list as soon as the login reply is read.
-const ACCESS_TOKEN_CENSOR_KEY = 'SPGI_ACCESS_TOKEN'
-const REGEX_SPECIAL_CHARACTERS = /[-[\]{}()*+?.,\\^$|#\s]/g
 
 export class AuthManager {
   private latestToken: TokenDuration | undefined
@@ -50,19 +44,9 @@ export class AuthManager {
         token: response.access_token,
         expiryTimestampMs: startTimeMs + lifetimeS * 1000,
       }
-      this.registerIssuedToken(response.access_token)
     }
 
     return this.latestToken.token
-  }
-
-  private registerIssuedToken(token: string): void {
-    const entry = {
-      key: ACCESS_TOKEN_CENSOR_KEY,
-      value: new RegExp(token.replace(REGEX_SPECIAL_CHARACTERS, '\\$&'), 'gi'),
-    }
-    const otherEntries = CensorList.getAll().filter((item) => item.key !== entry.key)
-    CensorList.set([...otherEntries, entry])
   }
 
   private async requestAuth(): Promise<AuthResponseSchema> {
