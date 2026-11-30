@@ -20,8 +20,7 @@ const REFRESHED_ACCESS_TOKEN = 'refreshed-access-token'
 const TRANSPORT = 'default_single_transport'
 
 // The framework request-key helper logs through the logger factory. A direct
-// unit test does not start the adapter, so it sets the factory itself, as the
-// framework's custom-background unit-test template does.
+// unit test does not start the adapter, so it sets the factory itself.
 const log = jest.fn()
 LoggerFactoryProvider.set({
   child: () => ({

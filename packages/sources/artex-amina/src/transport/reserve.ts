@@ -18,11 +18,11 @@ type RequestParams = typeof inputParameters.validated
 // carry the request headers, and a positions request holds an access token.
 const failureMessage = (error: AdapterError): string => {
   const body = error.errorResponse
-  if (body && typeof body === 'object' && 'title' in body && body.title) {
-    return String(body.title)
-  }
-  if (body && typeof body === 'string') {
+  if (typeof body === 'string' && body) {
     return body
+  }
+  if (body && typeof body === 'object' && 'title' in body && typeof body.title === 'string') {
+    return body.title
   }
   if (error.providerStatusCode) {
     return `The AMINA request failed with status code ${error.providerStatusCode}`
