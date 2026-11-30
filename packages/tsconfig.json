@@ -345,6 +345,9 @@
       "path": "./sources/solana-functions"
     },
     {
+      "path": "./sources/spglobal"
+    },
+    {
       "path": "./sources/spiro"
     },
     {
