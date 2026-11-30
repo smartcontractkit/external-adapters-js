@@ -118,17 +118,6 @@ exports[`execute provider error status returns 502 when a positions GET gives 40
 }
 `;
 
-exports[`execute returns 502 when a positions element is not a position object 1`] = `
-{
-  "errorMessage": "Cannot read properties of null (reading 'isin')",
-  "statusCode": 502,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 0,
-    "providerDataRequestedUnixMs": 0,
-  },
-}
-`;
-
 exports[`execute returns 502 when a provider 500 is not retried inside the request 1`] = `
 {
   "errorMessage": "Provider failure",
