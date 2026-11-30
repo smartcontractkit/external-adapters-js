@@ -21,7 +21,7 @@ export const mockStarknetSepoliaContractCallResponseSuccess = (): nock.Scope =>
           entry_point_selector: '0x3934bf435e1b98555ff170fde2c4b1ed8116018f1aa953022c2b6f54d4bfaab',
           calldata: [],
         },
-        block_id: 'pending',
+        block_id: 'pre_confirmed',
       },
     })
     .reply(
@@ -59,7 +59,7 @@ export const mockStarknetSepoliaContractCallResponseSuccess = (): nock.Scope =>
           entry_point_selector: '0x3934bf435e1b98555ff170fde2c4b1ed8116018f1aa953022c2b6f54d4bfaab',
           calldata: [],
         },
-        block_id: 'pending',
+        block_id: 'pre_confirmed',
       },
     })
     .reply(
@@ -94,7 +94,7 @@ export const mockStarknetSepoliaContractCallResponseSuccess = (): nock.Scope =>
           entry_point_selector: '0x3934bf435e1b98555ff170fde2c4b1ed8116018f1aa953022c2b6f54d4bfaab',
           calldata: [],
         },
-        block_id: 'pending',
+        block_id: 'pre_confirmed',
       },
     })
     .reply(

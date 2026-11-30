@@ -83,7 +83,7 @@ export class StarknetLatestAnswerFunctionTransport extends SubscriptionTransport
     let res
     try {
       // res: [round_id, answer, block_num, started_at, updated_at]
-      res = await this.provider.callContract(callData)
+      res = await this.provider.callContract(callData, 'pre_confirmed')
     } catch (e) {
       throw new AdapterInputError({
         statusCode: 502,
