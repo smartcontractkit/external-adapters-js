@@ -1,61 +1,36 @@
-import { randomUUID } from 'crypto'
-import CryptoJS from 'crypto-js'
-import { BaseEndpointTypes } from '../endpoint/reserve'
+import { createHmac, randomUUID } from 'crypto'
+import { BaseEndpointTypes } from '../endpoint/positions'
 
-interface SignatureParams {
-  method: string
+type PositionHeadersInput = {
   path: string
-  timestamp: number
-  nonce: string
-  userId: string
+  accessToken: string
   agreementNumber: string
-  hmacSecret: string
+  settings: BaseEndpointTypes['Settings']
 }
 
-// The provider signs the method, the timestamp, the nonce, the path, the user ID
-// and the agreement number, one per line, with HMAC-SHA256 and base64 output.
-const signRequest = (params: SignatureParams): Record<string, string> => {
-  const { method, path, timestamp, nonce, userId, agreementNumber, hmacSecret } = params
-  const message = [method, timestamp, nonce, path, userId, agreementNumber].join('\n')
-  const signature = CryptoJS.HmacSHA256(message, hmacSecret).toString(CryptoJS.enc.Base64)
-
-  return {
-    'Amina-Nonce': nonce,
-    'Amina-Timestamp': timestamp.toString(),
-    'Amina-Uri': path,
-    'Amina-Signature': signature,
-    'Amina-Context-Agreement-Number': agreementNumber,
-  }
-}
-
-// Every positions request carries a fresh nonce, the request time, the bearer
-// token and the request/correlation IDs. The signed text has no host and no
-// query string: it is the path alone.
 export const buildPositionHeaders = ({
   path,
   accessToken,
   agreementNumber,
   settings,
-}: {
-  path: string
-  accessToken: string
-  agreementNumber: string
-  settings: BaseEndpointTypes['Settings']
-}): Record<string, string> => {
-  const signatureHeaders = signRequest({
-    method: 'GET',
-    path,
-    timestamp: Math.floor(Date.now() / 1000),
-    nonce: randomUUID(),
-    userId: settings.AMINA_USER_ID,
-    agreementNumber,
-    hmacSecret: settings.AMINA_HMAC_SECRET,
-  })
+}: PositionHeadersInput): Record<string, string> => {
+  const timestamp = String(Math.floor(Date.now() / 1000))
+  const nonce = randomUUID()
+  const message = ['GET', timestamp, nonce, path, settings.AMINA_USER_ID, agreementNumber].join(
+    '\n',
+  )
+  const signature = createHmac('sha256', settings.AMINA_HMAC_SECRET)
+    .update(message)
+    .digest('base64')
 
   return {
     Authorization: `Bearer ${accessToken}`,
     'X-Request-Id': randomUUID(),
     'X-Correlation-Id': randomUUID(),
-    ...signatureHeaders,
+    'Amina-Nonce': nonce,
+    'Amina-Timestamp': timestamp,
+    'Amina-Uri': path,
+    'Amina-Signature': signature,
+    'Amina-Context-Agreement-Number': agreementNumber,
   }
 }

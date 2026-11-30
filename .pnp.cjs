@@ -4426,11 +4426,9 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./packages/sources/artex-amina/",\
         "packageDependencies": [\
           ["@chainlink/artex-amina-adapter", "workspace:packages/sources/artex-amina"],\
-          ["@chainlink/external-adapter-framework", "npm:2.20.0"],\
-          ["@types/crypto-js", "npm:4.2.2"],\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
           ["@types/jest", "npm:29.5.14"],\
           ["@types/node", "npm:22.14.1"],\
-          ["crypto-js", "npm:4.2.0"],\
           ["nock", "npm:13.5.6"],\
           ["tslib", "npm:2.4.1"],\
           ["typescript", "patch:typescript@npm%3A5.8.3#optional!builtin<compat/typescript>::version=5.8.3&hash=5786d5"]\

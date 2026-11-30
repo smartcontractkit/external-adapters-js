@@ -4,31 +4,31 @@ import {
 } from '@chainlink/external-adapter-framework/adapter/por'
 import { InputParameters } from '@chainlink/external-adapter-framework/validation'
 import { config } from '../config'
-import { httpTransport } from '../transport/reserve'
+import { httpTransport } from '../transport/positions'
 
 export const inputParameters = new InputParameters(
   {
     portfolio: {
       type: 'string',
       required: true,
-      description: 'The number of the portfolio whose positions are read',
+      description: 'The AMINA portfolio number that holds the position',
     },
     isin: {
       type: 'string',
       required: true,
-      description: 'The ISIN of the single position to report',
+      description: 'The ISIN of the position whose quantity the adapter publishes',
     },
     agreementNumber: {
       type: 'string',
       required: true,
-      description: 'The AMINA context agreement number that the positions request signs',
+      description: 'The agreement number that the provider checks against the positions request',
     },
   },
   [
     {
       portfolio: '900000001',
       isin: 'DE0000000001',
-      agreementNumber: '654321-7',
+      agreementNumber: '111111-1',
     },
   ],
 )
@@ -49,7 +49,7 @@ export type BaseEndpointTypes = {
 }
 
 export const endpoint = new PoRProviderEndpoint({
-  name: 'reserve',
+  name: 'positions',
   aliases: [],
   transport: httpTransport,
   inputParameters,

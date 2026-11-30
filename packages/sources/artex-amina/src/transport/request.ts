@@ -1,44 +1,42 @@
 import { EndpointContext } from '@chainlink/external-adapter-framework/adapter'
 import { calculateHttpRequestKey } from '@chainlink/external-adapter-framework/cache'
 import { Requester } from '@chainlink/external-adapter-framework/util/requester'
-import {
-  AdapterDataProviderError,
-  AdapterError,
-} from '@chainlink/external-adapter-framework/validation/error'
-import { BaseEndpointTypes } from '../endpoint/reserve'
+import { AdapterError } from '@chainlink/external-adapter-framework/validation/error'
+import { BaseEndpointTypes } from '../endpoint/positions'
 import { TokenManager } from './auth'
 import { buildPositionHeaders } from './authentication'
+import { toProviderError } from './utils'
 
-// The page size of the positions request. The provider documents no maximum.
-export const PAGE_SIZE = 20
-
-export interface Position {
+export type Position = {
   isin: string
   quantity: number
 }
 
-export interface PositionsReply {
+export type PositionsReply = {
   positions: Position[]
   totalPages: number
   last: boolean
 }
 
-export const positionsPath = (portfolio: string): string =>
-  `/api/b2c/v1/securities/portfolios/${portfolio}/positions`
+// The page size that the provider accepts for the positions of one portfolio.
+export const PAGE_SIZE = 2000
 
-const sendPositionsPage = async (
+const PROVIDER_REJECTED = 'The provider rejected the positions request'
+const UNUSABLE_REPLY = 'The provider returned an unusable positions reply'
+
+const requestPositionsPage = async (
   requester: Requester,
-  requestKey: string,
   context: EndpointContext<BaseEndpointTypes>,
-  path: string,
-  page: number,
-  agreementNumber: string,
+  requestKey: string,
   accessToken: string,
-) =>
-  requester.request<PositionsReply>(requestKey, {
+  portfolio: string,
+  agreementNumber: string,
+  page: number,
+): Promise<PositionsReply> => {
+  const path = `/api/b2c/v1/securities/portfolios/${portfolio}/positions`
+  const response = await requester.request<PositionsReply>(requestKey, {
     baseURL: context.adapterSettings.API_ENDPOINT,
     url: path,
-    method: 'GET',
     params: { page, size: PAGE_SIZE },
     headers: buildPositionHeaders({
       path,
@@ -47,13 +45,18 @@ const sendPositionsPage = async (
       settings: context.adapterSettings,
     }),
   })
+  const { data } = response.response
+  if (
+    !data ||
+    !Array.isArray(data.positions) ||
+    typeof data.totalPages !== 'number' ||
+    typeof data.last !== 'boolean'
+  ) {
+    throw new AdapterError({ statusCode: 502, message: UNUSABLE_REPLY })
+  }
+  return { positions: data.positions, totalPages: data.totalPages, last: data.last }
+}
 
-/**
- * Reads one page of the positions of a portfolio. Every page is a new signed
- * request. When the provider rejects the bearer token with 401 the page is
- * replayed once with a renewed token, which carries a new nonce, a new
- * timestamp and a new signature.
- */
 export const fetchPositionsPage = async (
   requester: Requester,
   context: EndpointContext<BaseEndpointTypes>,
@@ -63,65 +66,44 @@ export const fetchPositionsPage = async (
   agreementNumber: string,
   page: number,
 ): Promise<PositionsReply> => {
-  const path = positionsPath(portfolio)
-  // The requester sends one request for each key and gives its reply to every
-  // caller with the same key. The key names the input of the request; it holds
-  // no secret, time or nonce.
   const requestKey = calculateHttpRequestKey<BaseEndpointTypes>({
     context,
-    data: { portfolio, page, size: PAGE_SIZE },
+    data: { portfolio, page, size: PAGE_SIZE, agreementNumber },
     transportName,
   })
 
-  // A login or refresh failure is not a page failure: it propagates as the auth
-  // error and never reaches the page 401 handling below.
   const accessToken = await tokens.getAccessToken()
-
-  let response
   try {
-    response = await sendPositionsPage(
+    return await requestPositionsPage(
       requester,
-      requestKey,
       context,
-      path,
-      page,
-      agreementNumber,
+      requestKey,
       accessToken,
+      portfolio,
+      agreementNumber,
+      page,
     )
   } catch (error) {
-    if ((error as AdapterDataProviderError).providerStatusCode !== 401) {
-      throw error
+    if (!(error instanceof AdapterError) || error.providerStatusCode !== 401) {
+      throw toProviderError(error as AdapterError, PROVIDER_REJECTED)
     }
-    response = await sendPositionsPage(
-      requester,
-      requestKey,
-      context,
-      path,
-      page,
-      agreementNumber,
-      await tokens.renew(),
-    )
+    const renewedToken = await tokens.renew()
+    try {
+      return await requestPositionsPage(
+        requester,
+        context,
+        requestKey,
+        renewedToken,
+        portfolio,
+        agreementNumber,
+        page,
+      )
+    } catch (replayError) {
+      throw toProviderError(replayError as AdapterError, PROVIDER_REJECTED)
+    }
   }
-
-  const reply = response.response?.data
-  if (
-    !Array.isArray(reply?.positions) ||
-    typeof reply?.totalPages !== 'number' ||
-    typeof reply?.last !== 'boolean'
-  ) {
-    throw new AdapterError({
-      statusCode: 502,
-      message: 'The provider returned an unusable positions reply',
-    })
-  }
-
-  return reply
 }
 
-/**
- * Reads the positions of a portfolio until the provider marks a page as the
- * last one or the page number reaches the total that the provider reports.
- */
 export const fetchAllPositions = async (
   requester: Requester,
   context: EndpointContext<BaseEndpointTypes>,
@@ -132,9 +114,8 @@ export const fetchAllPositions = async (
 ): Promise<Position[]> => {
   const positions: Position[] = []
   let page = 0
-  let done = false
-
-  while (!done) {
+  let last = false
+  while (!last) {
     const reply = await fetchPositionsPage(
       requester,
       context,
@@ -145,9 +126,8 @@ export const fetchAllPositions = async (
       page,
     )
     positions.push(...reply.positions)
-    done = reply.last || page + 1 >= reply.totalPages
+    last = reply.last || page + 1 >= reply.totalPages
     page += 1
   }
-
   return positions
 }

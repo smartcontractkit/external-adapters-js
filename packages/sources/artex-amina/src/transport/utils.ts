@@ -1,25 +1,21 @@
 import { AdapterError } from '@chainlink/external-adapter-framework/validation/error'
 
-// aum is published as a share count with at most four decimal places.
-export const AUM_DECIMALS = 4
-
-/**
- * Returns the quantity that the provider gave unchanged. The value is a share
- * count, so it must be a non-negative number with no more decimal places than
- * the schema holds; the adapter rounds, scales and converts nothing.
- */
-export const validateAum = (quantity: number, isin: string): number => {
-  if (
-    typeof quantity !== 'number' ||
-    !Number.isFinite(quantity) ||
-    quantity < 0 ||
-    Number(quantity.toFixed(AUM_DECIMALS)) !== quantity
-  ) {
-    throw new AdapterError({
-      statusCode: 502,
-      message: `The provider returned an unusable quantity for ISIN ${isin}: ${quantity}`,
-    })
+// The provider explains a rejection in the title of a JSON body or in the text
+// of a plain body; the status alone is the fallback.
+export const toProviderError = (error: AdapterError, fallback: string): AdapterError => {
+  if (error.providerStatusCode === undefined) {
+    return error
   }
-
-  return quantity
+  const body = error.errorResponse
+  const title =
+    typeof body === 'object' && body !== null && 'title' in body ? body.title : undefined
+  const providerText = typeof body === 'string' ? body : title
+  return new AdapterError({
+    statusCode: 502,
+    providerStatusCode: error.providerStatusCode,
+    message:
+      typeof providerText === 'string' && providerText.length > 0
+        ? providerText
+        : `${fallback} (status ${error.providerStatusCode})`,
+  })
 }

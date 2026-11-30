@@ -1,37 +1,36 @@
 import { AdapterError } from '@chainlink/external-adapter-framework/validation/error'
-import { validateAum } from '../../src/transport/utils'
+import { toProviderError } from '../../src/transport/utils'
 
-const ISIN = 'DE0000000001'
+const FALLBACK = 'The provider rejected the request'
 
-const statusOf = (fn: () => unknown): number | undefined => {
-  try {
-    fn()
-    return undefined
-  } catch (error) {
-    return (error as AdapterError).statusCode
-  }
-}
+const providerError = (providerStatusCode: number, errorResponse: unknown): AdapterError =>
+  new AdapterError({ statusCode: 502, providerStatusCode, errorResponse })
 
-describe('validateAum', () => {
-  it.each([
-    ['zero', 0],
-    ['four decimal places', 7654.3219],
-    ['the smallest four-decimal quantity', 0.0001],
-    ['the largest exactly representable integer', Number.MAX_SAFE_INTEGER],
-  ])('accepts %s unchanged', (_, quantity) => {
-    expect(validateAum(quantity, ISIN)).toBe(quantity)
+describe('toProviderError', () => {
+  it('publishes the text body of a provider rejection as the 502 message', () => {
+    const error = toProviderError(providerError(403, 'Invented provider text'), FALLBACK)
+
+    expect(error.message).toBe('Invented provider text')
+    expect(error.statusCode).toBe(502)
+    expect(error.providerStatusCode).toBe(403)
   })
 
-  it.each([
-    ['a negative quantity', -1],
-    ['a small negative quantity', -0.0001],
-    ['more than four decimal places', 7654.32199],
-    ['more than four decimal places at the smallest scale', 0.00001],
-    ['NaN', Number.NaN],
-    ['Infinity', Number.POSITIVE_INFINITY],
-    ['a string', '7654.3219'],
-    ['null', null],
-  ])('rejects %s with a 502', (_, quantity) => {
-    expect(statusOf(() => validateAum(quantity as number, ISIN))).toBe(502)
+  it('publishes the title of an object provider rejection as the 502 message', () => {
+    const error = toProviderError(
+      providerError(400, { title: 'Invented rejection title', status: 400 }),
+      FALLBACK,
+    )
+
+    expect(error.message).toBe('Invented rejection title')
+    expect(error.statusCode).toBe(502)
+    expect(error.providerStatusCode).toBe(400)
+  })
+
+  it('falls back to the adapter text and the provider status when the rejection body has no text', () => {
+    const error = toProviderError(providerError(500, { status: 500 }), FALLBACK)
+
+    expect(error.message).toBe(`${FALLBACK} (status 500)`)
+    expect(error.statusCode).toBe(502)
+    expect(error.providerStatusCode).toBe(500)
   })
 })

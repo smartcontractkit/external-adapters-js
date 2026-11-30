@@ -3,14 +3,13 @@ import { AdapterConfig } from '@chainlink/external-adapter-framework/config'
 export const config = new AdapterConfig(
   {
     API_ENDPOINT: {
-      description:
-        'The AMINA API origin, without a path. The production and the sandbox environment have separate hosts and credentials',
+      description: 'The origin of the AMINA Public API, without a path',
       type: 'string',
       default: 'https://integration.aminagroup.io',
       sensitive: false,
     },
     AMINA_USER_ID: {
-      description: 'The AMINA user ID of the account that reads the portfolios',
+      description: 'The AMINA user ID that the positions request is signed with',
       type: 'string',
       required: true,
       sensitive: false,
@@ -29,11 +28,7 @@ export const config = new AdapterConfig(
     },
   },
   {
-    envDefaultOverrides: {
-      // Every positions request is signed over a nonce and a timestamp, and the
-      // provider rejects a nonce or a timestamp that it has already seen, so a
-      // repeated request can only fail. The next background execution is the retry.
-      RETRY: 0,
-    },
+    // The provider rejects a nonce that it has already seen, and a retry sends the same signed request again.
+    envDefaultOverrides: { RETRY: 0 },
   },
 )

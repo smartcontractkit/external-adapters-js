@@ -1,39 +1,44 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`execute duplicate ISIN returns 502 when the ISIN appears across pages 1`] = `
+exports[`execute publishes a quantity with four decimal places unchanged 1`] = `
 {
-  "errorMessage": "More than one position matches ISIN DE0000000004 in portfolio 900000004",
-  "statusCode": 502,
+  "data": {
+    "aum": 4321.9876,
+    "navDate": 0,
+    "navPerShare": 0,
+    "result": 4321.9876,
+    "ripcord": false,
+    "ripcordAsInt": 0,
+  },
+  "result": 4321.9876,
+  "statusCode": 200,
   "timestamps": {
-    "providerDataReceivedUnixMs": 0,
-    "providerDataRequestedUnixMs": 0,
+    "providerDataReceivedUnixMs": 978347471111,
+    "providerDataRequestedUnixMs": 978347471111,
   },
 }
 `;
 
-exports[`execute duplicate ISIN returns 502 when the ISIN appears on one page 1`] = `
+exports[`execute publishes a zero quantity 1`] = `
 {
-  "errorMessage": "More than one position matches ISIN DE0000000004 in portfolio 900000004",
-  "statusCode": 502,
+  "data": {
+    "aum": 0,
+    "navDate": 0,
+    "navPerShare": 0,
+    "result": 0,
+    "ripcord": false,
+    "ripcordAsInt": 0,
+  },
+  "result": 0,
+  "statusCode": 200,
   "timestamps": {
-    "providerDataReceivedUnixMs": 0,
-    "providerDataRequestedUnixMs": 0,
+    "providerDataReceivedUnixMs": 978347471111,
+    "providerDataRequestedUnixMs": 978347471111,
   },
 }
 `;
 
-exports[`execute input validation returns 400 when agreementNumber is missing 1`] = `
-{
-  "error": {
-    "message": "[Param: agreementNumber] param is required but no value was provided",
-    "name": "AdapterError",
-  },
-  "status": "errored",
-  "statusCode": 400,
-}
-`;
-
-exports[`execute input validation returns 400 when isin is missing 1`] = `
+exports[`execute rejects a request that omits a required input 1`] = `
 {
   "error": {
     "message": "[Param: isin] param is required but no value was provided",
@@ -44,28 +49,83 @@ exports[`execute input validation returns 400 when isin is missing 1`] = `
 }
 `;
 
-exports[`execute input validation returns 400 when portfolio is missing 1`] = `
+exports[`execute returns 502 for a negative quantity 1`] = `
 {
-  "error": {
-    "message": "[Param: portfolio] param is required but no value was provided",
-    "name": "AdapterError",
+  "errorMessage": "The provider returned an unusable quantity for ISIN DE0000000013: -1.5",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 0,
+    "providerDataRequestedUnixMs": 0,
   },
-  "status": "errored",
-  "statusCode": 400,
 }
 `;
 
-exports[`execute logs in again when a 401 refresh is rejected and replays the page 1`] = `
+exports[`execute returns 502 for a quantity with five decimal places 1`] = `
+{
+  "errorMessage": "The provider returned an unusable quantity for ISIN DE0000000012: 1.23456",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 0,
+    "providerDataRequestedUnixMs": 0,
+  },
+}
+`;
+
+exports[`execute returns 502 when no position matches the requested ISIN 1`] = `
+{
+  "errorMessage": "No position found for ISIN DE0000000099 in portfolio 900000005",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 0,
+    "providerDataRequestedUnixMs": 0,
+  },
+}
+`;
+
+exports[`execute returns 502 when the ISIN appears on more than one page 1`] = `
+{
+  "errorMessage": "More than one position matches ISIN DE0000000009 in portfolio 900000009",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 0,
+    "providerDataRequestedUnixMs": 0,
+  },
+}
+`;
+
+exports[`execute returns 502 when the provider rejects the positions request 1`] = `
+{
+  "errorMessage": "Bad signature",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 0,
+    "providerDataRequestedUnixMs": 0,
+  },
+}
+`;
+
+exports[`execute returns 502 with the provider text when the rejection body is plain text 1`] = `
+{
+  "errorMessage": "Invented provider text",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 0,
+    "providerDataRequestedUnixMs": 0,
+  },
+}
+`;
+
+exports[`execute returns the v9 report for the matching position with one login and one page 1`] = `
 {
   "data": {
-    "aum": 7654.3219,
+    "aum": 7654.321,
     "navDate": 0,
     "navPerShare": 0,
-    "result": 7654.3219,
+    "result": 7654.321,
     "ripcord": false,
     "ripcordAsInt": 0,
   },
-  "result": 7654.3219,
+  "result": 7654.321,
   "statusCode": 200,
   "timestamps": {
     "providerDataReceivedUnixMs": 978347471111,
@@ -74,9 +134,9 @@ exports[`execute logs in again when a 401 refresh is rejected and replays the pa
 }
 `;
 
-exports[`execute no matching position returns 502 for an empty positions array 1`] = `
+exports[`login returns 502 for a 200 reply without tokens 1`] = `
 {
-  "errorMessage": "No position found for ISIN DE0000000003 in portfolio 900000003",
+  "errorMessage": "The auth reply did not contain an access token and a refresh token",
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 0,
@@ -85,62 +145,7 @@ exports[`execute no matching position returns 502 for an empty positions array 1
 }
 `;
 
-exports[`execute no matching position returns 502 for only another ISIN 1`] = `
-{
-  "errorMessage": "No position found for ISIN DE0000000003 in portfolio 900000003",
-  "statusCode": 502,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 0,
-    "providerDataRequestedUnixMs": 0,
-  },
-}
-`;
-
-exports[`execute provider error status returns 502 when a positions GET gives 400 1`] = `
-{
-  "errorMessage": "Bad request",
-  "statusCode": 502,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 0,
-    "providerDataRequestedUnixMs": 0,
-  },
-}
-`;
-
-exports[`execute provider error status returns 502 when a positions GET gives 403 1`] = `
-{
-  "errorMessage": "Not authorized",
-  "statusCode": 502,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 0,
-    "providerDataRequestedUnixMs": 0,
-  },
-}
-`;
-
-exports[`execute returns 502 when a positions element is not a position object 1`] = `
-{
-  "errorMessage": "Cannot read properties of null (reading 'isin')",
-  "statusCode": 502,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 0,
-    "providerDataRequestedUnixMs": 0,
-  },
-}
-`;
-
-exports[`execute returns 502 when a provider 500 is not retried inside the request 1`] = `
-{
-  "errorMessage": "Provider failure",
-  "statusCode": 502,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 0,
-    "providerDataRequestedUnixMs": 0,
-  },
-}
-`;
-
-exports[`execute returns 502 when the login fails without a refresh or a second login 1`] = `
+exports[`login returns 502 for a 401 reply 1`] = `
 {
   "errorMessage": "Unauthorized",
   "statusCode": 502,
@@ -151,9 +156,47 @@ exports[`execute returns 502 when the login fails without a refresh or a second 
 }
 `;
 
-exports[`execute returns 502 when the quantity is negative 1`] = `
+exports[`token renewal logs in again when the refresh is refused and replays the page 1`] = `
 {
-  "errorMessage": "The provider returned an unusable quantity for ISIN DE0000000005: -1",
+  "data": {
+    "aum": 654.25,
+    "navDate": 0,
+    "navPerShare": 0,
+    "result": 654.25,
+    "ripcord": false,
+    "ripcordAsInt": 0,
+  },
+  "result": 654.25,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 978347471111,
+    "providerDataRequestedUnixMs": 978347471111,
+  },
+}
+`;
+
+exports[`token renewal refreshes the access token on a 401 and replays the page with a new token and nonce 1`] = `
+{
+  "data": {
+    "aum": 321.5,
+    "navDate": 0,
+    "navPerShare": 0,
+    "result": 321.5,
+    "ripcord": false,
+    "ripcordAsInt": 0,
+  },
+  "result": 321.5,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 978347471111,
+    "providerDataRequestedUnixMs": 978347471111,
+  },
+}
+`;
+
+exports[`token renewal returns 502 when the refresh is rejected with a non-401 error 1`] = `
+{
+  "errorMessage": "The provider rejected the auth request (status 500)",
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 0,
@@ -162,21 +205,13 @@ exports[`execute returns 502 when the quantity is negative 1`] = `
 }
 `;
 
-exports[`execute success publishes the matched position as result, data.result and data.aum 1`] = `
+exports[`token renewal returns 502 when the replay after a refresh is rejected with 401 1`] = `
 {
-  "data": {
-    "aum": 7654.3219,
-    "navDate": 0,
-    "navPerShare": 0,
-    "result": 7654.3219,
-    "ripcord": false,
-    "ripcordAsInt": 0,
-  },
-  "result": 7654.3219,
-  "statusCode": 200,
+  "errorMessage": "The provider rejected the positions request (status 401)",
+  "statusCode": 502,
   "timestamps": {
-    "providerDataReceivedUnixMs": 978347471111,
-    "providerDataRequestedUnixMs": 978347471111,
+    "providerDataReceivedUnixMs": 0,
+    "providerDataRequestedUnixMs": 0,
   },
 }
 `;

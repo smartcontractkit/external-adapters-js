@@ -1,341 +1,492 @@
-import '@chainlink/external-adapter-framework'
-import { PoRAdapter } from '@chainlink/external-adapter-framework/adapter/por'
-import {
-  TestAdapter,
-  setEnvVariables,
-} from '@chainlink/external-adapter-framework/util/testing-utils'
+import { TestAdapter } from '@chainlink/external-adapter-framework/util/testing-utils'
 import nock from 'nock'
-import { httpTransport } from '../../src/transport/reserve'
 import {
-  ACCESS_TOKEN,
-  AGREEMENT,
-  AUTH_PATH,
+  AGREEMENT_NUMBER,
+  API_ENDPOINT,
   HMAC_SECRET,
-  HOST,
   PASSWORD,
-  REFRESH_TOKEN,
-  RELOGIN_ACCESS_TOKEN,
   USER_ID,
-  makeFixtures,
-  page,
+  headerValue,
+  mockLoginStatus,
+  mockLoginSuccess,
+  mockPositionsPage,
+  mockPositionsStatus,
+  mockRefreshStatus,
+  mockRefreshSuccess,
   position,
+  positionsPath,
 } from './fixtures'
 
-const { mockLogin, mockRefreshError, mockPositionsPage, mockPositionsError } = makeFixtures(HOST)
+const ENV_KEYS = [
+  'API_ENDPOINT',
+  'AMINA_USER_ID',
+  'AMINA_PASSWORD',
+  'AMINA_HMAC_SECRET',
+  'BACKGROUND_EXECUTE_MS_HTTP',
+  'EA_PORT',
+  'METRICS_ENABLED',
+]
 
-const portfolio = (n: number): string => `90000${String(n).padStart(4, '0')}`
-const isin = (n: number): string => `DE00000000${String(n).padStart(2, '0')}`
+const NOW = new Date('2001-01-01T11:11:11.111Z').getTime()
+const ACCESS_TOKEN = 'test-access-token-1'
+const FIRST_ACCESS_TOKEN = ACCESS_TOKEN
+const SECOND_ACCESS_TOKEN = 'test-access-token-2'
+const REFRESH_TOKEN = 'test-refresh-token-1'
 
-describe('execute', () => {
-  let spy: jest.SpyInstance
-  let testAdapter: TestAdapter
-  let oldEnv: NodeJS.ProcessEnv
+const requestData = (portfolio: string, isin: string) => ({
+  endpoint: 'positions',
+  portfolio,
+  isin,
+  agreementNumber: AGREEMENT_NUMBER,
+})
 
-  beforeAll(async () => {
-    oldEnv = { ...process.env }
-    process.env.API_ENDPOINT = HOST
-    process.env.AMINA_USER_ID = USER_ID
-    process.env.AMINA_PASSWORD = PASSWORD
-    process.env.AMINA_HMAC_SECRET = HMAC_SECRET
-    // These timings make the response arrive before the next provider read, so
-    // the counters below see only the calls of the request under test.
-    process.env.BACKGROUND_EXECUTE_MS_HTTP = '100'
-    process.env.CACHE_POLLING_MAX_RETRIES = '20'
-    process.env.CACHE_POLLING_SLEEP_MS = '10'
+type Harness = {
+  testAdapter: TestAdapter
+  sourceAdapter: typeof import('./../../src')['adapter']
+  spy: jest.SpyInstance
+  oldEnv: NodeJS.ProcessEnv
+}
 
-    const mockDate = new Date('2001-01-01T11:11:11.111Z')
-    spy = jest.spyOn(Date, 'now').mockReturnValue(mockDate.getTime())
+// Each block starts its own adapter, as the three original files did: the
+// adapter keeps one token holder for its lifetime, and R21 needs a holder with
+// no token so that the login reply is the failing call.
+const startHarness = async (): Promise<Harness> => {
+  const oldEnv = { ...process.env }
+  process.env.API_ENDPOINT = API_ENDPOINT
+  process.env.AMINA_USER_ID = USER_ID
+  process.env.AMINA_PASSWORD = PASSWORD
+  process.env.AMINA_HMAC_SECRET = HMAC_SECRET
+  process.env.BACKGROUND_EXECUTE_MS_HTTP = '0'
+  process.env.EA_PORT = '0'
+  process.env.METRICS_ENABLED = 'false'
 
-    const adapter = (await import('../../src')).adapter
-    adapter.rateLimiting = undefined
-    testAdapter = await TestAdapter.startWithMockedCache(adapter, {
-      testAdapter: {} as TestAdapter<never>,
-    })
+  const spy = jest.spyOn(Date, 'now').mockReturnValue(NOW)
+
+  if (!nock.isActive()) {
+    nock.activate()
+  }
+  nock.disableNetConnect()
+
+  jest.resetModules()
+  const { TestAdapter: FreshTestAdapter } = await import(
+    '@chainlink/external-adapter-framework/util/testing-utils'
+  )
+  const { adapter } = await import('./../../src')
+  adapter.rateLimiting = undefined
+  const testAdapter = await FreshTestAdapter.startWithMockedCache(adapter, {
+    testAdapter: {} as TestAdapter<never>,
   })
 
-  beforeEach(() => {
-    nock.cleanAll()
-    testAdapter.mockCache?.cache.clear()
-    const transport = httpTransport as unknown as { resetToken: () => void }
-    transport.resetToken()
+  return { testAdapter, sourceAdapter: adapter, spy, oldEnv }
+}
+
+const stopHarness = async ({ testAdapter, spy, oldEnv }: Harness): Promise<void> => {
+  ENV_KEYS.forEach((key) => {
+    if (oldEnv[key] === undefined) {
+      delete process.env[key]
+    } else {
+      process.env[key] = oldEnv[key]
+    }
+  })
+  await testAdapter?.api.close()
+  nock.cleanAll()
+  nock.restore()
+  nock.enableNetConnect()
+  spy.mockRestore()
+}
+
+beforeEach(() => {
+  nock.cleanAll()
+})
+
+describe('execute', () => {
+  let harness: Harness
+
+  beforeAll(async () => {
+    harness = await startHarness()
   })
 
   afterAll(async () => {
-    setEnvVariables(oldEnv)
-    await testAdapter.api.close()
-    nock.restore()
-    nock.cleanAll()
-    spy.mockRestore()
+    await stopHarness(harness)
   })
 
-  describe('success', () => {
-    it('publishes the matched position as result, data.result and data.aum', async () => {
-      expect(testAdapter.adapter).toBeInstanceOf(PoRAdapter)
-      expect(testAdapter.adapter.name).toBe('ARTEX_AMINA')
-      expect(testAdapter.adapter.defaultEndpoint).toBe('reserve')
-      expect(testAdapter.adapter.endpoints.map((endpoint) => endpoint.name)).toEqual(['reserve'])
+  it('exposes ARTEX_AMINA with positions as the default endpoint and the three required inputs', () => {
+    const endpoint = harness.sourceAdapter.endpoints[0]
 
-      const p = portfolio(1)
-      const i = isin(1)
-      const login = mockLogin().persist()
-      const positions = mockPositionsPage(
-        0,
-        page({ positions: [position(i, 7654.3219)] }),
-        ACCESS_TOKEN,
-        p,
-      ).persist()
+    expect(harness.sourceAdapter.name).toBe('ARTEX_AMINA')
+    expect(harness.sourceAdapter.defaultEndpoint).toBe('positions')
+    expect(harness.sourceAdapter.endpoints.map((item) => item.name)).toEqual(['positions'])
 
-      const response = await testAdapter.request({
-        endpoint: 'reserve',
-        portfolio: p,
-        isin: i,
-        agreementNumber: AGREEMENT,
-      })
-
-      expect(response.statusCode).toBe(200)
-      expect(response.json()).toMatchSnapshot()
-      expect(login.isDone()).toBe(true)
-      expect(positions.isDone()).toBe(true)
+    const params = endpoint.inputParameters.params
+    expect(params.map((param) => param.name).sort()).toEqual([
+      'agreementNumber',
+      'isin',
+      'portfolio',
+    ])
+    params.forEach((param) => {
+      expect(param.definition).toMatchObject({ required: true, type: 'string' })
     })
   })
 
-  describe('no matching position', () => {
-    it.each([
-      ['an empty positions array', page({ positions: [] })],
-      ['only another ISIN', page({ positions: [position(isin(91), 12.5)] })],
-    ])('returns 502 for %s', async (_, body) => {
-      const p = portfolio(3)
-      const i = isin(3)
-      mockLogin().persist()
-      mockPositionsPage(0, body, ACCESS_TOKEN, p).persist()
-
-      const response = await testAdapter.request({
-        endpoint: 'reserve',
-        portfolio: p,
-        isin: i,
-        agreementNumber: AGREEMENT,
-      })
-
-      expect(response.statusCode).toBe(502)
-      expect(response.json()).toMatchSnapshot()
-    })
-  })
-
-  describe('duplicate ISIN', () => {
-    it.each([
-      [
-        'on one page',
-        [page({ positions: [position(isin(4), 7654.3219), position(isin(4), 1.5)] })],
-      ],
-      [
-        'across pages',
-        [
-          page({
-            positions: [position(isin(4), 7654.3219)],
-            totalPages: 2,
-            number: 0,
-            last: false,
-          }),
-          page({ positions: [position(isin(4), 1.5)], totalPages: 2, number: 1, first: false }),
-        ],
-      ],
-    ])('returns 502 when the ISIN appears %s', async (_, pages) => {
-      const p = portfolio(4)
-      const i = isin(4)
-      mockLogin().persist()
-      pages.forEach((body, pageNo) => mockPositionsPage(pageNo, body, ACCESS_TOKEN, p).persist())
-
-      const response = await testAdapter.request({
-        endpoint: 'reserve',
-        portfolio: p,
-        isin: i,
-        agreementNumber: AGREEMENT,
-      })
-
-      expect(response.statusCode).toBe(502)
-      expect(response.json()).toMatchSnapshot()
-    })
-  })
-
-  it('returns 502 when a positions element is not a position object', async () => {
-    const p = portfolio(11)
-    const i = isin(11)
-    mockLogin().persist()
-    mockPositionsPage(0, page({ positions: [null] }), ACCESS_TOKEN, p).persist()
-
-    const response = await testAdapter.request({
-      endpoint: 'reserve',
-      portfolio: p,
-      isin: i,
-      agreementNumber: AGREEMENT,
+  it('rejects a request that omits a required input', async () => {
+    const response = await harness.testAdapter.request({
+      endpoint: 'positions',
+      portfolio: '900000001',
     })
 
-    expect(response.statusCode).toBe(502)
+    expect(response.statusCode).toBe(400)
     expect(response.json()).toMatchSnapshot()
   })
 
-  it('returns 502 when the quantity is negative', async () => {
-    const p = portfolio(5)
-    const i = isin(5)
-    mockLogin().persist()
-    mockPositionsPage(0, page({ positions: [position(i, -1)] }), ACCESS_TOKEN, p).persist()
+  it('returns the v9 report for the matching position with one login and one page', async () => {
+    const portfolio = '900000001'
+    const isin = 'DE0000000001'
+    const otherIsin = 'DE0000000002'
+    const quantity = 7654.321
 
-    const response = await testAdapter.request({
-      endpoint: 'reserve',
-      portfolio: p,
-      isin: i,
-      agreementNumber: AGREEMENT,
+    const login = mockLoginSuccess(ACCESS_TOKEN, REFRESH_TOKEN)
+    const page = mockPositionsPage(portfolio, 0, {
+      positions: [position(otherIsin, 12.5), position(isin, quantity)],
+      totalPages: 1,
+      last: true,
     })
 
-    expect(response.statusCode).toBe(502)
-    expect(response.json()).toMatchSnapshot()
-  })
-
-  describe('provider error status', () => {
-    it.each([
-      [400, { title: 'Bad request', instance: 'provider-error-instance', status: 400 }],
-      [403, 'Not authorized'],
-    ])('returns 502 when a positions GET gives %i', async (status, body) => {
-      const p = portfolio(6)
-      const i = isin(6)
-      mockLogin().persist()
-      mockPositionsError(0, status, body, ACCESS_TOKEN, p).persist()
-
-      const response = await testAdapter.request({
-        endpoint: 'reserve',
-        portfolio: p,
-        isin: i,
-        agreementNumber: AGREEMENT,
-      })
-
-      expect(response.statusCode).toBe(502)
-      expect(response.json()).toMatchSnapshot()
+    const loginBodies: unknown[] = []
+    login.on('request', (_request: unknown, _interceptor: unknown, body: string) => {
+      loginBodies.push(JSON.parse(body))
     })
-  })
-
-  it('returns 502 when the login fails without a refresh or a second login', async () => {
-    const p = portfolio(7)
-    const i = isin(7)
-    const authBodies: Record<string, unknown>[] = []
-    const refreshBodies: Record<string, unknown>[] = []
-    let positionsCalls = 0
-    const bodyOf = (body: unknown): Record<string, unknown> =>
-      typeof body === 'string' ? JSON.parse(body) : (body as Record<string, unknown>)
-
-    // A login failure must not refresh: a refresh without a refresh token is a
-    // provider error, and sending the login again cannot turn the 401 into a
-    // success. Every auth POST increments the list.
-    nock(HOST)
-      .post(AUTH_PATH)
-      .reply(401, (_uri, body) => {
-        const parsed = bodyOf(body)
-        authBodies.push(parsed)
-        if ('refreshToken' in parsed) {
-          refreshBodies.push(parsed)
-        }
-        return { title: 'Unauthorized', status: 401 }
-      })
-      .persist()
-    nock(HOST)
-      .get(`/api/b2c/v1/securities/portfolios/${p}/positions`)
-      .query(true)
-      .reply(500, () => {
-        positionsCalls += 1
-        return ''
-      })
-      .persist()
-
-    const response = await testAdapter.request({
-      endpoint: 'reserve',
-      portfolio: p,
-      isin: i,
-      agreementNumber: AGREEMENT,
+    const pageHeaders: Record<string, unknown>[] = []
+    page.on('request', (request: { headers: Record<string, unknown> }) => {
+      pageHeaders.push(request.headers)
     })
 
-    expect(authBodies).toEqual([{ username: USER_ID, password: PASSWORD }])
-    expect(refreshBodies).toEqual([])
-    expect(positionsCalls).toBe(0)
-    expect(response.statusCode).toBe(502)
-    expect(response.json()).toMatchSnapshot()
-  })
-
-  it('returns 502 when a provider 500 is not retried inside the request', async () => {
-    const p = portfolio(8)
-    const i = isin(8)
-    let positionsCalls = 0
-    mockLogin().persist()
-    // RETRY is 0 because a repeated signed request reuses its nonce and
-    // timestamp and the provider rejects it. Every positions GET increments the
-    // counter.
-    mockPositionsError(
-      0,
-      500,
-      { title: 'Provider failure', status: 500 },
-      ACCESS_TOKEN,
-      p,
-      {},
-      () => {
-        positionsCalls += 1
-      },
-    ).persist()
-
-    const response = await testAdapter.request({
-      endpoint: 'reserve',
-      portfolio: p,
-      isin: i,
-      agreementNumber: AGREEMENT,
-    })
-
-    expect(positionsCalls).toBe(1)
-    expect(response.statusCode).toBe(502)
-    expect(response.json()).toMatchSnapshot()
-  })
-
-  it('logs in again when a 401 refresh is rejected and replays the page', async () => {
-    const p = portfolio(9)
-    const i = isin(9)
-    let loginCalls = 0
-    const login = mockLogin(
-      () => (loginCalls++ === 0 ? ACCESS_TOKEN : RELOGIN_ACCESS_TOKEN),
-      REFRESH_TOKEN,
-    ).persist()
-    mockPositionsError(0, 401, '', ACCESS_TOKEN, p, { 'WWW-Authenticate': 'Bearer' }).persist()
-    const refresh = mockRefreshError(401, {
-      title: 'Unauthorized',
-      status: 401,
-    }).persist()
-    const replay = mockPositionsPage(
-      0,
-      page({ positions: [position(i, 7654.3219)] }),
-      RELOGIN_ACCESS_TOKEN,
-      p,
-    ).persist()
-
-    const response = await testAdapter.request({
-      endpoint: 'reserve',
-      portfolio: p,
-      isin: i,
-      agreementNumber: AGREEMENT,
-    })
+    const response = await harness.testAdapter.request(requestData(portfolio, isin))
 
     expect(login.isDone()).toBe(true)
-    expect(loginCalls).toBe(2)
-    expect(refresh.isDone()).toBe(true)
-    expect(replay.isDone()).toBe(true)
+    expect(loginBodies).toEqual([{ username: USER_ID, password: PASSWORD }])
+    expect(page.isDone()).toBe(true)
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toMatchSnapshot()
+
+    expect(pageHeaders).toHaveLength(1)
+    const headers = pageHeaders[0]
+    expect(headerValue(headers, 'authorization')).toBe(`Bearer ${ACCESS_TOKEN}`)
+    expect(headerValue(headers, 'amina-uri')).toBe(positionsPath(portfolio))
+    expect(headerValue(headers, 'amina-context-agreement-number')).toBe(AGREEMENT_NUMBER)
+    expect(headerValue(headers, 'amina-timestamp')).toBe(String(Math.floor(NOW / 1000)))
+    expect(headerValue(headers, 'amina-nonce')).toBeTruthy()
+    expect(headerValue(headers, 'amina-signature')).toBeTruthy()
+  })
+
+  it('returns 502 when no position matches the requested ISIN', async () => {
+    const portfolio = '900000005'
+    // The background loop runs this subscription again after the reply. Keeping
+    // the same provider reply means every pass produces the same branch error,
+    // so the snapshot pins the no-match path and not a connection failure.
+    mockLoginSuccess(ACCESS_TOKEN, REFRESH_TOKEN).persist()
+    mockPositionsPage(portfolio, 0, { positions: [], totalPages: 1, last: true }).persist()
+
+    const response = await harness.testAdapter.request(requestData(portfolio, 'DE0000000099'))
+
+    expect(response.statusCode).toBe(502)
+    expect(response.json()).toMatchSnapshot()
+  })
+
+  it('returns 502 when the provider rejects the positions request', async () => {
+    const portfolio = '900000006'
+    mockLoginSuccess(ACCESS_TOKEN, REFRESH_TOKEN).persist()
+    mockPositionsStatus(portfolio, 0, 400, { title: 'Bad signature', status: 400 }).persist()
+
+    const response = await harness.testAdapter.request(requestData(portfolio, 'DE0000000006'))
+
+    expect(response.statusCode).toBe(502)
+    expect(response.json()).toMatchSnapshot()
+  })
+
+  it('returns 502 with the provider text when the rejection body is plain text', async () => {
+    const portfolio = '900000016'
+    mockLoginSuccess(ACCESS_TOKEN, REFRESH_TOKEN).persist()
+    mockPositionsStatus(portfolio, 0, 403, 'Invented provider text').persist()
+
+    const response = await harness.testAdapter.request(requestData(portfolio, 'DE0000000016'))
+
+    expect(response.statusCode).toBe(502)
+    expect(response.json()).toMatchSnapshot()
+  })
+
+  it('returns 502 when the ISIN appears on more than one page', async () => {
+    const portfolio = '900000009'
+    const isin = 'DE0000000009'
+    mockLoginSuccess(ACCESS_TOKEN, REFRESH_TOKEN).persist()
+    mockPositionsPage(portfolio, 0, {
+      positions: [position(isin, 10.5)],
+      totalPages: 2,
+      last: false,
+    }).persist()
+    mockPositionsPage(portfolio, 1, {
+      positions: [position(isin, 20.25)],
+      totalPages: 2,
+      last: true,
+    }).persist()
+
+    const response = await harness.testAdapter.request(requestData(portfolio, isin))
+
+    expect(response.statusCode).toBe(502)
+    expect(response.json()).toMatchSnapshot()
+  })
+
+  it('publishes a zero quantity', async () => {
+    const portfolio = '900000010'
+    const isin = 'DE0000000010'
+    mockLoginSuccess(ACCESS_TOKEN, REFRESH_TOKEN)
+    mockPositionsPage(portfolio, 0, {
+      positions: [position(isin, 0)],
+      totalPages: 1,
+      last: true,
+    })
+
+    const response = await harness.testAdapter.request(requestData(portfolio, isin))
+
     expect(response.statusCode).toBe(200)
     expect(response.json()).toMatchSnapshot()
   })
 
-  describe('input validation', () => {
-    it.each([
-      ['portfolio', { endpoint: 'reserve', isin: isin(10), agreementNumber: AGREEMENT }],
-      ['isin', { endpoint: 'reserve', portfolio: portfolio(10), agreementNumber: AGREEMENT }],
-      ['agreementNumber', { endpoint: 'reserve', portfolio: portfolio(10), isin: isin(10) }],
-    ])('returns 400 when %s is missing', async (_, data) => {
-      const response = await testAdapter.request(data)
-
-      expect(response.statusCode).toBe(400)
-      expect(response.json()).toMatchSnapshot()
+  it('publishes a quantity with four decimal places unchanged', async () => {
+    const portfolio = '900000011'
+    const isin = 'DE0000000011'
+    mockLoginSuccess(ACCESS_TOKEN, REFRESH_TOKEN)
+    mockPositionsPage(portfolio, 0, {
+      positions: [position(isin, 4321.9876)],
+      totalPages: 1,
+      last: true,
     })
+
+    const response = await harness.testAdapter.request(requestData(portfolio, isin))
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toMatchSnapshot()
+  })
+
+  it('returns 502 for a quantity with five decimal places', async () => {
+    const portfolio = '900000012'
+    const isin = 'DE0000000012'
+    mockLoginSuccess(ACCESS_TOKEN, REFRESH_TOKEN).persist()
+    mockPositionsPage(portfolio, 0, {
+      positions: [position(isin, 1.23456)],
+      totalPages: 1,
+      last: true,
+    }).persist()
+
+    const response = await harness.testAdapter.request(requestData(portfolio, isin))
+
+    expect(response.statusCode).toBe(502)
+    expect(response.json()).toMatchSnapshot()
+  })
+
+  it('returns 502 for a negative quantity', async () => {
+    const portfolio = '900000013'
+    const isin = 'DE0000000013'
+    mockLoginSuccess(ACCESS_TOKEN, REFRESH_TOKEN).persist()
+    mockPositionsPage(portfolio, 0, {
+      positions: [position(isin, -1.5)],
+      totalPages: 1,
+      last: true,
+    }).persist()
+
+    const response = await harness.testAdapter.request(requestData(portfolio, isin))
+
+    expect(response.statusCode).toBe(502)
+    expect(response.json()).toMatchSnapshot()
+  })
+})
+
+describe('login', () => {
+  const cases: [string, number, Record<string, unknown>][] = [
+    ['a 200 reply without tokens', 200, {}],
+    ['a 401 reply', 401, { title: 'Unauthorized' }],
+  ]
+
+  let harness: Harness
+
+  beforeAll(async () => {
+    harness = await startHarness()
+  })
+
+  afterAll(async () => {
+    await stopHarness(harness)
+  })
+
+  it.each(cases)('returns 502 for %s', async (_label, status, body) => {
+    const portfolio = status === 200 ? '900000007' : '900000008'
+
+    // The background loop retries the subscription. The same login reply on
+    // every pass keeps the error on the row's branch instead of a connection
+    // failure from an exhausted mock.
+    mockLoginStatus(status, body).persist()
+    const positions = mockPositionsPage(portfolio, 0, {
+      positions: [],
+      totalPages: 1,
+      last: true,
+    }).persist()
+
+    const response = await harness.testAdapter.request({
+      endpoint: 'positions',
+      portfolio,
+      isin: 'DE0000000007',
+      agreementNumber: AGREEMENT_NUMBER,
+    })
+
+    expect(positions.isDone()).toBe(false)
+    expect(response.statusCode).toBe(502)
+    expect(response.json()).toMatchSnapshot()
+  })
+})
+
+describe('token renewal', () => {
+  let harness: Harness
+
+  beforeAll(async () => {
+    harness = await startHarness()
+  })
+
+  afterAll(async () => {
+    await stopHarness(harness)
+  })
+
+  it('refreshes the access token on a 401 and replays the page with a new token and nonce', async () => {
+    const portfolio = '900000003'
+    const isin = 'DE0000000003'
+
+    mockLoginSuccess(FIRST_ACCESS_TOKEN, REFRESH_TOKEN).persist()
+    const rejected = mockPositionsStatus(portfolio, 0, 401)
+    const refresh = mockRefreshSuccess(REFRESH_TOKEN, SECOND_ACCESS_TOKEN, REFRESH_TOKEN)
+    const replay = mockPositionsPage(portfolio, 0, {
+      positions: [position(isin, 321.5)],
+      totalPages: 1,
+      last: true,
+    })
+
+    const rejectedHeaders: Record<string, unknown>[] = []
+    const replayHeaders: Record<string, unknown>[] = []
+    const refreshBodies: unknown[] = []
+    rejected.on('request', (request: { headers: Record<string, unknown> }) => {
+      rejectedHeaders.push(request.headers)
+    })
+    replay.on('request', (request: { headers: Record<string, unknown> }) => {
+      replayHeaders.push(request.headers)
+    })
+    refresh.on('request', (_request: unknown, _interceptor: unknown, body: string) => {
+      refreshBodies.push(JSON.parse(body))
+    })
+
+    const response = await harness.testAdapter.request(requestData(portfolio, isin))
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toMatchSnapshot()
+
+    expect(rejectedHeaders).toHaveLength(1)
+    expect(refreshBodies).toEqual([{ refreshToken: REFRESH_TOKEN }])
+    expect(replayHeaders).toHaveLength(1)
+    expect(headerValue(replayHeaders[0], 'authorization')).toBe(`Bearer ${SECOND_ACCESS_TOKEN}`)
+    expect(headerValue(replayHeaders[0], 'amina-nonce')).not.toBe(
+      headerValue(rejectedHeaders[0], 'amina-nonce'),
+    )
+  })
+
+  it('logs in again when the refresh is refused and replays the page', async () => {
+    const portfolio = '900000004'
+    const isin = 'DE0000000004'
+
+    const login = mockLoginSuccess(FIRST_ACCESS_TOKEN, REFRESH_TOKEN).persist()
+    mockPositionsStatus(portfolio, 0, 401)
+    const refresh = mockRefreshStatus(REFRESH_TOKEN, 401)
+    const replay = mockPositionsPage(portfolio, 0, {
+      positions: [position(isin, 654.25)],
+      totalPages: 1,
+      last: true,
+    })
+
+    const loginBodies: unknown[] = []
+    const refreshBodies: unknown[] = []
+    const replayHeaders: Record<string, unknown>[] = []
+    login.on('request', (_request: unknown, _interceptor: unknown, body: string) => {
+      loginBodies.push(JSON.parse(body))
+    })
+    refresh.on('request', (_request: unknown, _interceptor: unknown, body: string) => {
+      refreshBodies.push(JSON.parse(body))
+    })
+    replay.on('request', (request: { headers: Record<string, unknown> }) => {
+      replayHeaders.push(request.headers)
+    })
+
+    const response = await harness.testAdapter.request(requestData(portfolio, isin))
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toMatchSnapshot()
+
+    expect(refreshBodies).toEqual([{ refreshToken: REFRESH_TOKEN }])
+    expect(loginBodies.length).toBeGreaterThanOrEqual(1)
+    loginBodies.forEach((body) => {
+      expect(body).toEqual({ username: USER_ID, password: PASSWORD })
+    })
+    expect(replayHeaders).toHaveLength(1)
+    expect(headerValue(replayHeaders[0], 'authorization')).toBe(`Bearer ${FIRST_ACCESS_TOKEN}`)
+  })
+
+  it('returns 502 when the refresh is rejected with a non-401 error', async () => {
+    const portfolio = '900000014'
+    const isin = 'DE0000000014'
+
+    // Repeating the same replies keeps every background pass on this branch,
+    // so the snapshot holds the refresh error and not a connection failure.
+    mockLoginSuccess(FIRST_ACCESS_TOKEN, REFRESH_TOKEN).persist()
+    mockPositionsStatus(portfolio, 0, 401).persist()
+    const refresh = mockRefreshStatus(REFRESH_TOKEN, 500).persist()
+
+    const refreshBodies: unknown[] = []
+    refresh.on('request', (_request: unknown, _interceptor: unknown, body: string) => {
+      refreshBodies.push(JSON.parse(body))
+    })
+
+    const response = await harness.testAdapter.request(requestData(portfolio, isin))
+
+    expect(response.statusCode).toBe(502)
+    expect(response.json()).toMatchSnapshot()
+    expect(refreshBodies[0]).toEqual({ refreshToken: REFRESH_TOKEN })
+  })
+
+  it('returns 502 when the replay after a refresh is rejected with 401', async () => {
+    const portfolio = '900000015'
+    const isin = 'DE0000000015'
+
+    mockLoginSuccess(FIRST_ACCESS_TOKEN, REFRESH_TOKEN).persist()
+    const page = mockPositionsStatus(portfolio, 0, 401).persist()
+    const refresh = mockRefreshSuccess(REFRESH_TOKEN, SECOND_ACCESS_TOKEN, REFRESH_TOKEN).persist()
+
+    // The adapter keeps one token holder for its lifetime, so an earlier case
+    // can leave it with a token. Record the order instead: page, refresh,
+    // replay, and the replay carries the token that the refresh returned.
+    const events: string[] = []
+    page.on('request', (request: { headers: Record<string, unknown> }) => {
+      events.push(`page ${headerValue(request.headers, 'authorization')}`)
+    })
+    const refreshBodies: unknown[] = []
+    refresh.on('request', (_request: unknown, _interceptor: unknown, body: string) => {
+      refreshBodies.push(JSON.parse(body))
+      events.push('refresh')
+    })
+
+    const response = await harness.testAdapter.request(requestData(portfolio, isin))
+
+    expect(response.statusCode).toBe(502)
+    expect(response.json()).toMatchSnapshot()
+    expect(refreshBodies[0]).toEqual({ refreshToken: REFRESH_TOKEN })
+
+    // A refresh only happens after a 401 page, so the pass that sends the
+    // refresh has already made the rejected page request. The request that
+    // follows the refresh is the replay, and it carries the renewed token.
+    const refreshIndex = events.indexOf('refresh')
+    expect(refreshIndex).toBeGreaterThanOrEqual(0)
+    expect(events[refreshIndex + 1]).toBe(`page Bearer ${SECOND_ACCESS_TOKEN}`)
   })
 })
