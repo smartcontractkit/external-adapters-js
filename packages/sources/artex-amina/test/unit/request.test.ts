@@ -5,14 +5,10 @@ import { Requester } from '@chainlink/external-adapter-framework/util/requester'
 import { AdapterDataProviderError } from '@chainlink/external-adapter-framework/validation/error'
 import { BaseEndpointTypes, inputParameters } from '../../src/endpoint/reserve'
 import { TokenManager } from '../../src/transport/auth'
-import {
-  PAGE_SIZE,
-  fetchAllPositions,
-  fetchPositionsPage,
-  positionsPath,
-} from '../../src/transport/request'
+import { PAGE_SIZE, fetchAllPositions, fetchPositionsPage } from '../../src/transport/request'
 
 const PORTFOLIO = '900000001'
+const POSITIONS_PATH = `/api/b2c/v1/securities/portfolios/${PORTFOLIO}/positions`
 const ISIN = 'DE0000000001'
 const OTHER_ISIN = 'FR0000000002'
 const USER_ID = '31415926'
@@ -120,19 +116,19 @@ describe('fetchPositionsPage', () => {
     tokens = { getAccessToken, renew } as unknown as TokenManager
   })
 
-  it('builds the positions path and requests page 0 with size 20', async () => {
+  it('builds the positions path and requests page 0 with size 2000', async () => {
     requestMock.mockResolvedValueOnce(pageResult(pageBody({ positions: [position()] })))
 
     await fetchPositionsPage(requester, context, TRANSPORT, tokens, PORTFOLIO, AGREEMENT, 0)
 
-    expect(positionsPath(PORTFOLIO)).toBe('/api/b2c/v1/securities/portfolios/900000001/positions')
-    expect(PAGE_SIZE).toBe(20)
+    expect(POSITIONS_PATH).toBe('/api/b2c/v1/securities/portfolios/900000001/positions')
+    expect(PAGE_SIZE).toBe(2000)
     const config = configOf(requestMock.mock.calls[0])
     expect(config).toMatchObject({
       baseURL: settings.API_ENDPOINT,
-      url: positionsPath(PORTFOLIO),
+      url: POSITIONS_PATH,
       method: 'GET',
-      params: { page: 0, size: 20 },
+      params: { page: 0, size: 2000 },
     })
   })
 
@@ -234,7 +230,7 @@ describe('fetchAllPositions', () => {
 
     expect(result).toMatchObject([position()])
     expect(requestMock).toHaveBeenCalledTimes(1)
-    expect(configOf(requestMock.mock.calls[0]).params).toMatchObject({ page: 0, size: 20 })
+    expect(configOf(requestMock.mock.calls[0]).params).toMatchObject({ page: 0, size: 2000 })
   })
 
   it('requests the next page while last is false and page+1 is less than totalPages', async () => {
@@ -254,8 +250,8 @@ describe('fetchAllPositions', () => {
 
     expect(result).toMatchObject([position(OTHER_ISIN), position()])
     expect(requestMock).toHaveBeenCalledTimes(2)
-    expect(configOf(requestMock.mock.calls[0]).params).toMatchObject({ page: 0, size: 20 })
-    expect(configOf(requestMock.mock.calls[1]).params).toMatchObject({ page: 1, size: 20 })
+    expect(configOf(requestMock.mock.calls[0]).params).toMatchObject({ page: 0, size: 2000 })
+    expect(configOf(requestMock.mock.calls[1]).params).toMatchObject({ page: 1, size: 2000 })
     expect(configOf(requestMock.mock.calls[0]).headers?.Authorization).toBe(
       `Bearer ${ACCESS_TOKEN}`,
     )
