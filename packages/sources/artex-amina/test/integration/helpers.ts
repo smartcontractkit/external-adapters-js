@@ -9,7 +9,10 @@ import {
   userId,
 } from './fixtures'
 
-// The six credential settings and the recorded sandbox host.
+// The six credential settings and the recorded sandbox host. `METRICS_ENABLED`
+// is the production default, which the harness suite sets to false to keep the
+// metrics server out of the test run; the adapter response `meta` is part of
+// the production response, so the suite runs with the production defaults.
 export const BASE_ENV: Record<string, string> = {
   AMINA_USER_ID: userId,
   AMINA_PASSWORD: password,
@@ -18,9 +21,30 @@ export const BASE_ENV: Record<string, string> = {
   AMINA_PORTFOLIO: PORTFOLIO,
   AMINA_ISIN: 'US0378331005',
   API_ENDPOINT: API_HOST_SANDBOX,
+  METRICS_ENABLED: 'true',
 }
 
 export const FIXED_NOW = new Date('2001-01-01T11:11:11.111Z').getTime()
+
+// The framework adds the response meta when the metrics settings are on, which
+// is the production default; the reserve endpoint takes no input parameters, so
+// the feed id is the framework's empty-data value.
+export const RESPONSE_META = {
+  adapterName: 'ARTEX_AMINA',
+  transportName: 'default_single_transport',
+  metrics: { feedId: 'N/A' },
+}
+
+// The v9 report record of a reserve response: the matched share count is both
+// `result` and `aum`; AMINA has no nav or pause field, so the blank values stay.
+export const reportData = (quantity: number) => ({
+  result: quantity,
+  aum: quantity,
+  navPerShare: 0,
+  navDate: 0,
+  ripcord: false,
+  ripcordAsInt: 0,
+})
 
 export const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 

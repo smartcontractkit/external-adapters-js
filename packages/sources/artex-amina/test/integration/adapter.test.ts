@@ -29,6 +29,8 @@ import {
   BASE_ENV,
   CapturedRequest,
   FIXED_NOW,
+  RESPONSE_META,
+  reportData,
   restoreEnv,
   setEnv,
   waitFor,
@@ -76,7 +78,7 @@ describe('reserve endpoint', () => {
 
   const scope = () => nock(API_HOST_SANDBOX, { encodedQueryParams: true })
 
-  it('publishes the recorded quantity as result and data.result', async () => {
+  it('publishes the recorded quantity as result, data.result and data.aum', async () => {
     let logins = 0
     scope()
       .post(AUTH_PATH, loginBody)
@@ -93,7 +95,10 @@ describe('reserve endpoint', () => {
       expect(response.statusCode).toBe(200)
 
       const body = response.json()
-      expect(body.data).toEqual({ result: 100, ripcord: false })
+      expect(body.data).toEqual(reportData(100))
+      expect(body.data).not.toHaveProperty('nativeFee')
+      expect(body.data).not.toHaveProperty('linkFee')
+      expect(body.meta).toEqual(RESPONSE_META)
       expect(body.timestamps).toEqual({
         providerDataRequestedUnixMs: FIXED_NOW,
         providerDataReceivedUnixMs: FIXED_NOW,
@@ -120,10 +125,13 @@ describe('reserve endpoint', () => {
 
       const body = response.json()
       expect(body.result).toBe(100)
-      expect(body.result).not.toBe(28642.7911)
-      expect(body.result).not.toBe(300)
-      expect(body.result).not.toBe(24741)
-      expect(body.result).not.toBe(341.27)
+      expect(body.data.result).toBe(100)
+      expect(body.data.aum).toBe(100)
+      for (const other of [28642.7911, 300, 24741, 341.27]) {
+        expect(body.result).not.toBe(other)
+        expect(body.data.result).not.toBe(other)
+        expect(body.data.aum).not.toBe(other)
+      }
       expect(body).toMatchSnapshot()
     })
   })
@@ -142,7 +150,7 @@ describe('reserve endpoint', () => {
 
       const body = response.json()
       expect(body.result).toBe(100.123456789)
-      expect(body.data.result).toBe(100.123456789)
+      expect(body.data).toEqual(reportData(100.123456789))
       expect(body).toMatchSnapshot()
     })
   })
@@ -164,7 +172,7 @@ describe('reserve endpoint', () => {
 
       const body = response.json()
       expect(body.result).toBe(expected)
-      expect(body.data.result).toBe(expected)
+      expect(body.data).toEqual(reportData(expected))
       expect(body).toMatchSnapshot()
     })
   })
@@ -183,6 +191,7 @@ describe('reserve endpoint', () => {
 
       const body = response.json()
       expect(body.result).toBe(100)
+      expect(body.data).toEqual(reportData(100))
       expect(body.result).not.toBe(42.5)
       expect(body).toMatchSnapshot()
     })
@@ -204,6 +213,7 @@ describe('reserve endpoint', () => {
       expect(response.statusCode).toBe(200)
 
       expect(response.json().result).toBe(100)
+      expect(response.json().data).toEqual(reportData(100))
       expect(response.json()).toMatchSnapshot()
     })
 
@@ -231,6 +241,7 @@ describe('reserve endpoint', () => {
     await withAdapter({}, async (testAdapter) => {
       const response = await testAdapter.request({})
       expect(response.statusCode).toBe(200)
+      expect(response.json().data).toEqual(reportData(100))
       expect(response.json()).toMatchSnapshot()
     })
 
@@ -431,6 +442,7 @@ describe('reserve endpoint', () => {
     await withAdapter({}, async (testAdapter) => {
       const response = await testAdapter.request({})
       expect(response.statusCode).toBe(200)
+      expect(response.json().data).toEqual(reportData(100))
 
       expect(response.json().timestamps).toEqual({
         providerDataRequestedUnixMs: FIXED_NOW,
@@ -457,6 +469,7 @@ describe('reserve endpoint', () => {
       const response = await testAdapter.request(request)
       expect(response.statusCode).toBe(200)
       expect(response.json().result).toBe(100)
+      expect(response.json().data).toEqual(reportData(100))
       expect(response.json()).toMatchSnapshot()
     })
   })

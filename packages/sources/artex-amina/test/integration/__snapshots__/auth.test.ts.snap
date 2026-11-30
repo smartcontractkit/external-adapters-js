@@ -3,6 +3,13 @@
 exports[`authentication and request signing does not retry a non-401 error on the page repeated after a renewal 1`] = `
 {
   "errorMessage": "Request failed with status code 500",
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
+  },
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 0,
@@ -14,6 +21,13 @@ exports[`authentication and request signing does not retry a non-401 error on th
 exports[`authentication and request signing does not retry a non-401 page error 1`] = `
 {
   "errorMessage": "Request failed with status code 400",
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
+  },
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 0,
@@ -25,8 +39,19 @@ exports[`authentication and request signing does not retry a non-401 page error 
 exports[`authentication and request signing logs in again when the refresh is rejected 1`] = `
 {
   "data": {
+    "aum": 100,
+    "navDate": 0,
+    "navPerShare": 0,
     "result": 100,
     "ripcord": false,
+    "ripcordAsInt": 0,
+  },
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
   },
   "result": 100,
   "statusCode": 200,
@@ -40,8 +65,19 @@ exports[`authentication and request signing logs in again when the refresh is re
 exports[`authentication and request signing logs in once and signs every page with the recorded header set 1`] = `
 {
   "data": {
+    "aum": 100,
+    "navDate": 0,
+    "navPerShare": 0,
     "result": 100,
     "ripcord": false,
+    "ripcordAsInt": 0,
+  },
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
   },
   "result": 100,
   "statusCode": 200,
@@ -55,6 +91,13 @@ exports[`authentication and request signing logs in once and signs every page wi
 exports[`authentication and request signing rejects a second 401 on the repeated page without another renewal 1`] = `
 {
   "errorMessage": "The data provider rejected the renewed access token",
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
+  },
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 0,
@@ -66,6 +109,13 @@ exports[`authentication and request signing rejects a second 401 on the repeated
 exports[`authentication and request signing rejects an auth reply without both tokens 1`] = `
 {
   "errorMessage": "The data provider returned an unusable authentication response",
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
+  },
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 0,
@@ -77,8 +127,19 @@ exports[`authentication and request signing rejects an auth reply without both t
 exports[`authentication and request signing renews a 401 from a later page without refetching the earlier page 1`] = `
 {
   "data": {
+    "aum": 100,
+    "navDate": 0,
+    "navPerShare": 0,
     "result": 100,
     "ripcord": false,
+    "ripcordAsInt": 0,
+  },
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
   },
   "result": 100,
   "statusCode": 200,
@@ -92,8 +153,19 @@ exports[`authentication and request signing renews a 401 from a later page witho
 exports[`authentication and request signing renews the token on a 401 and repeats the same page 1`] = `
 {
   "data": {
+    "aum": 100,
+    "navDate": 0,
+    "navPerShare": 0,
     "result": 100,
     "ripcord": false,
+    "ripcordAsInt": 0,
+  },
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
   },
   "result": 100,
   "statusCode": 200,
@@ -107,6 +179,13 @@ exports[`authentication and request signing renews the token on a 401 and repeat
 exports[`authentication and request signing surfaces a rejected login as a 502 with the framework message and no page GET 1`] = `
 {
   "errorMessage": "Request failed with status code 401",
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
+  },
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 0,

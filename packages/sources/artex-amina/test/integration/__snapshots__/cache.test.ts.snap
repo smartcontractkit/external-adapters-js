@@ -14,8 +14,19 @@ exports[`cold start and cache polling returns 504 when the provider reply misses
 exports[`cold start and cache polling returns 504 when the provider reply misses the poll window, then serves the cached report 2`] = `
 {
   "data": {
+    "aum": 100,
+    "navDate": 0,
+    "navPerShare": 0,
     "result": 100,
     "ripcord": false,
+    "ripcordAsInt": 0,
+  },
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
   },
   "result": 100,
   "statusCode": 200,

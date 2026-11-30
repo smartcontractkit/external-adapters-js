@@ -3,8 +3,19 @@
 exports[`configuration and adapter wiring derives both provider URLs from API_ENDPOINT 1`] = `
 {
   "data": {
+    "aum": 100,
+    "navDate": 0,
+    "navPerShare": 0,
     "result": 100,
     "ripcord": false,
+    "ripcordAsInt": 0,
+  },
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
   },
   "result": 100,
   "statusCode": 200,
@@ -29,8 +40,19 @@ exports[`configuration and adapter wiring returns a framework 404 for an unknown
 exports[`configuration and adapter wiring starts production configuration with the six settings and the production host 1`] = `
 {
   "data": {
+    "aum": 100,
+    "navDate": 0,
+    "navPerShare": 0,
     "result": 100,
     "ripcord": false,
+    "ripcordAsInt": 0,
+  },
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
   },
   "result": 100,
   "statusCode": 200,
@@ -44,6 +66,13 @@ exports[`configuration and adapter wiring starts production configuration with t
 exports[`configuration and adapter wiring writes no access token, signature, nonce or timestamp to the log when the positions GET fails 1`] = `
 {
   "errorMessage": "Request failed with status code 500",
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
+  },
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 0,

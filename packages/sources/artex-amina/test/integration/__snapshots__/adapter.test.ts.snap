@@ -3,8 +3,19 @@
 exports[`reserve endpoint accepts a request with an empty body 1`] = `
 {
   "data": {
+    "aum": 100,
+    "navDate": 0,
+    "navPerShare": 0,
     "result": 100,
     "ripcord": false,
+    "ripcordAsInt": 0,
+  },
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
   },
   "result": 100,
   "statusCode": 200,
@@ -18,8 +29,19 @@ exports[`reserve endpoint accepts a request with an empty body 1`] = `
 exports[`reserve endpoint accepts a request with an unknown field 1`] = `
 {
   "data": {
+    "aum": 100,
+    "navDate": 0,
+    "navPerShare": 0,
     "result": 100,
     "ripcord": false,
+    "ripcordAsInt": 0,
+  },
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
   },
   "result": 100,
   "statusCode": 200,
@@ -33,8 +55,19 @@ exports[`reserve endpoint accepts a request with an unknown field 1`] = `
 exports[`reserve endpoint accepts a request with the endpoint name 1`] = `
 {
   "data": {
+    "aum": 100,
+    "navDate": 0,
+    "navPerShare": 0,
     "result": 100,
     "ripcord": false,
+    "ripcordAsInt": 0,
+  },
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
   },
   "result": 100,
   "statusCode": 200,
@@ -48,8 +81,19 @@ exports[`reserve endpoint accepts a request with the endpoint name 1`] = `
 exports[`reserve endpoint keeps the last good report when a later fetch fails 1`] = `
 {
   "data": {
+    "aum": 100,
+    "navDate": 0,
+    "navPerShare": 0,
     "result": 100,
     "ripcord": false,
+    "ripcordAsInt": 0,
+  },
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
   },
   "result": 100,
   "statusCode": 200,
@@ -63,8 +107,19 @@ exports[`reserve endpoint keeps the last good report when a later fetch fails 1`
 exports[`reserve endpoint publishes a negative quantity as given 1`] = `
 {
   "data": {
+    "aum": -12.5,
+    "navDate": 0,
+    "navPerShare": 0,
     "result": -12.5,
     "ripcord": false,
+    "ripcordAsInt": 0,
+  },
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
   },
   "result": -12.5,
   "statusCode": 200,
@@ -78,8 +133,19 @@ exports[`reserve endpoint publishes a negative quantity as given 1`] = `
 exports[`reserve endpoint publishes a quantity with more decimals unmodified 1`] = `
 {
   "data": {
+    "aum": 100.123456789,
+    "navDate": 0,
+    "navPerShare": 0,
     "result": 100.123456789,
     "ripcord": false,
+    "ripcordAsInt": 0,
+  },
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
   },
   "result": 100.123456789,
   "statusCode": 200,
@@ -93,8 +159,19 @@ exports[`reserve endpoint publishes a quantity with more decimals unmodified 1`]
 exports[`reserve endpoint publishes a zero quantity as given 1`] = `
 {
   "data": {
+    "aum": 0,
+    "navDate": 0,
+    "navPerShare": 0,
     "result": 0,
     "ripcord": false,
+    "ripcordAsInt": 0,
+  },
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
   },
   "result": 0,
   "statusCode": 200,
@@ -108,8 +185,19 @@ exports[`reserve endpoint publishes a zero quantity as given 1`] = `
 exports[`reserve endpoint publishes the position quantity and not another numeric field of the reply 1`] = `
 {
   "data": {
+    "aum": 100,
+    "navDate": 0,
+    "navPerShare": 0,
     "result": 100,
     "ripcord": false,
+    "ripcordAsInt": 0,
+  },
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
   },
   "result": 100,
   "statusCode": 200,
@@ -120,11 +208,22 @@ exports[`reserve endpoint publishes the position quantity and not another numeri
 }
 `;
 
-exports[`reserve endpoint publishes the recorded quantity as result and data.result 1`] = `
+exports[`reserve endpoint publishes the recorded quantity as result, data.result and data.aum 1`] = `
 {
   "data": {
+    "aum": 100,
+    "navDate": 0,
+    "navPerShare": 0,
     "result": 100,
     "ripcord": false,
+    "ripcordAsInt": 0,
+  },
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
   },
   "result": 100,
   "statusCode": 200,
@@ -138,8 +237,19 @@ exports[`reserve endpoint publishes the recorded quantity as result and data.res
 exports[`reserve endpoint reads every page until last true and filters the configured ISIN across pages 1`] = `
 {
   "data": {
+    "aum": 100,
+    "navDate": 0,
+    "navPerShare": 0,
     "result": 100,
     "ripcord": false,
+    "ripcordAsInt": 0,
+  },
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
   },
   "result": 100,
   "statusCode": 200,
@@ -153,6 +263,13 @@ exports[`reserve endpoint reads every page until last true and filters the confi
 exports[`reserve endpoint rejects a quantity that is a string 1`] = `
 {
   "errorMessage": "The data provider returned an unusable quantity for ISIN US0378331005",
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
+  },
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 0,
@@ -164,6 +281,13 @@ exports[`reserve endpoint rejects a quantity that is a string 1`] = `
 exports[`reserve endpoint rejects a quantity that is null 1`] = `
 {
   "errorMessage": "The data provider returned an unusable quantity for ISIN US0378331005",
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
+  },
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 0,
@@ -175,6 +299,13 @@ exports[`reserve endpoint rejects a quantity that is null 1`] = `
 exports[`reserve endpoint rejects a reply that claims more pages than totalPages 1`] = `
 {
   "errorMessage": "The data provider returned more pages than totalPages",
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
+  },
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 0,
@@ -186,6 +317,13 @@ exports[`reserve endpoint rejects a reply that claims more pages than totalPages
 exports[`reserve endpoint rejects a reply with no position for the configured ISIN 1`] = `
 {
   "errorMessage": "The data provider returned no position for ISIN CH0012032048",
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
+  },
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 0,
@@ -197,6 +335,13 @@ exports[`reserve endpoint rejects a reply with no position for the configured IS
 exports[`reserve endpoint rejects an unusable positions page when last is not a boolean 1`] = `
 {
   "errorMessage": "The data provider returned an unusable positions page",
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
+  },
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 0,
@@ -208,6 +353,13 @@ exports[`reserve endpoint rejects an unusable positions page when last is not a 
 exports[`reserve endpoint rejects an unusable positions page when positions is absent 1`] = `
 {
   "errorMessage": "The data provider returned an unusable positions page",
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
+  },
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 0,
@@ -219,6 +371,13 @@ exports[`reserve endpoint rejects an unusable positions page when positions is a
 exports[`reserve endpoint rejects an unusable positions page when totalPages is not an integer 1`] = `
 {
   "errorMessage": "The data provider returned an unusable positions page",
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
+  },
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 0,
@@ -230,6 +389,13 @@ exports[`reserve endpoint rejects an unusable positions page when totalPages is 
 exports[`reserve endpoint rejects more than one position with the configured ISIN across pages 1`] = `
 {
   "errorMessage": "The data provider returned more than one position for ISIN US0378331005",
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
+  },
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 0,
@@ -241,6 +407,13 @@ exports[`reserve endpoint rejects more than one position with the configured ISI
 exports[`reserve endpoint rejects more than one position with the configured ISIN in one page 1`] = `
 {
   "errorMessage": "The data provider returned more than one position for ISIN US0378331005",
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
+  },
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 0,
@@ -252,8 +425,19 @@ exports[`reserve endpoint rejects more than one position with the configured ISI
 exports[`reserve endpoint selects the configured ISIN among the reply positions 1`] = `
 {
   "data": {
+    "aum": 100,
+    "navDate": 0,
+    "navPerShare": 0,
     "result": 100,
     "ripcord": false,
+    "ripcordAsInt": 0,
+  },
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
   },
   "result": 100,
   "statusCode": 200,
@@ -267,8 +451,19 @@ exports[`reserve endpoint selects the configured ISIN among the reply positions 
 exports[`reserve endpoint stops at the page that has last true and does not request the next page 1`] = `
 {
   "data": {
+    "aum": 100,
+    "navDate": 0,
+    "navPerShare": 0,
     "result": 100,
     "ripcord": false,
+    "ripcordAsInt": 0,
+  },
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
   },
   "result": 100,
   "statusCode": 200,
@@ -282,6 +477,13 @@ exports[`reserve endpoint stops at the page that has last true and does not requ
 exports[`reserve endpoint surfaces a provider connection failure as a 502 1`] = `
 {
   "errorMessage": "connect ECONNREFUSED",
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
+  },
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 0,
@@ -293,8 +495,19 @@ exports[`reserve endpoint surfaces a provider connection failure as a 502 1`] = 
 exports[`reserve endpoint takes both report timestamps from the first page GET 1`] = `
 {
   "data": {
+    "aum": 100,
+    "navDate": 0,
+    "navPerShare": 0,
     "result": 100,
     "ripcord": false,
+    "ripcordAsInt": 0,
+  },
+  "meta": {
+    "adapterName": "ARTEX_AMINA",
+    "metrics": {
+      "feedId": "N/A",
+    },
+    "transportName": "default_single_transport",
   },
   "result": 100,
   "statusCode": 200,
