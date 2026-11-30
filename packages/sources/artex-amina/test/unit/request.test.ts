@@ -53,7 +53,6 @@ const settings = {
   AMINA_USER_ID: USER_ID,
   AMINA_PASSWORD: PASSWORD,
   AMINA_HMAC_SECRET: HMAC_SECRET,
-  AMINA_AGREEMENT_NUMBER: AGREEMENT,
   RETRY: 0,
   API_TIMEOUT: 60000,
   BACKGROUND_EXECUTE_MS_HTTP: 1000,
@@ -124,7 +123,7 @@ describe('fetchPositionsPage', () => {
   it('builds the positions path and requests page 0 with size 20', async () => {
     requestMock.mockResolvedValueOnce(pageResult(pageBody({ positions: [position()] })))
 
-    await fetchPositionsPage(requester, context, TRANSPORT, tokens, PORTFOLIO, 0)
+    await fetchPositionsPage(requester, context, TRANSPORT, tokens, PORTFOLIO, AGREEMENT, 0)
 
     expect(positionsPath(PORTFOLIO)).toBe('/api/b2c/v1/securities/portfolios/900000001/positions')
     expect(PAGE_SIZE).toBe(20)
@@ -142,7 +141,15 @@ describe('fetchPositionsPage', () => {
       .mockRejectedValueOnce(providerError(401))
       .mockResolvedValueOnce(pageResult(pageBody({ positions: [position()] })))
 
-    const result = await fetchPositionsPage(requester, context, TRANSPORT, tokens, PORTFOLIO, 0)
+    const result = await fetchPositionsPage(
+      requester,
+      context,
+      TRANSPORT,
+      tokens,
+      PORTFOLIO,
+      AGREEMENT,
+      0,
+    )
 
     expect(result).toMatchObject({ positions: [position()], totalPages: 1, last: true })
     expect(renew).toHaveBeenCalledTimes(1)
@@ -158,7 +165,7 @@ describe('fetchPositionsPage', () => {
     requestMock.mockRejectedValueOnce(providerError(401)).mockRejectedValueOnce(providerError(401))
 
     await expect(
-      fetchPositionsPage(requester, context, TRANSPORT, tokens, PORTFOLIO, 0),
+      fetchPositionsPage(requester, context, TRANSPORT, tokens, PORTFOLIO, AGREEMENT, 0),
     ).rejects.toMatchObject({ statusCode: 502 })
 
     expect(renew).toHaveBeenCalledTimes(1)
@@ -169,7 +176,7 @@ describe('fetchPositionsPage', () => {
     requestMock.mockRejectedValueOnce(providerError(403))
 
     await expect(
-      fetchPositionsPage(requester, context, TRANSPORT, tokens, PORTFOLIO, 0),
+      fetchPositionsPage(requester, context, TRANSPORT, tokens, PORTFOLIO, AGREEMENT, 0),
     ).rejects.toMatchObject({ statusCode: 502 })
 
     expect(renew).not.toHaveBeenCalled()
@@ -184,7 +191,7 @@ describe('fetchPositionsPage', () => {
     requestMock.mockResolvedValueOnce(pageResult(body))
 
     await expect(
-      fetchPositionsPage(requester, context, TRANSPORT, tokens, PORTFOLIO, 0),
+      fetchPositionsPage(requester, context, TRANSPORT, tokens, PORTFOLIO, AGREEMENT, 0),
     ).rejects.toMatchObject({ statusCode: 502 })
   })
 })
@@ -216,7 +223,14 @@ describe('fetchAllPositions', () => {
       0: pageBody({ positions: [position()], totalPages: 3, last: true }),
     })
 
-    const result = await fetchAllPositions(requester, context, TRANSPORT, tokens, PORTFOLIO)
+    const result = await fetchAllPositions(
+      requester,
+      context,
+      TRANSPORT,
+      tokens,
+      PORTFOLIO,
+      AGREEMENT,
+    )
 
     expect(result).toMatchObject([position()])
     expect(requestMock).toHaveBeenCalledTimes(1)
@@ -229,7 +243,14 @@ describe('fetchAllPositions', () => {
       1: pageBody({ positions: [position()], totalPages: 2, last: true }),
     })
 
-    const result = await fetchAllPositions(requester, context, TRANSPORT, tokens, PORTFOLIO)
+    const result = await fetchAllPositions(
+      requester,
+      context,
+      TRANSPORT,
+      tokens,
+      PORTFOLIO,
+      AGREEMENT,
+    )
 
     expect(result).toMatchObject([position(OTHER_ISIN), position()])
     expect(requestMock).toHaveBeenCalledTimes(2)
@@ -249,7 +270,14 @@ describe('fetchAllPositions', () => {
       0: pageBody({ positions: [position()], totalPages: 1, last: false }),
     })
 
-    const result = await fetchAllPositions(requester, context, TRANSPORT, tokens, PORTFOLIO)
+    const result = await fetchAllPositions(
+      requester,
+      context,
+      TRANSPORT,
+      tokens,
+      PORTFOLIO,
+      AGREEMENT,
+    )
 
     expect(result).toMatchObject([position()])
     expect(requestMock).toHaveBeenCalledTimes(1)

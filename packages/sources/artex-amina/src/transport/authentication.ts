@@ -34,10 +34,12 @@ const signRequest = (params: SignatureParams): Record<string, string> => {
 export const buildPositionHeaders = ({
   path,
   accessToken,
+  agreementNumber,
   settings,
 }: {
   path: string
   accessToken: string
+  agreementNumber: string
   settings: BaseEndpointTypes['Settings']
 }): Record<string, string> => {
   const signatureHeaders = signRequest({
@@ -46,7 +48,7 @@ export const buildPositionHeaders = ({
     timestamp: Math.floor(Date.now() / 1000),
     nonce: randomUUID(),
     userId: settings.AMINA_USER_ID,
-    agreementNumber: settings.AMINA_AGREEMENT_NUMBER,
+    agreementNumber,
     hmacSecret: settings.AMINA_HMAC_SECRET,
   })
 

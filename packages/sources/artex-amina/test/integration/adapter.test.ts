@@ -5,6 +5,7 @@ import {
   setEnvVariables,
 } from '@chainlink/external-adapter-framework/util/testing-utils'
 import nock from 'nock'
+import { httpTransport } from '../../src/transport/reserve'
 import {
   ACCESS_TOKEN,
   AGREEMENT,
@@ -36,7 +37,6 @@ describe('execute', () => {
     process.env.AMINA_USER_ID = USER_ID
     process.env.AMINA_PASSWORD = PASSWORD
     process.env.AMINA_HMAC_SECRET = HMAC_SECRET
-    process.env.AMINA_AGREEMENT_NUMBER = AGREEMENT
     // These timings make the response arrive before the next provider read, so
     // the counters below see only the calls of the request under test.
     process.env.BACKGROUND_EXECUTE_MS_HTTP = '100'
@@ -56,6 +56,8 @@ describe('execute', () => {
   beforeEach(() => {
     nock.cleanAll()
     testAdapter.mockCache?.cache.clear()
+    const transport = httpTransport as unknown as { resetToken: () => void }
+    transport.resetToken()
   })
 
   afterAll(async () => {
@@ -83,7 +85,12 @@ describe('execute', () => {
         p,
       ).persist()
 
-      const response = await testAdapter.request({ endpoint: 'reserve', portfolio: p, isin: i })
+      const response = await testAdapter.request({
+        endpoint: 'reserve',
+        portfolio: p,
+        isin: i,
+        agreementNumber: AGREEMENT,
+      })
 
       expect(response.statusCode).toBe(200)
       expect(response.json()).toMatchSnapshot()
@@ -102,7 +109,12 @@ describe('execute', () => {
       mockLogin().persist()
       mockPositionsPage(0, body, ACCESS_TOKEN, p).persist()
 
-      const response = await testAdapter.request({ endpoint: 'reserve', portfolio: p, isin: i })
+      const response = await testAdapter.request({
+        endpoint: 'reserve',
+        portfolio: p,
+        isin: i,
+        agreementNumber: AGREEMENT,
+      })
 
       expect(response.statusCode).toBe(502)
       expect(response.json()).toMatchSnapshot()
@@ -133,7 +145,12 @@ describe('execute', () => {
       mockLogin().persist()
       pages.forEach((body, pageNo) => mockPositionsPage(pageNo, body, ACCESS_TOKEN, p).persist())
 
-      const response = await testAdapter.request({ endpoint: 'reserve', portfolio: p, isin: i })
+      const response = await testAdapter.request({
+        endpoint: 'reserve',
+        portfolio: p,
+        isin: i,
+        agreementNumber: AGREEMENT,
+      })
 
       expect(response.statusCode).toBe(502)
       expect(response.json()).toMatchSnapshot()
@@ -146,7 +163,12 @@ describe('execute', () => {
     mockLogin().persist()
     mockPositionsPage(0, page({ positions: [null] }), ACCESS_TOKEN, p).persist()
 
-    const response = await testAdapter.request({ endpoint: 'reserve', portfolio: p, isin: i })
+    const response = await testAdapter.request({
+      endpoint: 'reserve',
+      portfolio: p,
+      isin: i,
+      agreementNumber: AGREEMENT,
+    })
 
     expect(response.statusCode).toBe(502)
     expect(response.json()).toMatchSnapshot()
@@ -158,7 +180,12 @@ describe('execute', () => {
     mockLogin().persist()
     mockPositionsPage(0, page({ positions: [position(i, -1)] }), ACCESS_TOKEN, p).persist()
 
-    const response = await testAdapter.request({ endpoint: 'reserve', portfolio: p, isin: i })
+    const response = await testAdapter.request({
+      endpoint: 'reserve',
+      portfolio: p,
+      isin: i,
+      agreementNumber: AGREEMENT,
+    })
 
     expect(response.statusCode).toBe(502)
     expect(response.json()).toMatchSnapshot()
@@ -174,7 +201,12 @@ describe('execute', () => {
       mockLogin().persist()
       mockPositionsError(0, status, body, ACCESS_TOKEN, p).persist()
 
-      const response = await testAdapter.request({ endpoint: 'reserve', portfolio: p, isin: i })
+      const response = await testAdapter.request({
+        endpoint: 'reserve',
+        portfolio: p,
+        isin: i,
+        agreementNumber: AGREEMENT,
+      })
 
       expect(response.statusCode).toBe(502)
       expect(response.json()).toMatchSnapshot()
@@ -213,7 +245,12 @@ describe('execute', () => {
       })
       .persist()
 
-    const response = await testAdapter.request({ endpoint: 'reserve', portfolio: p, isin: i })
+    const response = await testAdapter.request({
+      endpoint: 'reserve',
+      portfolio: p,
+      isin: i,
+      agreementNumber: AGREEMENT,
+    })
 
     expect(authBodies).toEqual([{ username: USER_ID, password: PASSWORD }])
     expect(refreshBodies).toEqual([])
@@ -242,7 +279,12 @@ describe('execute', () => {
       },
     ).persist()
 
-    const response = await testAdapter.request({ endpoint: 'reserve', portfolio: p, isin: i })
+    const response = await testAdapter.request({
+      endpoint: 'reserve',
+      portfolio: p,
+      isin: i,
+      agreementNumber: AGREEMENT,
+    })
 
     expect(positionsCalls).toBe(1)
     expect(response.statusCode).toBe(502)
@@ -269,7 +311,12 @@ describe('execute', () => {
       p,
     ).persist()
 
-    const response = await testAdapter.request({ endpoint: 'reserve', portfolio: p, isin: i })
+    const response = await testAdapter.request({
+      endpoint: 'reserve',
+      portfolio: p,
+      isin: i,
+      agreementNumber: AGREEMENT,
+    })
 
     expect(login.isDone()).toBe(true)
     expect(loginCalls).toBe(2)
@@ -281,8 +328,9 @@ describe('execute', () => {
 
   describe('input validation', () => {
     it.each([
-      ['portfolio', { endpoint: 'reserve', isin: isin(10) }],
-      ['isin', { endpoint: 'reserve', portfolio: portfolio(10) }],
+      ['portfolio', { endpoint: 'reserve', isin: isin(10), agreementNumber: AGREEMENT }],
+      ['isin', { endpoint: 'reserve', portfolio: portfolio(10), agreementNumber: AGREEMENT }],
+      ['agreementNumber', { endpoint: 'reserve', portfolio: portfolio(10), isin: isin(10) }],
     ])('returns 400 when %s is missing', async (_, data) => {
       const response = await testAdapter.request(data)
 

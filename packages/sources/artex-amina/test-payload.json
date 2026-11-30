@@ -3,7 +3,8 @@
     {
       "endpoint": "reserve",
       "portfolio": "900000001",
-      "isin": "DE0000000001"
+      "isin": "DE0000000001",
+      "agreementNumber": "654321-7"
     }
   ]
 }
