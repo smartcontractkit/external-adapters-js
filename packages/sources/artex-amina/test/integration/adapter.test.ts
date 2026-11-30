@@ -34,7 +34,7 @@ const SECOND_ACCESS_TOKEN = 'test-access-token-2'
 const REFRESH_TOKEN = 'test-refresh-token-1'
 
 const requestData = (portfolio: string, isin: string) => ({
-  endpoint: 'positions',
+  endpoint: 'reserve',
   portfolio,
   isin,
   agreementNumber: AGREEMENT_NUMBER,
@@ -110,12 +110,12 @@ describe('execute', () => {
     await stopHarness(harness)
   })
 
-  it('exposes ARTEX_AMINA with positions as the default endpoint and the three required inputs', () => {
+  it('exposes ARTEX_AMINA with reserve as the default endpoint and the three required inputs', () => {
     const endpoint = harness.sourceAdapter.endpoints[0]
 
     expect(harness.sourceAdapter.name).toBe('ARTEX_AMINA')
-    expect(harness.sourceAdapter.defaultEndpoint).toBe('positions')
-    expect(harness.sourceAdapter.endpoints.map((item) => item.name)).toEqual(['positions'])
+    expect(harness.sourceAdapter.defaultEndpoint).toBe('reserve')
+    expect(harness.sourceAdapter.endpoints.map((item) => item.name)).toEqual(['reserve'])
 
     const params = endpoint.inputParameters.params
     expect(params.map((param) => param.name).sort()).toEqual([
@@ -130,7 +130,7 @@ describe('execute', () => {
 
   it('rejects a request that omits a required input', async () => {
     const response = await harness.testAdapter.request({
-      endpoint: 'positions',
+      endpoint: 'reserve',
       portfolio: '900000001',
     })
 
@@ -330,7 +330,7 @@ describe('login', () => {
     }).persist()
 
     const response = await harness.testAdapter.request({
-      endpoint: 'positions',
+      endpoint: 'reserve',
       portfolio,
       isin: 'DE0000000007',
       agreementNumber: AGREEMENT_NUMBER,

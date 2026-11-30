@@ -1,5 +1,5 @@
 import { createHmac } from 'crypto'
-import { BaseEndpointTypes } from '../../src/endpoint/positions'
+import { BaseEndpointTypes } from '../../src/endpoint/reserve'
 import { buildPositionHeaders } from '../../src/transport/authentication'
 
 const NOW = 978347471111

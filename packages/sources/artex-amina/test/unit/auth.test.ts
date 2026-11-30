@@ -66,7 +66,7 @@ describe('TokenManager', () => {
     const tokens = new TokenManager(
       requester,
       config.settings,
-      'positions',
+      'reserve',
       'default_single_transport',
     )
     const accessToken = await tokens.getAccessToken()

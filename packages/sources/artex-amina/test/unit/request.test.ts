@@ -4,7 +4,7 @@ import { LoggerFactoryProvider } from '@chainlink/external-adapter-framework/uti
 import { Requester } from '@chainlink/external-adapter-framework/util/requester'
 import { AdapterError } from '@chainlink/external-adapter-framework/validation/error'
 import { config } from '../../src/config'
-import { BaseEndpointTypes, inputParameters } from '../../src/endpoint/positions'
+import { BaseEndpointTypes, inputParameters } from '../../src/endpoint/reserve'
 import { TokenManager } from '../../src/transport/auth'
 import { fetchAllPositions, fetchPositionsPage } from '../../src/transport/request'
 
@@ -32,7 +32,7 @@ const ACCESS_TOKEN = 'test-access-token-1'
 const REFRESH_TOKEN = 'test-refresh-token-1'
 const AGREEMENT_NUMBER = '111111-1'
 const PORTFOLIO = '900000001'
-const ENDPOINT_NAME = 'positions'
+const ENDPOINT_NAME = 'reserve'
 const TRANSPORT_NAME = 'default_single_transport'
 const PAGE_SIZE = 2000
 const AUTH_URL = `${API_ENDPOINT}/api/b2c/v1/auth`
