@@ -128,4 +128,17 @@ describe('AuthManager', () => {
     await expect(promise).rejects.toMatchObject({ statusCode: 502 })
     expect(requesterRequest).toHaveBeenCalledTimes(1)
   })
+
+  it('throws a 502 auth error when getToken is called before a token is issued', () => {
+    expect(() => authManager.getToken()).toThrow(AdapterError)
+
+    let caught: unknown
+    try {
+      authManager.getToken()
+    } catch (error) {
+      caught = error
+    }
+    expect(caught).toMatchObject({ statusCode: 502 })
+    expect(requesterRequest).not.toHaveBeenCalled()
+  })
 })
