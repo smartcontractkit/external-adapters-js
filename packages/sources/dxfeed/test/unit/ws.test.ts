@@ -1,7 +1,10 @@
 /**
- * dxLink transport tests: staged handshake, subscription framing, COMPACT
- * decoding, heartbeat, provider errors and reconnect.
+ * dxLink transport: the staged handshake, the subscription deltas, the
+ * keepalive, the provider error policy, COMPACT decoding, and numeric
+ * normalisation. The provider replies use the recorded shape with synthetic
+ * values.
  */
+import { metrics } from '@chainlink/external-adapter-framework/metrics'
 import { WebSocketClassProvider } from '@chainlink/external-adapter-framework/transports'
 import {
   mockWebSocketProvider,
@@ -10,241 +13,513 @@ import {
 } from '@chainlink/external-adapter-framework/util/testing-utils'
 import FakeTimers, { type InstalledClock } from '@sinonjs/fake-timers'
 import {
-  awaitWs,
-  flushFrames,
+  DxLinkClientMessage,
+  feedConfigFrame,
+  feedDataFrame,
   QUOTE_FIELDS,
-  quoteFrame,
-  quoteRecord,
+  quoteRow,
+  RecordedSocketOptions,
+  recordSocketOptions,
+  requestUntil,
   ScriptedDxLinkServer,
   setDxLinkTestEnv,
+  tickUntil,
   TRADE_FIELDS,
-  tradeFrame,
-  tradeRecord,
+  tradeRow,
 } from './fixtures'
 
-const WS_URL = 'ws://localhost:9092/dxlink'
+const WS_URL = 'ws://localhost:9091/dxlink'
+const CLOCK_NOW = 1710000000000
+const BID_TIME = 1709999998000
+const ASK_TIME = 1709999999000
+const TRADE_TIME = 1709999998000
+const TRADE_ETH_TIME = 1709999999000
 
-describe('dxLink websocket transport', () => {
+describe('dxLink transport', () => {
   let oldEnv: NodeJS.ProcessEnv
   let server: ScriptedDxLinkServer
   let testAdapter: TestAdapter
-  let recordedSocketOptions: {
-    url: string
-    options?: { headers?: { Authorization?: string } }
-  }[]
+  let clock: InstalledClock
+  let socketOptions: RecordedSocketOptions[]
 
-  const quoteRequest = { base: 'TSLA', quote: 'USD', endpoint: 'stock_quotes' }
-  const priceRequest = {
-    endpoint: 'stock',
-    from: 'AAPL',
-    to: 'USD',
-    transport: 'ws',
-    overrides: { dxfeed: { AAPL: 'AAPL:USLF24' } },
-  }
+  const stockRequest = (base: string, extra: Record<string, unknown> = {}) => ({
+    endpoint: 'stock_quotes',
+    base,
+    ...extra,
+  })
+  const priceRequest = (base: string) => ({ endpoint: 'price', base, transport: 'ws' })
 
-  const requestJson = async (request: object) => {
-    const response = await testAdapter.request(request)
-    expect(response.statusCode).toBe(200)
-    return response.json()
+  const requireConnection = (connection: number | undefined): number => {
+    if (connection === undefined) {
+      throw new Error('the adapter did not send a FEED_SETUP for this connection')
+    }
+    return connection
   }
+  const stockConnection = () => requireConnection(server.connectionForFeedSetup('Quote'))
+  const priceConnection = () => requireConnection(server.connectionForFeedSetup('Trade'))
+  const latestPriceConnection = () =>
+    requireConnection(server.latestConnectionForFeedSetup('Trade'))
+
+  const quoteRowFrom = (eventSymbol: string) =>
+    quoteRow(eventSymbol, 0, BID_TIME, ASK_TIME, 100.5, 101.5, 10, 20)
 
   beforeAll(async () => {
     oldEnv = JSON.parse(JSON.stringify(process.env))
     setDxLinkTestEnv(WS_URL)
-
     server = new ScriptedDxLinkServer(WS_URL)
-    server.setFeedData('Quote', 'TSLA', [
-      quoteFrame(quoteRecord('TSLA', 1760000002000, 100, 101, 1, 2)),
+    server.setFeedData('Quote', 'STOCK', [feedDataFrame('Quote', quoteRowFrom('STOCK'))])
+    server.setFeedData('Trade', 'PRICE:USLF24', [
+      feedDataFrame('Trade', tradeRow('Trade', 'PRICE:USLF24', TRADE_TIME, 100.25)),
     ])
-    server.setFeedData('Quote', 'AAPL:USLF24', [
-      quoteFrame(quoteRecord('AAPL:USLF24', 1760000001000, 189.9, 190.1, 50, 80, 'O', 'O')),
+    server.setFeedData('TradeETH', 'PRICE:USLF24', [
+      feedDataFrame('TradeETH', tradeRow('TradeETH', 'PRICE:USLF24', TRADE_ETH_TIME, 101.25)),
     ])
-    server.setFeedData('Trade', 'TSLA', [
-      tradeFrame('Trade', tradeRecord('Trade', 'TSLA', 1760000002000, 250)),
-    ])
-    server.setFeedData('Trade', 'AAPL:USLF24', [
-      tradeFrame('Trade', tradeRecord('Trade', 'AAPL:USLF24', 1760000000000, 189.98)),
-    ])
-    server.setFeedData('TradeETH', 'AAPL:USLF24', [
-      tradeFrame('TradeETH', tradeRecord('TradeETH', 'AAPL:USLF24', 500, 400)),
+    server.setFeedData('Trade', 'PRICE', [
+      feedDataFrame('Trade', tradeRow('Trade', 'PRICE', TRADE_TIME, 99.25)),
     ])
 
     mockWebSocketProvider(WebSocketClassProvider)
-    recordedSocketOptions = []
-    const MockedSocket = WebSocketClassProvider.get()
-    class RecordingSocket extends MockedSocket {
-      constructor(
-        url: string,
-        protocols?: string | string[],
-        options?: { headers?: { Authorization?: string } },
-      ) {
-        recordedSocketOptions.push({ url, options })
-        super(url, protocols)
-      }
-    }
-    WebSocketClassProvider.set(RecordingSocket)
+    socketOptions = recordSocketOptions()
+    clock = FakeTimers.install({ now: CLOCK_NOW })
 
     const adapter = (await import('./../../src')).adapter
+    adapter.rateLimiting = undefined
     testAdapter = await TestAdapter.startWithMockedCache(adapter, {
-      clock: FakeTimers.install({ now: Date.parse('2026-01-01T00:00:00Z') }),
+      clock,
       testAdapter: {} as TestAdapter<never>,
     })
 
-    await requestJson(quoteRequest)
-    await requestJson(priceRequest)
-    await testAdapter.waitForCache(2)
+    await requestUntil(testAdapter, stockRequest('STOCK'), (status) => status === 200)
+    await requestUntil(testAdapter, priceRequest('PRICE:USLF24'), (status) => status === 200)
   })
 
   afterAll(async () => {
     setEnvVariables(oldEnv)
     server.server.close()
-    ;(testAdapter.clock as InstalledClock | undefined)?.uninstall()
+    clock.uninstall()
     await testAdapter.api.close()
   })
 
-  it('sends Basic auth and stages SETUP -> CHANNEL_REQUEST -> FEED_SETUP', () => {
-    const expected = 'Basic ' + Buffer.from('fake-user:fake-pass').toString('base64')
-    expect(recordedSocketOptions.length).toBeGreaterThan(0)
-    recordedSocketOptions.forEach(({ url, options }) => {
+  it('sends Basic auth on the clean dxLink URL', () => {
+    const authorization = `Basic ${Buffer.from('test-user:test-pass').toString('base64')}`
+    expect(socketOptions.length).toBeGreaterThanOrEqual(2)
+    socketOptions.forEach(({ url, options }) => {
       expect(url).toBe(WS_URL)
-      expect(options?.headers?.Authorization).toBe(expected)
+      expect(url).not.toContain('@')
+      expect(options?.headers?.Authorization).toBe(authorization)
     })
-
-    const control = server.clientMessages
-      .filter((message) => ['SETUP', 'CHANNEL_REQUEST', 'FEED_SETUP'].includes(message.type))
-      .map((message) => message.type)
-    expect(control.slice(0, 3)).toEqual(['SETUP', 'CHANNEL_REQUEST', 'FEED_SETUP'])
-
-    const feedSetups = server.clientMessages.filter((message) => message.type === 'FEED_SETUP')
-    expect(feedSetups.map((message) => message.acceptEventFields)).toEqual(
-      expect.arrayContaining([
-        { Quote: QUOTE_FIELDS },
-        { Trade: TRADE_FIELDS, TradeETH: TRADE_FIELDS },
-      ]),
-    )
-    feedSetups.forEach((message) => {
-      expect(message).toMatchObject({
-        channel: 1,
-        acceptAggregationPeriod: 1,
-        acceptDataFormat: 'COMPACT',
-      })
-    })
-    expect(server.clientMessages.some((message) => message.type === 'AUTH')).toBe(false)
-    expect(server.clientMessages.some((message) => message.clientId !== undefined)).toBe(false)
   })
 
-  it('omits empty add/remove arrays and dedupes per symbol and event type', async () => {
-    await requestJson(quoteRequest)
-    await flushFrames(testAdapter)
+  it('opens with SETUP: keepalive 60, accept 60, version 0.1-js/1.0.0', () => {
+    const messages = server.messagesFor(stockConnection())
+    expect(messages[0]).toMatchObject({
+      type: 'SETUP',
+      channel: 0,
+      keepaliveTimeout: 60,
+      acceptKeepaliveTimeout: 60,
+      version: '0.1-js/1.0.0',
+    })
+  })
 
-    expect(server.invalidSubscriptionMessages).toEqual([])
-    expect(server.added().filter((s) => s.symbol === 'TSLA' && s.type === 'Quote')).toHaveLength(1)
-    server.clientMessages
+  it('sends CHANNEL_REQUEST for the FEED service on channel 1 with contract AUTO', () => {
+    const messages = server.messagesFor(stockConnection())
+    expect(messages[1]).toMatchObject({
+      type: 'CHANNEL_REQUEST',
+      channel: 1,
+      service: 'FEED',
+      parameters: { contract: 'AUTO' },
+    })
+  })
+
+  it('requests the recorded COMPACT field lists per endpoint', () => {
+    const stock = server.feedSetupFor(stockConnection())
+    expect(stock).toMatchObject({
+      type: 'FEED_SETUP',
+      channel: 1,
+      acceptAggregationPeriod: 1,
+      acceptDataFormat: 'COMPACT',
+    })
+    expect(stock?.acceptEventFields).toEqual({ Quote: QUOTE_FIELDS })
+
+    const price = server.feedSetupFor(priceConnection())
+    expect(price).toMatchObject({
+      type: 'FEED_SETUP',
+      channel: 1,
+      acceptAggregationPeriod: 1,
+      acceptDataFormat: 'COMPACT',
+    })
+    expect(price?.acceptEventFields).toEqual({ Trade: TRADE_FIELDS, TradeETH: TRADE_FIELDS })
+  })
+
+  it('authenticates with the Basic header only and sends no AUTH frame', () => {
+    server.clientFrames.forEach(({ frame }) => {
+      const message = frame as DxLinkClientMessage
+      expect(message.type).not.toBe('AUTH')
+      expect(frame).not.toHaveProperty('token')
+    })
+  })
+
+  it('opens one dxLink socket per endpoint', () => {
+    expect(server.sockets.length).toBeGreaterThanOrEqual(2)
+    expect(stockConnection()).not.toBe(priceConnection())
+    expect(Object.keys(server.feedSetupFor(stockConnection())?.acceptEventFields ?? {})).toEqual([
+      'Quote',
+    ])
+    expect(Object.keys(server.feedSetupFor(priceConnection())?.acceptEventFields ?? {})).toEqual(
+      expect.arrayContaining(['Trade', 'TradeETH']),
+    )
+  })
+
+  it('takes the first FEED_CONFIG without eventFields as readiness and subscribes after it', () => {
+    const connection = stockConnection()
+    const configIndex = server.frames.findIndex(
+      (entry) =>
+        entry.connection === connection &&
+        entry.direction === 'sent' &&
+        (entry.frame as { type: string }).type === 'FEED_CONFIG',
+    )
+    expect(configIndex).toBeGreaterThanOrEqual(0)
+    expect(
+      (server.frames[configIndex].frame as { eventFields?: unknown }).eventFields,
+    ).toBeUndefined()
+
+    const subscriptionIndex = server.frames.findIndex(
+      (entry) =>
+        entry.connection === connection &&
+        entry.direction === 'received' &&
+        (entry.frame as { type: string }).type === 'FEED_SUBSCRIPTION',
+    )
+    expect(subscriptionIndex).toBeGreaterThan(configIndex)
+  })
+
+  it('merges later per-type FEED_CONFIGs instead of replacing the field map', async () => {
+    const connection = latestPriceConnection()
+    const symbol = 'PRICE:USLF24'
+    const newerTime = 1709999999500
+    server.pushTo(connection, feedConfigFrame({ Trade: TRADE_FIELDS }))
+    server.pushTo(
+      connection,
+      feedDataFrame('TradeETH', tradeRow('TradeETH', symbol, newerTime, 102.25)),
+    )
+    const { statusCode, body } = await requestUntil(
+      testAdapter,
+      priceRequest(symbol),
+      (status, current) => status === 200 && current.result === 102.25,
+    )
+    expect(statusCode).toBe(200)
+    expect(body.result).toBe(102.25)
+  })
+
+  it('batches Trade and TradeETH in one subscription message without empty arrays', () => {
+    const priceMessages = server
+      .messagesFor(priceConnection())
       .filter((message) => message.type === 'FEED_SUBSCRIPTION')
-      .forEach((message) => {
+    const initial = priceMessages.find((message) =>
+      (message.add ?? []).some((entry) => entry.symbol === 'PRICE:USLF24'),
+    )
+    expect(initial?.add).toEqual(
+      expect.arrayContaining([
+        { symbol: 'PRICE:USLF24', type: 'Trade' },
+        { symbol: 'PRICE:USLF24', type: 'TradeETH' },
+      ]),
+    )
+    server.clientFrames.forEach(({ frame }) => {
+      const message = frame as DxLinkClientMessage
+      if (message.type === 'FEED_SUBSCRIPTION') {
         expect(message.add === undefined || message.add.length > 0).toBe(true)
         expect(message.remove === undefined || message.remove.length > 0).toBe(true)
-      })
+      }
+    })
+    expect(server.invalidSubscriptionMessages).toEqual([])
   })
 
-  it('subscribes Trade and TradeETH for :USLF24 and Trade only for bare tickers', async () => {
-    await requestJson({
-      endpoint: 'stock',
-      from: 'TSLA',
-      to: 'USD',
-      transport: 'ws',
-    })
-    expect(server.added()).toEqual(
+  it('subscribes Trade and TradeETH for :USLF24 and Trade only for a bare ticker', async () => {
+    server.setFeedData('Trade', 'BARE', [
+      feedDataFrame('Trade', tradeRow('Trade', 'BARE', TRADE_TIME, 99.25)),
+    ])
+    await requestUntil(testAdapter, priceRequest('BARE'), (status) => status === 200)
+    const added = server.added()
+    expect(added).toEqual(
       expect.arrayContaining([
-        { symbol: 'AAPL:USLF24', type: 'Trade' },
-        { symbol: 'AAPL:USLF24', type: 'TradeETH' },
-        { symbol: 'TSLA', type: 'Trade' },
+        { symbol: 'PRICE:USLF24', type: 'Trade' },
+        { symbol: 'PRICE:USLF24', type: 'TradeETH' },
+        { symbol: 'BARE', type: 'Trade' },
       ]),
     )
-    expect(server.added().some((s) => s.symbol === 'TSLA' && s.type === 'TradeETH')).toBe(false)
+    expect(added.some((entry) => entry.symbol === 'BARE' && entry.type === 'TradeETH')).toBe(false)
   })
 
-  it('sends KEEPALIVE on channel 0 at the configured interval', async () => {
-    const count = () => server.clientMessages.filter((m) => m.type === 'KEEPALIVE').length
-    const before = count()
-    await testAdapter.clock?.tickAsync?.(4 * 5000 + 1000)
-    expect(count() - before).toBeGreaterThanOrEqual(3)
-    server.clientMessages
-      .filter((m) => m.type === 'KEEPALIVE')
-      .forEach((m) => expect(m.channel).toBe(0))
-  })
-
-  it('reconnects on TIMEOUT but not on informational ERROR frames', async () => {
-    const setupsBefore = server.countByType('SETUP')
-    server.push({ type: 'ERROR', channel: 0, error: 'UNAUTHORIZED', message: 'test' })
-    await flushFrames(testAdapter, 2000)
-    expect(server.countByType('SETUP')).toBe(setupsBefore)
-
-    server.push({ type: 'ERROR', channel: 0, error: 'TIMEOUT', message: 'test' })
-    expect(await awaitWs(testAdapter, () => server.countByType('SETUP') > setupsBefore)).toBe(true)
-  })
-
-  it('re-handshakes and resubscribes after CHANNEL_CLOSED', async () => {
-    const setupsBefore = server.countByType('SETUP')
-    const addsBefore = server.added().length
-    server.push({ type: 'CHANNEL_CLOSED', channel: 1 })
-    expect(
-      await awaitWs(
-        testAdapter,
-        () => server.countByType('SETUP') > setupsBefore && server.added().length > addsBefore,
-      ),
-    ).toBe(true)
-  })
-
-  it('decodes COMPACT records by FEED_CONFIG order, dropping partial and NUL-padded records', async () => {
-    const edgeRequest = { base: 'EDGE', quote: 'USD', endpoint: 'stock_quotes' }
-    const partial = quoteRecord('EDGE', 1760000003000, 300, 301, 1, 2).slice(0, -1)
-    server.setFeedData('Quote', 'EDGE', [
-      quoteFrame(
-        quoteRecord('EDGE', 1760000001000, 100, 101, 1, 2),
-        quoteRecord('ED\u0000GE', 1760000004000, 400, 401, 3, 4),
-        partial,
-      ),
-    ])
-    const body = await requestJson(edgeRequest)
-    expect(body.data.bid_price).toBe(400)
-    expect(body.data.ask_price).toBe(401)
-  })
-
-  const HANDSHAKE_FAILURES = [
-    ['provider error', 'failHandshake'],
-    ['unauthorized', 'unauthorizedHandshake'],
-    ['close', 'closeDuringHandshake'],
-    ['non-COMPACT config', 'fullFeedConfig'],
-  ] as const
-
-  it.each(HANDSHAKE_FAILURES)('rejects a %s handshake and recovers', async (_name, flag) => {
-    const setupsBefore = server.countByType('SETUP')
-    server[flag] = true
-    try {
-      server.closeAll()
-      expect(await awaitWs(testAdapter, () => server.countByType('SETUP') > setupsBefore)).toBe(
-        true,
-      )
-    } finally {
-      server[flag] = false
+  it('subscribes the post-override base exactly, including the venue suffixes', async () => {
+    const symbols = ['S:USLF24', 'S:OCEA', 'S:XNYM']
+    for (const base of symbols) {
+      await testAdapter.request(stockRequest(base))
     }
-    expect(
-      await awaitWs(testAdapter, () => server.countByType('SETUP') > setupsBefore + 1, 30000),
-    ).toBe(true)
+    const added = server.added()
+    symbols.forEach((base) => {
+      expect(added).toContainEqual({ symbol: base, type: 'Quote' })
+    })
   })
 
-  it('drops a stale invalid frame instead of replacing the last healthy value', async () => {
-    const staleRequest = { base: 'STALE', quote: 'USD', endpoint: 'stock_quotes' }
-    server.setFeedData('Quote', 'STALE', [
-      quoteFrame(quoteRecord('STALE', 1760000005000, 500, 501, 1, 2)),
-    ])
-    const first = await requestJson(staleRequest)
-    expect(first.data.bid_price).toBe(500)
+  it('dedupes a repeated subscription by symbol and event type', async () => {
+    const before = server.added().filter((entry) => entry.symbol === 'STOCK').length
+    await testAdapter.request(stockRequest('STOCK'))
+    const after = server.added().filter((entry) => entry.symbol === 'STOCK').length
+    expect(after).toBe(before)
+  })
 
-    server.push(quoteFrame(quoteRecord('STALE', 1760000004000, 'NaN', 501, 1, 2)))
-    await flushFrames(testAdapter)
-    const second = await requestJson(staleRequest)
-    expect(second.data.bid_price).toBe(500)
+  it('removes a stale symbol only when no desired param set still needs it', async () => {
+    server.setFeedData('Quote', 'REMOVE_ME', [feedDataFrame('Quote', quoteRowFrom('REMOVE_ME'))])
+    server.setFeedData('Quote', 'KEEP_ME', [feedDataFrame('Quote', quoteRowFrom('KEEP_ME'))])
+    await requestUntil(testAdapter, stockRequest('REMOVE_ME'), (status) => status === 200)
+    await requestUntil(testAdapter, stockRequest('KEEP_ME'), (status) => status === 200)
+
+    await clock.tickAsync(55000)
+    await requestUntil(
+      testAdapter,
+      stockRequest('KEEP_ME', { requireVolume: true }),
+      (status) => status === 200,
+    )
+    await clock.tickAsync(6000)
+
+    const removed = server.removed()
+    expect(removed).toContainEqual({ symbol: 'REMOVE_ME', type: 'Quote' })
+    expect(removed).not.toContainEqual({ symbol: 'KEEP_ME', type: 'Quote' })
+  })
+
+  it('sends KEEPALIVE on channel 0 every WS_HEARTBEAT_INTERVAL_MS and ignores server KEEPALIVE', async () => {
+    expect(
+      (testAdapter.adapter.config.settings as unknown as Record<string, number>)
+        .WS_HEARTBEAT_INTERVAL_MS,
+    ).toBe(10000)
+    const connection = stockConnection()
+    const openedAt = server.connectionOpenedAt[connection]
+    const keepalives = () =>
+      server.clientFrames
+        .filter(
+          (entry) =>
+            entry.connection === connection &&
+            (entry.frame as { type: string }).type === 'KEEPALIVE',
+        )
+        .map((entry) => ({ at: entry.at, frame: entry.frame as { channel: number } }))
+
+    const before = keepalives().length
+    await clock.tickAsync(25000)
+    const all = keepalives()
+    expect(all.length - before).toBeGreaterThanOrEqual(2)
+    all.forEach(({ frame }) => expect(frame.channel).toBe(0))
+    for (let index = 1; index < all.length; index += 1) {
+      expect(all[index].at - all[index - 1].at).toBe(10000)
+    }
+    expect(all[0].at - openedAt).toBeGreaterThanOrEqual(9000)
+
+    const cacheBefore = testAdapter.mockCache?.cache.size
+    server.pushTo(connection, { type: 'KEEPALIVE', channel: 0 })
+    await clock.tickAsync(1000)
+    expect(testAdapter.mockCache?.cache.size).toBe(cacheBefore)
+  })
+
+  it('counts every ERROR type, reconnects on TIMEOUT and stays connected on the other five', async () => {
+    const connection = latestPriceConnection()
+    const symbol = 'ERRORS:USLF24'
+    server.setFeedData('Trade', symbol, [
+      feedDataFrame('Trade', tradeRow('Trade', symbol, TRADE_TIME, 100.25)),
+    ])
+    await requestUntil(testAdapter, priceRequest(symbol), (status) => status === 200)
+
+    type CounterSnapshot = {
+      values: { labels: { message?: string }; value: number }[]
+    }
+    const wsErrors = metrics.get('wsConnectionErrors') as unknown as {
+      get: () => Promise<CounterSnapshot>
+    }
+    const errorCount = async (message: string) => {
+      const snapshot = await wsErrors.get()
+      return snapshot.values
+        .filter((value) => value.labels.message === message)
+        .reduce((sum, value) => sum + value.value, 0)
+    }
+
+    const setupsBefore = server.countByType('SETUP')
+    const cacheBefore = testAdapter.mockCache?.cache.size
+    const informational = [
+      'UNSUPPORTED_PROTOCOL',
+      'UNAUTHORIZED',
+      'INVALID_MESSAGE',
+      'BAD_ACTION',
+      'UNKNOWN',
+    ]
+    for (const error of informational) {
+      const before = await errorCount(error)
+      server.pushTo(connection, { type: 'ERROR', channel: 0, error, message: 'test' })
+      await clock.tickAsync(1500)
+      expect(await errorCount(error)).toBe(before + 1)
+    }
+    expect(server.countByType('SETUP')).toBe(setupsBefore)
+    expect(testAdapter.mockCache?.cache.size).toBe(cacheBefore)
+
+    const timeoutBefore = await errorCount('TIMEOUT')
+    server.pushTo(connection, { type: 'ERROR', channel: 0, error: 'TIMEOUT', message: 'test' })
+    expect(
+      await tickUntil(testAdapter, () => server.countByType('SETUP') > setupsBefore, 30000),
+    ).toBe(true)
+    expect(await errorCount('TIMEOUT')).toBe(timeoutBefore + 1)
+  })
+
+  it('closes the socket on CHANNEL_CLOSED and the framework reconnects and resubscribes', async () => {
+    const connection = latestPriceConnection()
+    const symbol = 'CLOSED:USLF24'
+    server.setFeedData('Trade', symbol, [
+      feedDataFrame('Trade', tradeRow('Trade', symbol, TRADE_TIME, 103.25)),
+    ])
+    await requestUntil(testAdapter, priceRequest(symbol), (status) => status === 200)
+
+    const setupsBefore = server.countByType('SETUP')
+    const addsBefore = server.added().filter((entry) => entry.symbol === symbol).length
+    server.pushTo(connection, { type: 'CHANNEL_CLOSED', channel: 1 })
+    const reconnected = await tickUntil(
+      testAdapter,
+      () =>
+        server.countByType('SETUP') > setupsBefore &&
+        server.added().filter((entry) => entry.symbol === symbol).length > addsBefore,
+      30000,
+    )
+    expect(reconnected).toBe(true)
+  })
+
+  it('drops the trailing partial COMPACT record', async () => {
+    const symbol = 'PARTIAL'
+    const full = quoteRow(symbol, 0, BID_TIME, ASK_TIME, 100.5, 101.5, 10, 20)
+    const partial = quoteRow('PARTIAL_JUNK', 0, BID_TIME, ASK_TIME, 1, 2, 3, 4).slice(0, 5)
+    server.setFeedData('Quote', symbol, [feedDataFrame('Quote', [...full, ...partial])])
+    const { statusCode, body } = await requestUntil(
+      testAdapter,
+      stockRequest(symbol),
+      (status) => status === 200,
+    )
+    expect(statusCode).toBe(200)
+    expect((body.data as { bid_price: number }).bid_price).toBe(100.5)
+  })
+
+  it('strips null bytes from string fields', async () => {
+    const symbol = 'NULLBYTE'
+    server.setFeedData('Quote', symbol, [feedDataFrame('Quote', quoteRowFrom('NULL\u0000BYTE'))])
+    const { statusCode, body } = await requestUntil(
+      testAdapter,
+      stockRequest(symbol),
+      (status) => status === 200,
+    )
+    expect(statusCode).toBe(200)
+    expect((body.data as { bid_price: number }).bid_price).toBe(100.5)
+  })
+
+  it('rejects a non-finite core field and keeps an auxiliary non-finite value out of the result', async () => {
+    server.setFeedData('Trade', 'NAN_CORE', [
+      feedDataFrame('Trade', tradeRow('Trade', 'NAN_CORE', TRADE_TIME, 'NaN')),
+    ])
+    const core = await requestUntil(
+      testAdapter,
+      priceRequest('NAN_CORE'),
+      (status) => status === 502,
+    )
+    expect(core.statusCode).toBe(502)
+    expect(core.body.result).toBeUndefined()
+
+    server.setFeedData('Trade', 'NAN_AUX', [
+      feedDataFrame('Trade', tradeRow('Trade', 'NAN_AUX', TRADE_TIME, 100.25, 'NaN')),
+    ])
+    const auxiliary = await requestUntil(
+      testAdapter,
+      priceRequest('NAN_AUX'),
+      (status) => status === 200,
+    )
+    expect(auxiliary.statusCode).toBe(200)
+    expect(auxiliary.body.result).toBe(100.25)
+  })
+
+  it('parses numeric strings with the standard number grammar', async () => {
+    const cases: [string, unknown, number][] = [
+      ['GRAMMAR_DECIMAL', '101.25', 101.25],
+      ['GRAMMAR_EXPONENT', '1.5e2', 150],
+      ['GRAMMAR_NEGATIVE_EXPONENT', '1e-2', 0.01],
+      ['GRAMMAR_NUMBER', 101.25, 101.25],
+      ['GRAMMAR_INTEGER', '101', 101],
+    ]
+    for (const [symbol, price, expected] of cases) {
+      server.setFeedData('Trade', symbol, [
+        feedDataFrame('Trade', tradeRow('Trade', symbol, TRADE_TIME, price)),
+      ])
+      const { statusCode, body } = await requestUntil(
+        testAdapter,
+        priceRequest(symbol),
+        (status) => status === 200,
+      )
+      expect(statusCode).toBe(200)
+      expect(body.result).toBe(expected)
+    }
+  })
+
+  it('treats null, missing, empty and whitespace as null and invalid text as invalid', async () => {
+    const auxiliary: [string, unknown][] = [
+      ['AUX_NULL', null],
+      ['AUX_EMPTY', ''],
+      ['AUX_SPACE', ' '],
+      ['AUX_TEXT', 'abc'],
+      ['AUX_THOUSANDS', '1,234.5'],
+      ['AUX_HEX', '0x10'],
+      ['AUX_PLUS', '+10'],
+      ['AUX_BOOLEAN', true],
+    ]
+    for (const [symbol, bidSize] of auxiliary) {
+      server.setFeedData('Quote', symbol, [
+        feedDataFrame('Quote', quoteRow(symbol, 0, BID_TIME, ASK_TIME, 100.5, 101.5, bidSize, 20)),
+      ])
+      const { statusCode, body } = await requestUntil(
+        testAdapter,
+        stockRequest(symbol),
+        (status) => status === 200,
+      )
+      expect(statusCode).toBe(200)
+      expect((body.data as { bid_volume: unknown }).bid_volume).toBeNull()
+    }
+
+    const core: [string, unknown][] = [
+      ['CORE_EMPTY', ''],
+      ['CORE_SPACE', ' '],
+      ['CORE_TEXT', 'abc'],
+      ['CORE_THOUSANDS', '1,234.5'],
+      ['CORE_HEX', '0x10'],
+      ['CORE_PLUS', '+101.25'],
+    ]
+    for (const [symbol, bidPrice] of core) {
+      server.setFeedData('Quote', symbol, [
+        feedDataFrame('Quote', quoteRow(symbol, 0, BID_TIME, ASK_TIME, bidPrice, 101.5, 10, 20)),
+      ])
+      const { statusCode, body } = await requestUntil(
+        testAdapter,
+        stockRequest(symbol),
+        (status) => status === 502,
+      )
+      expect(statusCode).toBe(502)
+      expect(body.data).toBeUndefined()
+    }
+  })
+
+  it('keeps the scale of a decimal or exponent value', async () => {
+    const cases: [string, string, number][] = [
+      ['SCALE_DECIMAL', '100.5', 100.5],
+      ['SCALE_EXPONENT', '1.005e2', 100.5],
+    ]
+    for (const [symbol, price, expected] of cases) {
+      server.setFeedData('Trade', symbol, [
+        feedDataFrame('Trade', tradeRow('Trade', symbol, TRADE_TIME, price)),
+      ])
+      const { statusCode, body } = await requestUntil(
+        testAdapter,
+        priceRequest(symbol),
+        (status) => status === 200,
+      )
+      expect(statusCode).toBe(200)
+      expect(body.result).toBe(expected)
+    }
   })
 })
