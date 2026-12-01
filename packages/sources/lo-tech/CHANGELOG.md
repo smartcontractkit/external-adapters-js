@@ -1,5 +1,11 @@
 # @chainlink/lo-tech-adapter
 
+## 1.5.1
+
+### Patch Changes
+
+- [#5659](https://github.com/smartcontractkit/external-adapters-js/pull/5659) [`c73768e`](https://github.com/smartcontractkit/external-adapters-js/commit/c73768e2fbb833a776bc987ea26aa4c366cf7d30) Thanks [@mxiao-cll](https://github.com/mxiao-cll)! - Add lighter to lo-tech
+
 ## 1.5.0
 
 ### Minor Changes
