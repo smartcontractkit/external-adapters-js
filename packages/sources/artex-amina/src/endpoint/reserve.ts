@@ -3,16 +3,10 @@ import {
   PoRProviderResponse,
 } from '@chainlink/external-adapter-framework/adapter/por'
 import { InputParameters } from '@chainlink/external-adapter-framework/validation'
-import { InputParameter } from '@chainlink/external-adapter-framework/validation/input-params'
 import { config } from '../config'
 import { httpTransport } from '../transport/reserve'
 
-type RequiredStringInput = InputParameter & { type: 'string'; required: true }
-
-export const inputParameters = new InputParameters<{
-  portfolio: RequiredStringInput
-  isin: RequiredStringInput
-}>(
+export const inputParameters = new InputParameters(
   {
     portfolio: {
       type: 'string',

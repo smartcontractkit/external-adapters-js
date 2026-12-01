@@ -17,11 +17,11 @@ type RequestParams = typeof inputParameters.validated
 // body is named by its status: the message of a failed HTTP client call can
 // carry the request headers, and a positions request holds an access token.
 const failureMessage = (error: AdapterError): string => {
-  const body = error.errorResponse as string | { title?: string } | undefined
-  if (body && typeof body === 'object' && body.title) {
-    return body.title
+  const body = error.errorResponse
+  if (body && typeof body === 'object' && 'title' in body && body.title) {
+    return String(body.title)
   }
-  if (typeof body === 'string' && body) {
+  if (body && typeof body === 'string') {
     return body
   }
   if (error.providerStatusCode) {
@@ -57,9 +57,9 @@ class AminaReserveTransport extends SubscriptionTransport<BaseEndpointTypes> {
     // the rest, so the map holds no more tokens than there are reports.
     const reports = new Set(entries.map((param) => this.reportKey(param)))
     const held = new Map<string, TokenManager>()
-    for (const [key, tokens] of this.tokens) {
+    for (const [key, manager] of this.tokens) {
       if (reports.has(key)) {
-        held.set(key, tokens)
+        held.set(key, manager)
       }
     }
     this.tokens = held
@@ -160,13 +160,13 @@ class AminaReserveTransport extends SubscriptionTransport<BaseEndpointTypes> {
       return held
     }
 
-    const tokens = new TokenManager(this.requester, this.settings, this.endpointName, this.name)
-    this.tokens.set(key, tokens)
-    return tokens
+    const manager = new TokenManager(this.requester, this.settings, this.endpointName, this.name)
+    this.tokens.set(key, manager)
+    return manager
   }
 
   private reportKey(params: RequestParams): string {
-    return this.responseCache.getCacheKey(this.name, params)
+    return JSON.stringify(params)
   }
 }
 
