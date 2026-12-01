@@ -1,6 +1,6 @@
 import { Logger } from '@chainlink/ea-bootstrap'
+import { Account, ec, InvokeFunctionResponse, PreConfirmedBlock, ResourceBoundsBN } from 'starknet'
 import { DEFAULT_PRIVATE_KEY, ExtendedConfig, Networks } from './config'
-import { ec, Account, InvokeFunctionResponse, BlockWithTxHashes, ResourceBoundsBN } from 'starknet'
 import { race, retry } from './network'
 
 // The health check sends a transaction with zero fee limits on purpose, so that
@@ -12,7 +12,7 @@ const ZERO_RESOURCE_BOUNDS: ResourceBoundsBN = {
 }
 
 interface StarkwareState {
-  lastBlockResponse: BlockWithTxHashes | null
+  lastBlockResponse: PreConfirmedBlock | null
   lastUpdated: number
   isSequencerHealthy: boolean
 }
@@ -90,12 +90,12 @@ export const checkStarkwareSequencerPendingTransactions = (): ((
 const getPendingBlockFromGateway = async (
   config: ExtendedConfig,
 ): Promise<{
-  pendingBlockResponse: BlockWithTxHashes | null
+  pendingBlockResponse: PreConfirmedBlock | null
 }> => {
   let pendingBlockResponse = null
   try {
-    pendingBlockResponse = await retry<BlockWithTxHashes>({
-      promise: async () => config.starkwareConfig.provider.getBlockWithTxHashes('pre_confirmed'),
+    pendingBlockResponse = await retry<PreConfirmedBlock>({
+      promise: async () => config.starkwareConfig.provider.getBlock('pre_confirmed'),
       retryConfig: config.retryConfig,
     })
   } catch (e: any) {
@@ -112,24 +112,24 @@ const getPendingBlockFromGateway = async (
   }
 }
 
+// A pre-confirmed block has no parent_hash, so a new block is detected by its block_number.
 const checkBatcherHealthy = (
-  previousBlock: BlockWithTxHashes | null,
-  currentBlock: BlockWithTxHashes,
+  previousBlock: PreConfirmedBlock | null,
+  currentBlock: PreConfirmedBlock,
 ): boolean => {
   if (!previousBlock) {
     return currentBlock.transactions.length > 0
   }
-  if (previousBlock.parent_hash !== currentBlock.parent_hash) {
+  if (currentBlock.block_number > previousBlock.block_number) {
     Logger.info(
-      `[starkware] New pending Starkware block found with parent hash ${currentBlock.parent_hash}.  Sequencer: HEALTHY`,
+      `[starkware] New pending Starkware block found with block number ${currentBlock.block_number}.  Sequencer: HEALTHY`,
     )
     return true
   }
   Logger.info(
-    `[starkware] Pending Starkware block still has parent hash of ${currentBlock.parent_hash}.  Checking to see if it is still processing transactions...`,
+    `[starkware] Pending Starkware block still has block number ${currentBlock.block_number}.  Checking to see if it is still processing transactions...`,
   )
-  const hasNewTxns =
-    Object.keys(currentBlock.transactions).length > previousBlock.transactions.length
+  const hasNewTxns = currentBlock.transactions.length > previousBlock.transactions.length
   if (hasNewTxns) {
     Logger.info(`[starkware] Found new transactions in pending block.  Sequencer: HEALTHY`)
   } else {

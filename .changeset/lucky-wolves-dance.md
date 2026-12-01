@@ -3,3 +3,4 @@
 ---
 
 Update starknet to 10.8.0.
+Detect new Starknet blocks by block number.

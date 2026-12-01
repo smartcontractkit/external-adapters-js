@@ -1,7 +1,7 @@
-import { CHAIN_DELTA, ExtendedConfig, Networks, makeConfig } from '../../src/config'
-import * as starkware from '../../src/starkware'
-import * as network from '../../src/network'
 import { useFakeTimers } from 'sinon'
+import { CHAIN_DELTA, ExtendedConfig, Networks, makeConfig } from '../../src/config'
+import * as network from '../../src/network'
+import * as starkware from '../../src/starkware'
 
 describe('starkware', () => {
   let config: ExtendedConfig
@@ -33,7 +33,7 @@ describe('starkware', () => {
           const fn = starkware.checkStarkwareSequencerPendingTransactions()
           jest.spyOn(network, 'retry').mockReturnValueOnce(
             Promise.resolve({
-              parent_hash: 'hash-one',
+              block_number: 100,
               transactions: ['tx1', 'tx2'],
             }),
           )
@@ -43,8 +43,29 @@ describe('starkware', () => {
           clock.tick(timeToNextCall)
           jest.spyOn(network, 'retry').mockReturnValueOnce(
             Promise.resolve({
-              parent_hash: 'hash-two',
+              block_number: 101,
               transactions: ['tx1', 'tx2'],
+            }),
+          )
+          expect(await fn(config)).toBe(true)
+        })
+
+        it('returns true when the new block has fewer transactions', async () => {
+          const fn = starkware.checkStarkwareSequencerPendingTransactions()
+          jest.spyOn(network, 'retry').mockReturnValueOnce(
+            Promise.resolve({
+              block_number: 100,
+              transactions: ['tx1', 'tx2'],
+            }),
+          )
+
+          expect(await fn(config)).toBe(true)
+          const timeToNextCall = CHAIN_DELTA[Networks.Starkware] - 10 * 1000
+          clock.tick(timeToNextCall)
+          jest.spyOn(network, 'retry').mockReturnValueOnce(
+            Promise.resolve({
+              block_number: 101,
+              transactions: [],
             }),
           )
           expect(await fn(config)).toBe(true)
@@ -58,7 +79,7 @@ describe('starkware', () => {
           fn = starkware.checkStarkwareSequencerPendingTransactions()
           jest.spyOn(network, 'retry').mockReturnValueOnce(
             Promise.resolve({
-              parent_hash: 'hash-one',
+              block_number: 100,
               transactions: ['tx1', 'tx2'],
             }),
           )
@@ -71,7 +92,7 @@ describe('starkware', () => {
             clock.tick(timeToNextCall)
             jest.spyOn(network, 'retry').mockReturnValueOnce(
               Promise.resolve({
-                parent_hash: 'hash-one',
+                block_number: 100,
                 transactions: ['tx1', 'tx2', 'tx3'],
               }),
             )
@@ -85,7 +106,7 @@ describe('starkware', () => {
             clock.tick(timeToNextCall)
             jest.spyOn(network, 'retry').mockReturnValueOnce(
               Promise.resolve({
-                parent_hash: 'hash-one',
+                block_number: 100,
                 transactions: ['tx1', 'tx2'],
               }),
             )
