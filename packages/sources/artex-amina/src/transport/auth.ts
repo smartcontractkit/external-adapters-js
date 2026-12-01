@@ -1,6 +1,3 @@
-import CensorList, {
-  CensorKeyValue,
-} from '@chainlink/external-adapter-framework/util/censor/censor-list'
 import { Requester } from '@chainlink/external-adapter-framework/util/requester'
 import {
   AdapterDataProviderError,
@@ -10,25 +7,6 @@ import { randomUUID } from 'crypto'
 import { BaseEndpointTypes } from '../endpoint/reserve'
 
 const AUTH_PATH = '/api/b2c/v1/auth'
-
-const ACCESS_TOKEN_CENSOR_KEY = 'AMINA_ACCESS_TOKEN'
-const REFRESH_TOKEN_CENSOR_KEY = 'AMINA_REFRESH_TOKEN'
-const PREVIOUS_ACCESS_TOKEN_CENSOR_KEY = 'AMINA_ACCESS_TOKEN_PREVIOUS'
-const PREVIOUS_REFRESH_TOKEN_CENSOR_KEY = 'AMINA_REFRESH_TOKEN_PREVIOUS'
-const TOKEN_CENSOR_KEYS = new Set([
-  ACCESS_TOKEN_CENSOR_KEY,
-  REFRESH_TOKEN_CENSOR_KEY,
-  PREVIOUS_ACCESS_TOKEN_CENSOR_KEY,
-  PREVIOUS_REFRESH_TOKEN_CENSOR_KEY,
-])
-
-// A minted token is not a setting, so the framework censor list, which is built
-// from the settings, does not know it. Register each new token; keep one
-// previous pair for responses that are still cached from before a renewal.
-const censorEntry = (key: string, token: string): CensorKeyValue => ({
-  key,
-  value: new RegExp(token.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&'), 'g'),
-})
 
 interface AuthReply {
   accessToken: string
@@ -107,34 +85,8 @@ export class TokenManager {
       })
     }
 
-    return this.storeTokens(reply)
-  }
-
-  private storeTokens(reply: AuthReply): string {
     this.accessToken = reply.accessToken
     this.refreshToken = reply.refreshToken
-
-    const entries = CensorList.getAll()
-    const kept = entries.filter((entry) => !TOKEN_CENSOR_KEYS.has(entry.key))
-    const previous = entries
-      .filter(
-        (entry) => entry.key === ACCESS_TOKEN_CENSOR_KEY || entry.key === REFRESH_TOKEN_CENSOR_KEY,
-      )
-      .map((entry) => ({
-        ...entry,
-        key:
-          entry.key === ACCESS_TOKEN_CENSOR_KEY
-            ? PREVIOUS_ACCESS_TOKEN_CENSOR_KEY
-            : PREVIOUS_REFRESH_TOKEN_CENSOR_KEY,
-      }))
-
-    CensorList.set([
-      ...kept,
-      ...previous,
-      censorEntry(ACCESS_TOKEN_CENSOR_KEY, reply.accessToken),
-      censorEntry(REFRESH_TOKEN_CENSOR_KEY, reply.refreshToken),
-    ])
-
     return reply.accessToken
   }
 
