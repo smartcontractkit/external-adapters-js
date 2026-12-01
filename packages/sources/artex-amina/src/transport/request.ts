@@ -9,8 +9,9 @@ import { BaseEndpointTypes } from '../endpoint/reserve'
 import { TokenManager } from './auth'
 import { buildPositionHeaders } from './authentication'
 
-// The page size of the positions request. The provider documents no maximum.
-export const PAGE_SIZE = 20
+// The page size the sandbox accepts for one positions request. The provider
+// documents no maximum; a larger value than this was not probed.
+export const PAGE_SIZE = 2000
 
 export interface Position {
   isin: string
@@ -22,9 +23,6 @@ export interface PositionsReply {
   totalPages: number
   last: boolean
 }
-
-export const positionsPath = (portfolio: string): string =>
-  `/api/b2c/v1/securities/portfolios/${portfolio}/positions`
 
 const sendPositionsPage = async (
   requester: Requester,
@@ -63,13 +61,13 @@ export const fetchPositionsPage = async (
   agreementNumber: string,
   page: number,
 ): Promise<PositionsReply> => {
-  const path = positionsPath(portfolio)
+  const path = `/api/b2c/v1/securities/portfolios/${portfolio}/positions`
   // The requester sends one request for each key and gives its reply to every
   // caller with the same key. The key names the input of the request; it holds
   // no secret, time or nonce.
   const requestKey = calculateHttpRequestKey<BaseEndpointTypes>({
     context,
-    data: { portfolio, page, size: PAGE_SIZE },
+    data: { portfolio, page, size: PAGE_SIZE, agreementNumber },
     transportName,
   })
 

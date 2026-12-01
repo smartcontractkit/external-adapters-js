@@ -97,6 +97,34 @@ describe('execute', () => {
       expect(login.isDone()).toBe(true)
       expect(positions.isDone()).toBe(true)
     })
+
+    it('treats a differently cased ISIN as the provider ISIN', async () => {
+      const p = portfolio(12)
+      const i = isin(12)
+      mockLogin().persist()
+      mockPositionsPage(0, page({ positions: [position(i, 123.4567)] }), ACCESS_TOKEN, p).persist()
+
+      // The cache key lowercases string inputs. The endpoint canonicalizes the
+      // ISIN before that key is built, so the lowercase request gets the report
+      // and the exact request cannot inherit a cached 502.
+      const lowercase = await testAdapter.request({
+        endpoint: 'reserve',
+        portfolio: p,
+        isin: i.toLowerCase(),
+        agreementNumber: AGREEMENT,
+      })
+      expect(lowercase.statusCode).toBe(200)
+      expect(lowercase.json().result).toBe(123.4567)
+
+      const exact = await testAdapter.request({
+        endpoint: 'reserve',
+        portfolio: p,
+        isin: i,
+        agreementNumber: AGREEMENT,
+      })
+      expect(exact.statusCode).toBe(200)
+      expect(exact.json().result).toBe(123.4567)
+    })
   })
 
   describe('no matching position', () => {
@@ -170,8 +198,14 @@ describe('execute', () => {
       agreementNumber: AGREEMENT,
     })
 
+    const body = response.json()
     expect(response.statusCode).toBe(502)
-    expect(response.json()).toMatchSnapshot()
+    expect(body.statusCode).toBe(502)
+    // The engine message for a null element is not part of the contract; only
+    // the 502 and the presence of an error message are.
+    expect(typeof body.errorMessage).toBe('string')
+    expect(body.result).toBeUndefined()
+    expect(body.data).toBeUndefined()
   })
 
   it('returns 502 when the quantity is negative', async () => {

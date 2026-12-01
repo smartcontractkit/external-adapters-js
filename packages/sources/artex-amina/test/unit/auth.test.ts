@@ -1,3 +1,6 @@
+import CensorList, {
+  CensorKeyValue,
+} from '@chainlink/external-adapter-framework/util/censor/censor-list'
 import { Requester } from '@chainlink/external-adapter-framework/util/requester'
 import { AdapterDataProviderError } from '@chainlink/external-adapter-framework/validation/error'
 import { BaseEndpointTypes } from '../../src/endpoint/reserve'
@@ -171,5 +174,51 @@ describe('TokenManager', () => {
     })
 
     await expect(manager.getAccessToken()).rejects.toMatchObject({ statusCode: 502 })
+  })
+
+  describe('censor list', () => {
+    let previousCensorList: CensorKeyValue[]
+
+    beforeEach(() => {
+      previousCensorList = CensorList.getAll()
+    })
+
+    afterEach(() => {
+      CensorList.set(previousCensorList)
+    })
+
+    const entryFor = (key: string): CensorKeyValue | undefined =>
+      CensorList.getAll().find((entry) => entry.key === key)
+
+    it('registers the minted tokens and keeps the setting entries', async () => {
+      CensorList.set([
+        { key: 'AMINA_PASSWORD', value: new RegExp(PASSWORD, 'g') },
+        { key: 'AMINA_HMAC_SECRET', value: new RegExp(HMAC_SECRET, 'g') },
+      ])
+      requestMock.mockResolvedValueOnce(authResult(ACCESS_TOKEN, REFRESH_TOKEN))
+
+      await manager.getAccessToken()
+
+      expect(entryFor('AMINA_ACCESS_TOKEN')?.value.test(ACCESS_TOKEN)).toBe(true)
+      expect(entryFor('AMINA_REFRESH_TOKEN')?.value.test(REFRESH_TOKEN)).toBe(true)
+      expect(entryFor('AMINA_PASSWORD')?.value.test(PASSWORD)).toBe(true)
+      expect(entryFor('AMINA_HMAC_SECRET')?.value.test(HMAC_SECRET)).toBe(true)
+    })
+
+    it('keeps one previous token pair and replaces the current pair on renewal', async () => {
+      CensorList.set([])
+      requestMock
+        .mockResolvedValueOnce(authResult(ACCESS_TOKEN, REFRESH_TOKEN))
+        .mockResolvedValueOnce(authResult(REFRESHED_ACCESS_TOKEN, 'next-refresh-token'))
+
+      await manager.getAccessToken()
+      await manager.renew()
+
+      expect(entryFor('AMINA_ACCESS_TOKEN')?.value.test(REFRESHED_ACCESS_TOKEN)).toBe(true)
+      expect(entryFor('AMINA_REFRESH_TOKEN')?.value.test('next-refresh-token')).toBe(true)
+      expect(entryFor('AMINA_ACCESS_TOKEN_PREVIOUS')?.value.test(ACCESS_TOKEN)).toBe(true)
+      expect(entryFor('AMINA_REFRESH_TOKEN_PREVIOUS')?.value.test(REFRESH_TOKEN)).toBe(true)
+      expect(CensorList.getAll()).toHaveLength(4)
+    })
   })
 })
