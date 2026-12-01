@@ -21,7 +21,7 @@ const positionsPath = (portfolio = PORTFOLIO): string =>
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/
 
-// The field names, nesting and value types follow the recorded positions reply.
+// Shape follows the recorded positions reply.
 export const position = (isin = ISIN, quantity = 7654.3219): Record<string, unknown> => ({
   isin,
   marketValueChf: 4321.9876,
@@ -43,7 +43,7 @@ export const position = (isin = ISIN, quantity = 7654.3219): Record<string, unkn
   currency: 'CHF',
 })
 
-// The field names and value types follow the recorded positions page.
+// Shape follows the recorded positions page.
 export const page = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
   positions: [],
   totalPages: 1,
@@ -55,8 +55,7 @@ export const page = (overrides: Record<string, unknown> = {}): Record<string, un
   ...overrides,
 })
 
-// The fixture factory keeps the recorded field names and value types and lets a
-// test use a host different from the sandbox host.
+// Override the host without changing the recorded shape.
 export const makeFixtures = (host: string) => {
   const mockLogin = (
     accessToken: string | (() => string) = ACCESS_TOKEN,

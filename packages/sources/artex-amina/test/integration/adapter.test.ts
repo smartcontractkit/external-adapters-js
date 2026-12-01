@@ -37,8 +37,7 @@ describe('execute', () => {
     process.env.AMINA_USER_ID = USER_ID
     process.env.AMINA_PASSWORD = PASSWORD
     process.env.AMINA_HMAC_SECRET = HMAC_SECRET
-    // These timings make the response arrive before the next provider read, so
-    // the counters below see only the calls of the request under test.
+    // Let the response arrive before the next provider read so counters see one request.
     process.env.BACKGROUND_EXECUTE_MS_HTTP = '100'
     process.env.CACHE_POLLING_MAX_RETRIES = '20'
     process.env.CACHE_POLLING_SLEEP_MS = '10'
@@ -104,9 +103,7 @@ describe('execute', () => {
       mockLogin().persist()
       mockPositionsPage(0, page({ positions: [position(i, 123.4567)] }), ACCESS_TOKEN, p).persist()
 
-      // The cache key lowercases string inputs. The endpoint canonicalizes the
-      // ISIN before that key is built, so the lowercase request gets the report
-      // and the exact request cannot inherit a cached 502.
+      // The lowercase request must reuse the canonicalized entry, not a cached 502.
       const lowercase = await testAdapter.request({
         endpoint: 'reserve',
         portfolio: p,
@@ -201,8 +198,7 @@ describe('execute', () => {
     const body = response.json()
     expect(response.statusCode).toBe(502)
     expect(body.statusCode).toBe(502)
-    // The engine message for a null element is not part of the contract; only
-    // the 502 and the presence of an error message are.
+    // Only the 502 and an error message are contractual; the engine text is not.
     expect(typeof body.errorMessage).toBe('string')
     expect(body.result).toBeUndefined()
     expect(body.data).toBeUndefined()
@@ -256,9 +252,7 @@ describe('execute', () => {
     const bodyOf = (body: unknown): Record<string, unknown> =>
       typeof body === 'string' ? JSON.parse(body) : (body as Record<string, unknown>)
 
-    // A login failure must not refresh: a refresh without a refresh token is a
-    // provider error, and sending the login again cannot turn the 401 into a
-    // success. Every auth POST increments the list.
+    // A login 401 must not refresh or retry; count every auth POST.
     nock(HOST)
       .post(AUTH_PATH)
       .reply(401, (_uri, body) => {
@@ -298,9 +292,7 @@ describe('execute', () => {
     const i = isin(8)
     let positionsCalls = 0
     mockLogin().persist()
-    // RETRY is 0 because a repeated signed request reuses its nonce and
-    // timestamp and the provider rejects it. Every positions GET increments the
-    // counter.
+    // RETRY is 0; a retry would reuse the nonce and timestamp. Count every GET.
     mockPositionsError(
       0,
       500,

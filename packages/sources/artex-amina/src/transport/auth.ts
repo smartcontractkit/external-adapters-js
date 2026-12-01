@@ -13,12 +13,7 @@ interface AuthReply {
   refreshToken: string
 }
 
-/**
- * Holds the access token and the refresh token of one report. The first read
- * logs in; every later read reuses the held access token. A request that the
- * provider rejects with 401 calls renew(), which refreshes with the refresh
- * token and falls back to a login when the provider refuses the refresh.
- */
+/** Holds the access and refresh tokens for the adapter. */
 export class TokenManager {
   private accessToken?: string
   private refreshToken = ''
@@ -90,9 +85,7 @@ export class TokenManager {
     return reply.accessToken
   }
 
-  // The requester coalesces the calls with the same key, so concurrent readers
-  // share one login and one refresh. The key names the call; it holds no
-  // secret, time or nonce.
+  // The requester coalesces calls with the same key, so readers share one login or refresh.
   private authKey(auth: 'login' | 'refresh'): string {
     return [this.endpointName, this.transportName, 'auth', auth].join('-')
   }

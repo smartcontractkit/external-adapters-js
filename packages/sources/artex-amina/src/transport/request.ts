@@ -9,8 +9,7 @@ import { BaseEndpointTypes } from '../endpoint/reserve'
 import { TokenManager } from './auth'
 import { buildPositionHeaders } from './authentication'
 
-// The page size the sandbox accepts for one positions request. The provider
-// documents no maximum; a larger value than this was not probed.
+// The sandbox accepts 2000 positions per page; the provider documents no maximum.
 export const PAGE_SIZE = 2000
 
 export interface Position {
@@ -46,12 +45,7 @@ const sendPositionsPage = async (
     }),
   })
 
-/**
- * Reads one page of the positions of a portfolio. Every page is a new signed
- * request. When the provider rejects the bearer token with 401 the page is
- * replayed once with a renewed token, which carries a new nonce, a new
- * timestamp and a new signature.
- */
+/** Reads one page; a 401 is replayed once with a renewed token and a new signature. */
 export const fetchPositionsPage = async (
   requester: Requester,
   context: EndpointContext<BaseEndpointTypes>,
@@ -62,17 +56,14 @@ export const fetchPositionsPage = async (
   page: number,
 ): Promise<PositionsReply> => {
   const path = `/api/b2c/v1/securities/portfolios/${portfolio}/positions`
-  // The requester sends one request for each key and gives its reply to every
-  // caller with the same key. The key names the input of the request; it holds
-  // no secret, time or nonce.
+  // The requester coalesces calls with the same key, so concurrent callers share one page request.
   const requestKey = calculateHttpRequestKey<BaseEndpointTypes>({
     context,
     data: { portfolio, page, size: PAGE_SIZE, agreementNumber },
     transportName,
   })
 
-  // A login or refresh failure is not a page failure: it propagates as the auth
-  // error and never reaches the page 401 handling below.
+  // Auth failures propagate; only a page 401 is retried.
   const accessToken = await tokens.getAccessToken()
 
   let response
@@ -116,10 +107,6 @@ export const fetchPositionsPage = async (
   return reply
 }
 
-/**
- * Reads the positions of a portfolio until the provider marks a page as the
- * last one or the page number reaches the total that the provider reports.
- */
 export const fetchAllPositions = async (
   requester: Requester,
   context: EndpointContext<BaseEndpointTypes>,

@@ -30,9 +30,7 @@ export const config = new AdapterConfig(
   },
   {
     envDefaultOverrides: {
-      // Every positions request is signed over a nonce and a timestamp, and the
-      // provider rejects a nonce or a timestamp that it has already seen, so a
-      // repeated request can only fail. The next background execution is the retry.
+      // A retry repeats the nonce and timestamp, which the provider rejects.
       RETRY: 0,
     },
   },

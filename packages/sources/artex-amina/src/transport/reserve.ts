@@ -13,9 +13,7 @@ const logger = makeLogger('AminaReserveTransport')
 
 type RequestParams = typeof inputParameters.validated
 
-// The provider names a failure in the JSON body's title. A failure without a
-// body is named by its status: the message of a failed HTTP client call can
-// carry the request headers, and a positions request holds an access token.
+// Use the body title or status; a raw client error can include the token header.
 const failureMessage = (error: AdapterError): string => {
   const body = error.errorResponse
   if (typeof body === 'string' && body) {
@@ -57,7 +55,6 @@ class AminaReserveTransport extends SubscriptionTransport<BaseEndpointTypes> {
     await sleep(context.adapterSettings.BACKGROUND_EXECUTE_MS_HTTP)
   }
 
-  // The adapter keeps one token in production; a test starts from no token.
   resetToken(): void {
     this.tokens = new TokenManager(this.requester, this.settings, this.endpointName, this.name)
   }
@@ -71,9 +68,7 @@ class AminaReserveTransport extends SubscriptionTransport<BaseEndpointTypes> {
       response = await this._handleRequest(context, param)
     } catch (e) {
       const errorMessage = failureMessage(e as AdapterError)
-      // The requester error carries the request config, and a positions request
-      // holds an access token. Only a message that the adapter builds goes to
-      // the log and to the response.
+      // Log only the safe message; a raw requester error can include the token header.
       logger.error(errorMessage)
       response = {
         statusCode: (e as AdapterError)?.statusCode || 502,
@@ -118,8 +113,7 @@ class AminaReserveTransport extends SubscriptionTransport<BaseEndpointTypes> {
       })
     }
 
-    // The provider's quantity is the aum as it is: a share count, not a value
-    // in a currency, so the adapter applies no rate, scale or rounding.
+    // The quantity is a share count; publish it unchanged.
     const result = validateAum(match.quantity, params.isin)
 
     return {
