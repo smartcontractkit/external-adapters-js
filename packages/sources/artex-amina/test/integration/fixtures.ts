@@ -48,7 +48,7 @@ export const page = (overrides: Record<string, unknown> = {}): Record<string, un
   positions: [],
   totalPages: 1,
   totalElements: 1,
-  size: 20,
+  size: 2000,
   number: 0,
   first: true,
   last: true,
@@ -93,7 +93,7 @@ export const makeFixtures = (host: string) => {
   ): nock.Scope =>
     nock(host, { encodedQueryParams: true })
       .get(positionsPath(portfolio))
-      .query({ page: String(pageNo), size: '20' })
+      .query({ page: String(pageNo), size: '2000' })
       .matchHeader('Authorization', `Bearer ${token}`)
       .matchHeader('X-Request-Id', UUID)
       .matchHeader('X-Correlation-Id', UUID)
@@ -118,7 +118,7 @@ export const makeFixtures = (host: string) => {
   ): nock.Scope =>
     nock(host, { encodedQueryParams: true })
       .get(positionsPath(portfolio))
-      .query({ page: String(pageNo), size: '20' })
+      .query({ page: String(pageNo), size: '2000' })
       .matchHeader('Authorization', `Bearer ${token}`)
       .reply(
         status,

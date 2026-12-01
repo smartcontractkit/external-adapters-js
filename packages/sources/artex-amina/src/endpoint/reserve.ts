@@ -53,4 +53,12 @@ export const endpoint = new PoRProviderEndpoint({
   aliases: [],
   transport: httpTransport,
   inputParameters,
+  // The provider publishes uppercase ISINs, and the framework cache key
+  // lowercases string inputs. Canonicalize the ISIN before that key is built,
+  // so two spellings of the same ISIN share one cache entry and one filter.
+  requestTransforms: [
+    (request) => {
+      request.requestContext.data.isin = request.requestContext.data.isin.trim().toUpperCase()
+    },
+  ],
 })
