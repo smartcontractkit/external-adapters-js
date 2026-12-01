@@ -2,11 +2,12 @@ import { WebSocketTransport } from '@chainlink/external-adapter-framework/transp
 import { makeLogger } from '@chainlink/external-adapter-framework/util'
 import { TypeFromDefinition } from '@chainlink/external-adapter-framework/validation/input-params'
 import { BaseEndpointTypes } from '../endpoint/stock_quotes'
-import { toNumber } from './util'
+import { extractFutureFields } from '../lib/futures'
+import { buildSubscriptionMessages, toNumber } from './util'
 
 export interface WSResponse {
   type: string
-  channel: string
+  channel?: string
   asset: string
   symbol: string
   bid: number | string
@@ -16,6 +17,20 @@ export interface WSResponse {
   bid_size: number | string
   ask_size: number | string
   ts: number
+  // error fields
+  message?: string
+  event?: string
+  // futures fields
+  last_trade_date?: string
+  roll_date?: string
+  contract_month?: string
+  trading_day_of_month?: number
+  trading_days_in_month?: number
+  rolls?: {
+    r5?: { price: string }
+    r5c?: { price: string }
+  }
+  price?: string
 }
 
 export type WsTransportTypes = BaseEndpointTypes & {
@@ -34,7 +49,26 @@ export class StockQuotesWebSocketTransport extends WebSocketTransport<WsTranspor
       url: (context) =>
         `${context.adapterSettings.WS_API_ENDPOINT}?apiKey=${context.adapterSettings.API_KEY}`,
       handlers: {
-        message(message) {
+        heartbeat(connection) {
+          connection.send(JSON.stringify({ action: 'ping' }))
+        },
+        message(message, context) {
+          const assetTypeFromChannel = message.channel?.split('.')[0]
+          if (message.type === 'error' && message.symbol && assetTypeFromChannel) {
+            return [
+              {
+                params: {
+                  base: message.symbol,
+                  assetType: assetTypeFromChannel,
+                  isOvernight: assetTypeFromChannel === 'overnight',
+                },
+                response: {
+                  errorMessage: `${message.symbol}: ${message.message}`,
+                  statusCode: 502,
+                },
+              },
+            ]
+          }
           if (message.type === 'system') {
             logger.debug({ msg: 'Ignoring system message', ignoredMessage: message })
             return
@@ -42,8 +76,8 @@ export class StockQuotesWebSocketTransport extends WebSocketTransport<WsTranspor
           const isOvernight = message.session == 'overnight'
           const bid_price = toNumber(message.bid)
           const ask_price = toNumber(message.ask)
-          const bid_volume = isOvernight ? 0 : toNumber(message.bid_size) || undefined
-          const ask_volume = isOvernight ? 0 : toNumber(message.ask_size) || undefined
+          const bid_volume = getVolume(message.asset, message.bid_size, isOvernight)
+          const ask_volume = getVolume(message.asset, message.ask_size, isOvernight)
           const providerIndicatedTimeUnixMs = toNumber(message.ts)
           if (
             message.type !== quotesMessageType ||
@@ -60,6 +94,16 @@ export class StockQuotesWebSocketTransport extends WebSocketTransport<WsTranspor
 
           const mid_price = toNumber(message.mid) || (bid_price + ask_price) / 2
 
+          let futureFields = {}
+
+          if (message.asset === 'futures') {
+            futureFields = extractFutureFields(message, mid_price, context.adapterSettings)
+            if (Object.keys(futureFields).length === 0) {
+              logger.warn({ msg: 'Ignoring unexpected future message', ignoredMessage: message })
+              return
+            }
+          }
+
           return [
             {
               params: {
@@ -75,6 +119,7 @@ export class StockQuotesWebSocketTransport extends WebSocketTransport<WsTranspor
                   ask_price,
                   bid_volume,
                   ask_volume,
+                  ...futureFields,
                 },
                 timestamps: {
                   providerIndicatedTimeUnixMs,
@@ -87,38 +132,15 @@ export class StockQuotesWebSocketTransport extends WebSocketTransport<WsTranspor
       builders: {
         // De-dupe subscriptions by channel & symbol so that two requests for the same symbol
         // but different isOvernight values don't interfere with each other.
-        customSubscriptionMessages: (_context, subscriptions) => {
-          const desiredKeys = new Set(subscriptions.desired.map(subscriptionKey))
-          const unsubscribes = [
-            ...new Map(subscriptions.stale.map((params) => [subscriptionKey(params), params])),
-          ]
-            .filter(([key]) => !desiredKeys.has(key))
-            .map(([, params]) => ({
-              action: 'unsubscribe',
-              channels: [channel(params)],
-              symbols: [params.base],
-            }))
-
-          const newParams = new Set(subscriptions.new.map((params) => JSON.stringify(params)))
-          const alreadySubscribedKeys = new Set(
-            subscriptions.desired
-              .filter((params) => !newParams.has(JSON.stringify(params)))
-              .map(subscriptionKey),
-          )
-
-          const subscribes = [
-            ...new Map(subscriptions.new.map((params) => [subscriptionKey(params), params])),
-          ]
-            .filter(([key]) => !alreadySubscribedKeys.has(key))
-            .map(([, params]) => ({
-              action: 'subscribe',
-              channels: [channel(params)],
-              symbols: [params.base],
-              ...(params.isOvernight && { spread: 'full' }),
-            }))
-
-          return [...unsubscribes, ...subscribes]
-        },
+        customSubscriptionMessages: (_context, subscriptions) =>
+          buildSubscriptionMessages(subscriptions, subscriptionKey, (params, action) => ({
+            action,
+            channels: [channel(params)],
+            symbols: [params.base],
+            ...(action === 'subscribe' && params.isOvernight && { spread: 'full' }),
+            ...(action === 'subscribe' &&
+              params.assetType === 'futures' && { rolls: ['all'], rolls_depth: 3 }),
+          })),
       },
     })
   }
@@ -129,5 +151,8 @@ const channel = (params: TypeFromDefinition<BaseEndpointTypes['Parameters']>) =>
 
 const subscriptionKey = (params: TypeFromDefinition<BaseEndpointTypes['Parameters']>) =>
   `${channel(params)}:${params.base}`
+
+const getVolume = (asset: string, size: number | string, isOvernight: boolean) =>
+  isOvernight || asset === 'futures' ? 0 : toNumber(size) || undefined
 
 export const wsTransport = new StockQuotesWebSocketTransport()

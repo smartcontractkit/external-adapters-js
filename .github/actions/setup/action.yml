@@ -40,10 +40,9 @@ runs:
       with:
         # This doesn't use cache: 'yarn' as the base image doesn't have it, and we're caching node_modules
         node-version: 22
-    - name: Install yarn
-      run: npm i -g yarn
+    - name: Enable Yarn from packageManager
+      run: corepack enable
       shell: bash
-
     # Next, we want to get the dependencies, either from the cache, or fresh
     # You'll see some internet comments saying it's bad practice to cache node_modules,
     # but it should be fine in this case since we're actually looking for identical envs

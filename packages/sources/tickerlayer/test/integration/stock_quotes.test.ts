@@ -72,5 +72,73 @@ describe('websocket', () => {
       expect(response.statusCode).toBe(200)
       expect(response.json()).toMatchSnapshot()
     })
+
+    it('should use the forex channel for the forex alias', async () => {
+      const dataForex = {
+        base: 'EURUSD',
+        endpoint: 'forex',
+        transport: 'ws',
+      }
+      await testAdapter.request(dataForex)
+      await testAdapter.waitForCache(3)
+
+      const response = await testAdapter.request(dataForex)
+      expect(response.statusCode).toBe(200)
+      expect(response.json()).toMatchSnapshot()
+    })
+
+    it('should use the commodities channel when the forex alias requests commodity assetType', async () => {
+      const dataForexCommodity = {
+        base: 'XAUUSD',
+        endpoint: 'forex',
+        transport: 'ws',
+        assetType: 'commodities',
+      }
+      await testAdapter.request(dataForexCommodity)
+      await testAdapter.waitForCache(4)
+
+      const response = await testAdapter.request(dataForexCommodity)
+      expect(response.statusCode).toBe(200)
+      expect(response.json()).toMatchSnapshot()
+    })
+
+    it('should use the commodities channel for the commodities alias', async () => {
+      const dataCommodities = {
+        base: 'XAGUSD',
+        endpoint: 'commodities',
+        transport: 'ws',
+      }
+      await testAdapter.request(dataCommodities)
+      await testAdapter.waitForCache(5)
+
+      const response = await testAdapter.request(dataCommodities)
+      expect(response.statusCode).toBe(200)
+      expect(response.json()).toMatchSnapshot()
+    })
+    it('should use the futures channel for the cme_futures alias', async () => {
+      const dataCmeFutures = {
+        base: 'CME:ES.C1',
+        endpoint: 'cme_futures',
+        transport: 'ws',
+      }
+      await testAdapter.request(dataCmeFutures)
+      await testAdapter.waitForCache(4)
+
+      const response = await testAdapter.request(dataCmeFutures)
+      expect(response.statusCode).toBe(200)
+      expect(response.json()).toMatchSnapshot()
+    })
+
+    it('should reject overnight data for the cme_futures alias', async () => {
+      const dataCmeFuturesOvernight = {
+        base: 'CME:ES.C1',
+        endpoint: 'cme_futures',
+        transport: 'ws',
+        isOvernight: true,
+      }
+      const response = await testAdapter.request(dataCmeFuturesOvernight)
+      expect(response.statusCode).toBe(400)
+      expect(response.json()).toMatchSnapshot()
+    })
   })
 })
