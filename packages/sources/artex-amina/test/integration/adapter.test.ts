@@ -23,7 +23,7 @@ import {
 
 const { mockLogin, mockRefreshError, mockPositionsPage, mockPositionsError } = makeFixtures(HOST)
 
-const portfolio = (n: number): string => `90000${String(n).padStart(4, '0')}`
+const portfolio = (n: number): number => 900000000 + n
 const isin = (n: number): string => `DE00000000${String(n).padStart(2, '0')}`
 
 describe('execute', () => {

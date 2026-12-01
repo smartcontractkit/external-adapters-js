@@ -7,7 +7,7 @@ import { BaseEndpointTypes, inputParameters } from '../../src/endpoint/reserve'
 import { TokenManager } from '../../src/transport/auth'
 import { PAGE_SIZE, fetchAllPositions, fetchPositionsPage } from '../../src/transport/request'
 
-const PORTFOLIO = '900000001'
+const PORTFOLIO = 900000001
 const POSITIONS_PATH = `/api/b2c/v1/securities/portfolios/${PORTFOLIO}/positions`
 const ISIN = 'DE0000000001'
 const OTHER_ISIN = 'FR0000000002'

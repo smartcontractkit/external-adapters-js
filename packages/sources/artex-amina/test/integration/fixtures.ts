@@ -2,7 +2,7 @@ import nock from 'nock'
 
 export const HOST = 'https://sandbox.amina.example'
 
-const PORTFOLIO = '900000001'
+const PORTFOLIO = 900000001
 const ISIN = 'DE0000000001'
 
 export const USER_ID = '31415926'

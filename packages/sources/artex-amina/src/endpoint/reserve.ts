@@ -9,9 +9,9 @@ import { httpTransport } from '../transport/reserve'
 export const inputParameters = new InputParameters(
   {
     portfolio: {
-      type: 'string',
+      type: 'number',
       required: true,
-      description: 'The number of the portfolio whose positions are read',
+      description: 'The portfolio number whose positions are read',
     },
     isin: {
       type: 'string',
@@ -26,7 +26,7 @@ export const inputParameters = new InputParameters(
   },
   [
     {
-      portfolio: '900000001',
+      portfolio: 900000001,
       isin: 'DE0000000001',
       agreementNumber: '654321-7',
     },

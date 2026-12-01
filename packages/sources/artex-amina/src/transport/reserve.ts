@@ -16,7 +16,7 @@ type RequestParams = typeof inputParameters.validated
 // Use the body title or status; a raw client error can include the token header.
 const failureMessage = (error: AdapterError): string => {
   const body = error.errorResponse
-  if (typeof body === 'string' && body) {
+  if (body && typeof body === 'string') {
     return body
   }
   if (body && typeof body === 'object' && 'title' in body && typeof body.title === 'string') {

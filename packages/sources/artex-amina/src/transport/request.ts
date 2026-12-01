@@ -9,7 +9,7 @@ import { BaseEndpointTypes } from '../endpoint/reserve'
 import { TokenManager } from './auth'
 import { buildPositionHeaders } from './authentication'
 
-// The sandbox accepts 2000 positions per page; the provider documents no maximum.
+// The SA confirmed 2000 positions per page; the sandbox accepts and echoes it.
 export const PAGE_SIZE = 2000
 
 export interface Position {
@@ -51,7 +51,7 @@ export const fetchPositionsPage = async (
   context: EndpointContext<BaseEndpointTypes>,
   transportName: string,
   tokens: TokenManager,
-  portfolio: string,
+  portfolio: number,
   agreementNumber: string,
   page: number,
 ): Promise<PositionsReply> => {
@@ -112,7 +112,7 @@ export const fetchAllPositions = async (
   context: EndpointContext<BaseEndpointTypes>,
   transportName: string,
   tokens: TokenManager,
-  portfolio: string,
+  portfolio: number,
   agreementNumber: string,
 ): Promise<Position[]> => {
   const positions: Position[] = []

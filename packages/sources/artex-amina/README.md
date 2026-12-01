@@ -35,7 +35,7 @@ There are no rate limits for this adapter.
 
 | Required? |      Name       | Aliases |                             Description                             |  Type  | Options | Default | Depends On | Not Valid With |
 | :-------: | :-------------: | :-----: | :-----------------------------------------------------------------: | :----: | :-----: | :-----: | :--------: | :------------: |
-|    ✅     |    portfolio    |         |        The number of the portfolio whose positions are read         | string |         |         |            |                |
+|    ✅     |    portfolio    |         |            The portfolio number whose positions are read            | number |         |         |            |                |
 |    ✅     |      isin       |         |              The ISIN of the single position to report              | string |         |         |            |                |
 |    ✅     | agreementNumber |         | The AMINA context agreement number that the positions request signs | string |         |         |            |                |
 
@@ -47,7 +47,7 @@ Request:
 {
   "data": {
     "endpoint": "reserve",
-    "portfolio": "900000001",
+    "portfolio": 900000001,
     "isin": "DE0000000001",
     "agreementNumber": "654321-7"
   }
