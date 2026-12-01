@@ -22,6 +22,17 @@ exports[`execute duplicate ISIN returns 502 when the ISIN appears on one page 1`
 }
 `;
 
+exports[`execute input validation returns 400 when agreementNumber is missing 1`] = `
+{
+  "error": {
+    "message": "[Param: agreementNumber] param is required but no value was provided",
+    "name": "AdapterError",
+  },
+  "status": "errored",
+  "statusCode": 400,
+}
+`;
+
 exports[`execute input validation returns 400 when isin is missing 1`] = `
 {
   "error": {

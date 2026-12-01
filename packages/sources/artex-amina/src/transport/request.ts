@@ -32,6 +32,7 @@ const sendPositionsPage = async (
   context: EndpointContext<BaseEndpointTypes>,
   path: string,
   page: number,
+  agreementNumber: string,
   accessToken: string,
 ) =>
   requester.request<PositionsReply>(requestKey, {
@@ -42,6 +43,7 @@ const sendPositionsPage = async (
     headers: buildPositionHeaders({
       path,
       accessToken,
+      agreementNumber,
       settings: context.adapterSettings,
     }),
   })
@@ -58,6 +60,7 @@ export const fetchPositionsPage = async (
   transportName: string,
   tokens: TokenManager,
   portfolio: string,
+  agreementNumber: string,
   page: number,
 ): Promise<PositionsReply> => {
   const path = positionsPath(portfolio)
@@ -76,7 +79,15 @@ export const fetchPositionsPage = async (
 
   let response
   try {
-    response = await sendPositionsPage(requester, requestKey, context, path, page, accessToken)
+    response = await sendPositionsPage(
+      requester,
+      requestKey,
+      context,
+      path,
+      page,
+      agreementNumber,
+      accessToken,
+    )
   } catch (error) {
     if ((error as AdapterDataProviderError).providerStatusCode !== 401) {
       throw error
@@ -87,6 +98,7 @@ export const fetchPositionsPage = async (
       context,
       path,
       page,
+      agreementNumber,
       await tokens.renew(),
     )
   }
@@ -116,6 +128,7 @@ export const fetchAllPositions = async (
   transportName: string,
   tokens: TokenManager,
   portfolio: string,
+  agreementNumber: string,
 ): Promise<Position[]> => {
   const positions: Position[] = []
   let page = 0
@@ -128,6 +141,7 @@ export const fetchAllPositions = async (
       transportName,
       tokens,
       portfolio,
+      agreementNumber,
       page,
     )
     positions.push(...reply.positions)

@@ -34,7 +34,7 @@ class AminaReserveTransport extends SubscriptionTransport<BaseEndpointTypes> {
   requester!: Requester
   settings!: BaseEndpointTypes['Settings']
   endpointName!: string
-  private tokens = new Map<string, TokenManager>()
+  tokens!: TokenManager
 
   override async initialize(
     dependencies: TransportDependencies<BaseEndpointTypes>,
@@ -46,26 +46,20 @@ class AminaReserveTransport extends SubscriptionTransport<BaseEndpointTypes> {
     this.requester = dependencies.requester
     this.settings = adapterSettings
     this.endpointName = endpointName
+    this.tokens = new TokenManager(this.requester, this.settings, this.endpointName, this.name)
   }
 
   async backgroundHandler(
     context: EndpointContext<BaseEndpointTypes>,
     entries: RequestParams[],
   ): Promise<void> {
-    // A report keeps its token until the provider rejects it. A pass keeps the
-    // tokens of the reports that the subscription set still asks for and drops
-    // the rest, so the map holds no more tokens than there are reports.
-    const reports = new Set(entries.map((param) => this.reportKey(param)))
-    const held = new Map<string, TokenManager>()
-    for (const [key, manager] of this.tokens) {
-      if (reports.has(key)) {
-        held.set(key, manager)
-      }
-    }
-    this.tokens = held
-
     await Promise.all(entries.map(async (param) => this.handleRequest(context, param)))
     await sleep(context.adapterSettings.BACKGROUND_EXECUTE_MS_HTTP)
+  }
+
+  // The adapter keeps one token in production; a test starts from no token.
+  resetToken(): void {
+    this.tokens = new TokenManager(this.requester, this.settings, this.endpointName, this.name)
   }
 
   async handleRequest(
@@ -98,15 +92,15 @@ class AminaReserveTransport extends SubscriptionTransport<BaseEndpointTypes> {
     context: EndpointContext<BaseEndpointTypes>,
     params: RequestParams,
   ): Promise<AdapterResponse<BaseEndpointTypes['Response']>> {
-    const tokens = this.tokensFor(params)
-    await tokens.getAccessToken()
+    await this.tokens.getAccessToken()
     const providerDataRequestedUnixMs = Date.now()
     const positions = await fetchAllPositions(
       this.requester,
       context,
       this.name,
-      tokens,
+      this.tokens,
       params.portfolio,
+      params.agreementNumber,
     )
     const providerDataReceivedUnixMs = Date.now()
 
@@ -149,24 +143,6 @@ class AminaReserveTransport extends SubscriptionTransport<BaseEndpointTypes> {
 
   getSubscriptionTtlFromConfig(adapterSettings: BaseEndpointTypes['Settings']): number {
     return adapterSettings.WARMUP_SUBSCRIPTION_TTL
-  }
-
-  // One token serves every GET of a report, and the report keeps it across
-  // background passes until the provider rejects it.
-  private tokensFor(params: RequestParams): TokenManager {
-    const key = this.reportKey(params)
-    const held = this.tokens.get(key)
-    if (held) {
-      return held
-    }
-
-    const manager = new TokenManager(this.requester, this.settings, this.endpointName, this.name)
-    this.tokens.set(key, manager)
-    return manager
-  }
-
-  private reportKey(params: RequestParams): string {
-    return JSON.stringify(params)
   }
 }
 

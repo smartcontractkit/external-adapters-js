@@ -18,11 +18,17 @@ export const inputParameters = new InputParameters(
       required: true,
       description: 'The ISIN of the single position to report',
     },
+    agreementNumber: {
+      type: 'string',
+      required: true,
+      description: 'The AMINA context agreement number that the positions request signs',
+    },
   },
   [
     {
       portfolio: '900000001',
       isin: 'DE0000000001',
+      agreementNumber: '654321-7',
     },
   ],
 )

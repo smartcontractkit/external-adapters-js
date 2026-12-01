@@ -17,7 +17,6 @@ const settings = {
   AMINA_USER_ID: USER_ID,
   AMINA_PASSWORD: 'test-password',
   AMINA_HMAC_SECRET: HMAC_SECRET,
-  AMINA_AGREEMENT_NUMBER: AGREEMENT,
 } as unknown as BaseEndpointTypes['Settings']
 
 describe('buildPositionHeaders signature', () => {
@@ -29,7 +28,14 @@ describe('buildPositionHeaders signature', () => {
     jest.spyOn(Date, 'now').mockReturnValue(TIMESTAMP * 1000)
     jest.spyOn(crypto, 'randomUUID').mockReturnValue(NONCE)
 
-    expect(buildPositionHeaders({ path: PATH, accessToken: ACCESS_TOKEN, settings })).toEqual({
+    expect(
+      buildPositionHeaders({
+        path: PATH,
+        accessToken: ACCESS_TOKEN,
+        agreementNumber: AGREEMENT,
+        settings,
+      }),
+    ).toEqual({
       Authorization: `Bearer ${ACCESS_TOKEN}`,
       'X-Request-Id': NONCE,
       'X-Correlation-Id': NONCE,
@@ -48,8 +54,18 @@ describe('buildPositionHeaders', () => {
   })
 
   it('uses a fresh UUID nonce for each request', () => {
-    const first = buildPositionHeaders({ path: PATH, accessToken: ACCESS_TOKEN, settings })
-    const second = buildPositionHeaders({ path: PATH, accessToken: ACCESS_TOKEN, settings })
+    const first = buildPositionHeaders({
+      path: PATH,
+      accessToken: ACCESS_TOKEN,
+      agreementNumber: AGREEMENT,
+      settings,
+    })
+    const second = buildPositionHeaders({
+      path: PATH,
+      accessToken: ACCESS_TOKEN,
+      agreementNumber: AGREEMENT,
+      settings,
+    })
 
     expect(first['Amina-Nonce']).toMatch(UUID_V4)
     expect(second['Amina-Nonce']).toMatch(UUID_V4)
@@ -59,7 +75,12 @@ describe('buildPositionHeaders', () => {
   it('sets the path-only URI, the UNIX-second timestamp, the Bearer token and the UUID request and correlation IDs', () => {
     jest.spyOn(Date, 'now').mockReturnValue(1700000000123)
 
-    const headers = buildPositionHeaders({ path: PATH, accessToken: ACCESS_TOKEN, settings })
+    const headers = buildPositionHeaders({
+      path: PATH,
+      accessToken: ACCESS_TOKEN,
+      agreementNumber: AGREEMENT,
+      settings,
+    })
 
     expect(headers).toMatchObject({
       Authorization: `Bearer ${ACCESS_TOKEN}`,

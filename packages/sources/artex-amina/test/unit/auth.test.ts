@@ -6,7 +6,6 @@ import { TokenManager } from '../../src/transport/auth'
 const USER_ID = '31415926'
 const PASSWORD = 'test-password'
 const HMAC_SECRET = 'test-hmac-secret'
-const AGREEMENT = '654321-7'
 const ACCESS_TOKEN = 'test-access-token'
 const REFRESH_TOKEN = 'test-refresh-token'
 const REFRESHED_ACCESS_TOKEN = 'refreshed-access-token'
@@ -26,7 +25,6 @@ const settings = {
   AMINA_USER_ID: USER_ID,
   AMINA_PASSWORD: PASSWORD,
   AMINA_HMAC_SECRET: HMAC_SECRET,
-  AMINA_AGREEMENT_NUMBER: AGREEMENT,
   RETRY: 0,
   API_TIMEOUT: 60000,
   BACKGROUND_EXECUTE_MS_HTTP: 1000,

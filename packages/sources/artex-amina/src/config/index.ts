@@ -27,12 +27,6 @@ export const config = new AdapterConfig(
       required: true,
       sensitive: true,
     },
-    AMINA_AGREEMENT_NUMBER: {
-      description: 'The AMINA context agreement number that the positions request signs',
-      type: 'string',
-      required: true,
-      sensitive: false,
-    },
   },
   {
     envDefaultOverrides: {
