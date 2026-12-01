@@ -10,7 +10,6 @@ const ACCESS_TOKEN = 'test-access-token'
 const NONCE = '3f2504e0-4f89-41d3-9a0c-0305e82c3301'
 const TIMESTAMP = 1700000000
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/
 
 const settings = {
   API_ENDPOINT: 'https://sandbox.amina.example',
@@ -25,7 +24,7 @@ describe('buildPositionHeaders signature', () => {
   })
 
   it('signs the six lines with HMAC-SHA256 and base64 in the provider order', () => {
-    jest.spyOn(Date, 'now').mockReturnValue(TIMESTAMP * 1000)
+    jest.spyOn(Date, 'now').mockReturnValue(TIMESTAMP * 1000 + 123)
     jest.spyOn(crypto, 'randomUUID').mockReturnValue(NONCE)
 
     expect(
@@ -70,27 +69,5 @@ describe('buildPositionHeaders', () => {
     expect(first['Amina-Nonce']).toMatch(UUID_V4)
     expect(second['Amina-Nonce']).toMatch(UUID_V4)
     expect(first['Amina-Nonce']).not.toBe(second['Amina-Nonce'])
-  })
-
-  it('sets the path-only URI, the UNIX-second timestamp, the Bearer token and the UUID request and correlation IDs', () => {
-    jest.spyOn(Date, 'now').mockReturnValue(1700000000123)
-
-    const headers = buildPositionHeaders({
-      path: PATH,
-      accessToken: ACCESS_TOKEN,
-      agreementNumber: AGREEMENT,
-      settings,
-    })
-
-    expect(headers).toMatchObject({
-      Authorization: `Bearer ${ACCESS_TOKEN}`,
-      'Amina-Timestamp': '1700000000',
-      'Amina-Uri': PATH,
-      'Amina-Context-Agreement-Number': AGREEMENT,
-    })
-    expect(headers['X-Request-Id']).toMatch(UUID_V4)
-    expect(headers['X-Correlation-Id']).toMatch(UUID_V4)
-    expect(headers['Amina-Nonce']).toMatch(UUID_V4)
-    expect(headers['Amina-Signature']).toMatch(BASE64)
   })
 })

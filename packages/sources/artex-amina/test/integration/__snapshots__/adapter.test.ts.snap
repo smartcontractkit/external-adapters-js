@@ -22,39 +22,6 @@ exports[`execute duplicate ISIN returns 502 when the ISIN appears on one page 1`
 }
 `;
 
-exports[`execute input validation returns 400 when agreementNumber is missing 1`] = `
-{
-  "error": {
-    "message": "[Param: agreementNumber] param is required but no value was provided",
-    "name": "AdapterError",
-  },
-  "status": "errored",
-  "statusCode": 400,
-}
-`;
-
-exports[`execute input validation returns 400 when isin is missing 1`] = `
-{
-  "error": {
-    "message": "[Param: isin] param is required but no value was provided",
-    "name": "AdapterError",
-  },
-  "status": "errored",
-  "statusCode": 400,
-}
-`;
-
-exports[`execute input validation returns 400 when portfolio is missing 1`] = `
-{
-  "error": {
-    "message": "[Param: portfolio] param is required but no value was provided",
-    "name": "AdapterError",
-  },
-  "status": "errored",
-  "statusCode": 400,
-}
-`;
-
 exports[`execute logs in again when a 401 refresh is rejected and replays the page 1`] = `
 {
   "data": {

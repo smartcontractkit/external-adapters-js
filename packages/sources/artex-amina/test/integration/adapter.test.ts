@@ -353,15 +353,22 @@ describe('execute', () => {
   })
 
   describe('input validation', () => {
-    it.each([
-      ['portfolio', { endpoint: 'reserve', isin: isin(10), agreementNumber: AGREEMENT }],
-      ['isin', { endpoint: 'reserve', portfolio: portfolio(10), agreementNumber: AGREEMENT }],
-      ['agreementNumber', { endpoint: 'reserve', portfolio: portfolio(10), isin: isin(10) }],
-    ])('returns 400 when %s is missing', async (_, data) => {
-      const response = await testAdapter.request(data)
+    it('returns 400 when a required input is missing', async () => {
+      const requests = [
+        { endpoint: 'reserve', isin: isin(10), agreementNumber: AGREEMENT },
+        { endpoint: 'reserve', portfolio: portfolio(10), agreementNumber: AGREEMENT },
+        { endpoint: 'reserve', portfolio: portfolio(10), isin: isin(10) },
+      ]
 
-      expect(response.statusCode).toBe(400)
-      expect(response.json()).toMatchSnapshot()
+      for (const data of requests) {
+        const response = await testAdapter.request(data)
+        const body = response.json()
+        const missing = ['portfolio', 'isin', 'agreementNumber'].find((key) => !(key in data))
+
+        expect(response.statusCode).toBe(400)
+        expect(body.status).toBe('errored')
+        expect(body.error.message).toContain(`[Param: ${missing}]`)
+      }
     })
   })
 })

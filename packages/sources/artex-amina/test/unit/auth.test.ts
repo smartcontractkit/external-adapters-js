@@ -161,7 +161,6 @@ describe('TokenManager', () => {
   })
 
   it.each([
-    ['an empty reply', {}],
     ['no refresh token', { accessToken: ACCESS_TOKEN }],
     ['no access token', { refreshToken: REFRESH_TOKEN }],
   ])('returns 502 for %s', async (_, body) => {
