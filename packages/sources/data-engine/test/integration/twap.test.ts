@@ -93,4 +93,15 @@ describe('twap endpoint', () => {
     expect(response.statusCode).toBe(400)
     expect(response.json()).toMatchSnapshot()
   })
+
+  it('should reject allowedMarketStatuses, since its reports have no market status', async () => {
+    const response = await testAdapter.request({
+      ...twapData,
+      allowedMarketStatuses: ['open'],
+    })
+    expect(response.statusCode).toBe(400)
+    expect(response.json().error.message).toBe(
+      'allowedMarketStatuses is not supported by the twap endpoint, whose reports have no market status',
+    )
+  })
 })
