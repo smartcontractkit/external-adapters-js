@@ -10,6 +10,7 @@ This document was generated automatically. Please see [Master List Generator](..
 - [anchorage](./anchorage/README.md)
 - [anyblock](./anyblock/README.md)
 - [apex](./apex/README.md)
+- [artex-amina](./artex-amina/README.md)
 - [asseto-finance](./asseto-finance/README.md)
 - [avalanche-platform](./avalanche-platform/README.md)
 - [backed-fi](./backed-fi/README.md)
