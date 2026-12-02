@@ -2,6 +2,7 @@ import { AdapterEndpoint } from '@chainlink/external-adapter-framework/adapter'
 import { InputParameters } from '@chainlink/external-adapter-framework/validation'
 import { config } from '../config'
 import { twapTransport } from '../transport/twap'
+import { rejectAllowedMarketStatuses } from './common'
 
 export const inputParameters = new InputParameters(
   {
@@ -53,4 +54,5 @@ export const endpoint = new AdapterEndpoint({
   aliases: [],
   transport: twapTransport,
   inputParameters,
+  customInputValidation: rejectAllowedMarketStatuses('twap'),
 })

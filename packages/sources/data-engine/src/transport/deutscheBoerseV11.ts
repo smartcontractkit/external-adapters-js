@@ -1,4 +1,5 @@
 import { DecodedV11Report } from '@chainlink/data-streams-sdk'
+import { V11_MARKET_STATUSES } from '../endpoint/common'
 import { BaseEndpointTypes } from '../endpoint/deutscheBoerseV11'
 import { DECIMALS } from './utils'
 import { createDataEngineTransport } from './wsTransportBase'
@@ -23,4 +24,5 @@ export const deutscheBoerseV11Transport = createDataEngineTransport<
     }
   },
   reportTimestampS: (decoded) => Number(decoded.lastSeenTimestampNs / 10n ** 9n),
+  reportMarketStatus: (decoded) => V11_MARKET_STATUSES[decoded.marketStatus],
 })

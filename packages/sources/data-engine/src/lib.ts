@@ -3,6 +3,7 @@ import { getReportVersion } from '@chainlink/data-streams-sdk'
 import { Requester } from '@chainlink/external-adapter-framework/util/requester'
 import { AdapterError } from '@chainlink/external-adapter-framework/validation/error'
 
+import { V11_MARKET_STATUSES, V8_MARKET_STATUSES } from './endpoint/common'
 import { BaseEndpointTypes as CryptoV3Types } from './endpoint/cryptoV3'
 import { BaseEndpointTypes as DeutscheBoerseV11Types } from './endpoint/deutscheBoerseV11'
 import { BaseEndpointTypes as ExchangeRateV7Types } from './endpoint/exchangeRateV7'
@@ -26,6 +27,21 @@ const versionEndpointMap = {
   V11: 'deutscheBoerse-v11',
 } as const satisfies Record<SupportedVersion, string>
 
+type RequestOptions = {
+  maxAgeInSeconds?: number
+}
+
+type MarketStatusRequestOptions<S extends string = string> = RequestOptions & {
+  // Only accept reports whose market status is one of these names
+  allowedMarketStatuses?: S[]
+}
+
+export type RwaV8MarketStatus = (typeof V8_MARKET_STATUSES)[number]
+export type DeutscheBoerseV11MarketStatus = (typeof V11_MARKET_STATUSES)[number]
+
+// Report versions whose endpoints accept `allowedMarketStatuses`
+const marketStatusVersions: ReadonlySet<SupportedVersion> = new Set(['V8', 'V11'])
+
 // Discriminated union: callers can narrow on `version` to get the exact data type
 export type FeedDataResult = {
   [V in SupportedVersion]: { version: V; data: VersionTypeMap[V] }
@@ -41,9 +57,7 @@ export const getFeedData = async (
   feedId: string,
   url: string,
   requester: Requester,
-  options?: {
-    maxAgeInSeconds?: number
-  },
+  options?: MarketStatusRequestOptions,
 ): Promise<FeedDataResult> => {
   const version = getReportVersion(feedId)
   const endpoint = versionEndpointMap[version as SupportedVersion]
@@ -51,6 +65,12 @@ export const getFeedData = async (
     throw new AdapterError({
       statusCode: 400,
       message: `Unsupported report version '${version}' for feedId '${feedId}'`,
+    })
+  }
+  if (options?.allowedMarketStatuses && !marketStatusVersions.has(version as SupportedVersion)) {
+    throw new AdapterError({
+      statusCode: 400,
+      message: `allowedMarketStatuses is not supported for report version '${version}' (feedId '${feedId}')`,
     })
   }
   const data = await callEA(feedId, endpoint, url, requester, options)
@@ -61,27 +81,21 @@ export const getCryptoPrice = async (
   feedId: string,
   url: string,
   requester: Requester,
-  options?: {
-    maxAgeInSeconds?: number
-  },
+  options?: RequestOptions,
 ) => callEA<CryptoV3Types['Response']['Data']>(feedId, 'crypto-v3', url, requester, options)
 
 export const getRwaPrice = async (
   feedId: string,
   url: string,
   requester: Requester,
-  options?: {
-    maxAgeInSeconds?: number
-  },
+  options?: MarketStatusRequestOptions<RwaV8MarketStatus>,
 ) => callEA<RwaV8Types['Response']['Data']>(feedId, 'rwa-v8', url, requester, options)
 
 export const getDeutscheBoersePrice = async (
   feedId: string,
   url: string,
   requester: Requester,
-  options?: {
-    maxAgeInSeconds?: number
-  },
+  options?: MarketStatusRequestOptions<DeutscheBoerseV11MarketStatus>,
 ) =>
   callEA<DeutscheBoerseV11Types['Response']['Data']>(
     feedId,
@@ -95,9 +109,7 @@ export const getExchangeRate = async (
   feedId: string,
   url: string,
   requester: Requester,
-  options?: {
-    maxAgeInSeconds?: number
-  },
+  options?: RequestOptions,
 ) =>
   callEA<ExchangeRateV7Types['Response']['Data']>(
     feedId,
@@ -112,9 +124,7 @@ const callEA = async <T>(
   endpoint: string,
   url: string,
   requester: Requester,
-  options?: {
-    maxAgeInSeconds?: number
-  },
+  options?: MarketStatusRequestOptions,
 ) => {
   const requestConfig = {
     baseURL: url,
@@ -125,6 +135,10 @@ const callEA = async <T>(
         feedId,
         ...(options?.maxAgeInSeconds && {
           maxAgeInSeconds: options.maxAgeInSeconds,
+        }),
+        // Passed through even when empty, so the EA rejects an empty list
+        ...(options?.allowedMarketStatuses && {
+          allowedMarketStatuses: options.allowedMarketStatuses,
         }),
       },
     },

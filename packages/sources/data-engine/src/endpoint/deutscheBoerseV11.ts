@@ -2,15 +2,22 @@ import { AdapterEndpoint } from '@chainlink/external-adapter-framework/adapter'
 import { InputParameters } from '@chainlink/external-adapter-framework/validation'
 import { config } from '../config'
 import { deutscheBoerseV11Transport } from '../transport/deutscheBoerseV11'
-import { commonInputParams } from './common'
+import {
+  V11_MARKET_STATUSES,
+  commonInputParams,
+  marketStatusInputParam,
+  validateAllowedMarketStatuses,
+} from './common'
 
 export const inputParameters = new InputParameters(
   {
     ...commonInputParams,
+    ...marketStatusInputParam(V11_MARKET_STATUSES),
   },
   [
     {
       feedId: '0x0008707410e2c111fb0e80cab2fa004b215eea2d95b106e700243f9ebcc8fbd9',
+      allowedMarketStatuses: ['regular'],
     },
   ],
 )
@@ -39,4 +46,5 @@ export const endpoint = new AdapterEndpoint({
   aliases: ['v11'],
   transport: deutscheBoerseV11Transport,
   inputParameters,
+  customInputValidation: validateAllowedMarketStatuses,
 })

@@ -210,6 +210,52 @@ describe('lib.ts', () => {
       )
     })
 
+    it('should pass allowedMarketStatuses option for V8 feedId', async () => {
+      const requester = { request: jest.fn() } as any
+      const data = { midPrice: '1', marketStatus: 2, decimals: 3 }
+      mockGetReportVersion.mockReturnValue('V8')
+      requester.request.mockResolvedValueOnce({ response: { data: { result: null, data } } })
+
+      await getFeedData('feed-v8', 'ea-url', requester, { allowedMarketStatuses: ['open'] })
+
+      expect(requester.request).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({
+          data: {
+            data: { endpoint: 'rwa-v8', feedId: 'feed-v8', allowedMarketStatuses: ['open'] },
+          },
+        }),
+      )
+    })
+
+    it('should pass an empty allowedMarketStatuses option so the EA rejects it', async () => {
+      const requester = { request: jest.fn() } as any
+      const data = { midPrice: '1', marketStatus: 2, decimals: 3 }
+      mockGetReportVersion.mockReturnValue('V8')
+      requester.request.mockResolvedValueOnce({ response: { data: { result: null, data } } })
+
+      await getFeedData('feed-v8', 'ea-url', requester, { allowedMarketStatuses: [] })
+
+      expect(requester.request).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({
+          data: { data: { endpoint: 'rwa-v8', feedId: 'feed-v8', allowedMarketStatuses: [] } },
+        }),
+      )
+    })
+
+    it('should throw for allowedMarketStatuses option on a report version without market status', async () => {
+      const requester = { request: jest.fn() } as any
+      mockGetReportVersion.mockReturnValue('V3')
+
+      await expect(
+        getFeedData('feed-v3', 'ea-url', requester, { allowedMarketStatuses: ['open'] }),
+      ).rejects.toThrow(
+        "allowedMarketStatuses is not supported for report version 'V3' (feedId 'feed-v3')",
+      )
+      expect(requester.request).not.toHaveBeenCalled()
+    })
+
     it('should throw for unsupported report version', async () => {
       const requester = { request: jest.fn() } as any
       mockGetReportVersion.mockReturnValue('V99' as any)
