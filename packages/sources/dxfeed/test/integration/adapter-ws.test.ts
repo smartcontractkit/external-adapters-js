@@ -197,6 +197,42 @@ describe('dxLink endpoint responses', () => {
     expect(excluded.body).toMatchSnapshot()
   })
 
+  it('serves a mixed O/V quote by default and rejects it under isOvernight', async () => {
+    const mixed: [string, string, string][] = [
+      ['OVERNIGHT_MIXED_OV', 'O', 'V'],
+      ['OVERNIGHT_MIXED_VO', 'V', 'O'],
+    ]
+    for (const [symbol, bidExchangeCode, askExchangeCode] of mixed) {
+      server.setFeedData('Quote', symbol, [
+        feedDataFrame(
+          'Quote',
+          quoteRow(
+            symbol,
+            0,
+            BID_TIME,
+            ASK_TIME,
+            150.5,
+            151.5,
+            5,
+            6,
+            bidExchangeCode,
+            askExchangeCode,
+          ),
+        ),
+      ])
+      const normal = await waitFor(stockRequest(symbol), (status) => status === 200)
+      expect(normal.statusCode).toBe(200)
+      expect(normal.body).toMatchSnapshot()
+
+      const excluded = await waitFor(
+        stockRequest(symbol, { isOvernight: true }),
+        (status) => status === 504,
+      )
+      expect(excluded.statusCode).toBe(504)
+      expect(excluded.body).toMatchSnapshot()
+    }
+  })
+
   it('serves the newest Trade or TradeETH price over the ws route', async () => {
     const symbol = 'PRICE:USLF24'
     server.setFeedData('Trade', symbol, [
@@ -256,30 +292,25 @@ describe('dxLink endpoint responses', () => {
     expect(body).toMatchSnapshot()
   })
 
-  it('keeps a size at the safe-integer limit as a number and carries the next integer as a string', async () => {
-    const symbol = 'BIG_VOLUME'
-    server.setFeedData('Quote', symbol, [
-      feedDataFrame(
-        'Quote',
-        quoteRow(
-          symbol,
-          0,
-          BID_TIME,
-          ASK_TIME,
-          100.5,
-          101.5,
-          '9007199254740991',
-          '9007199254740993',
+  it('carries a big quote size exactly in every provider form and keeps a safe size as a number', async () => {
+    const forms: [string, unknown, unknown, unknown, unknown][] = [
+      ['BIG_VOLUME', '9007199254740991', '9007199254740993', 9007199254740991, '9007199254740993'],
+      ['BIG_VOLUME_DECIMAL_POINT', '9007199254740993.0', 56, '9007199254740993', 56],
+      ['BIG_VOLUME_EXPONENT', '9.007199254740993e15', '1234567890', '9007199254740993', 1234567890],
+      ['BIG_VOLUME_NUMBER', 9007199254740994, 0, '9007199254740994', 0],
+    ]
+    for (const [symbol, bidSize, askSize, expectedBid, expectedAsk] of forms) {
+      server.setFeedData('Quote', symbol, [
+        feedDataFrame(
+          'Quote',
+          quoteRow(symbol, 0, BID_TIME, ASK_TIME, 100.5, 101.5, bidSize, askSize),
         ),
-      ),
-    ])
-    const { statusCode, body } = await waitFor(stockRequest(symbol), (status) => status === 200)
-    expect(statusCode).toBe(200)
-    expect(body.data).toMatchObject({
-      bid_volume: 9007199254740991,
-      ask_volume: '9007199254740993',
-    })
-    expect(body).toMatchSnapshot()
+      ])
+      const { statusCode, body } = await waitFor(stockRequest(symbol), (status) => status === 200)
+      expect(statusCode).toBe(200)
+      expect(body.data).toMatchObject({ bid_volume: expectedBid, ask_volume: expectedAsk })
+      expect(body).toMatchSnapshot()
+    }
   })
 
   it('accepts a big decimal-string size with requireVolume', async () => {
