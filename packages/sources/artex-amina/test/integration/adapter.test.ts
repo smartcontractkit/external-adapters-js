@@ -38,7 +38,7 @@ describe('execute', () => {
     process.env.AMINA_PASSWORD = PASSWORD
     process.env.AMINA_HMAC_SECRET = HMAC_SECRET
     // Let the response arrive before the next provider read so counters see one request.
-    process.env.BACKGROUND_EXECUTE_MS_HTTP = '100'
+    process.env.BACKGROUND_EXECUTE_MS = '100'
     process.env.CACHE_POLLING_MAX_RETRIES = '20'
     process.env.CACHE_POLLING_SLEEP_MS = '10'
 

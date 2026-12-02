@@ -13,21 +13,6 @@ const logger = makeLogger('AminaReserveTransport')
 
 type RequestParams = typeof inputParameters.validated
 
-// Use the body title or status; a raw client error can include the token header.
-const failureMessage = (error: AdapterError): string => {
-  const body = error.errorResponse
-  if (body && typeof body === 'string') {
-    return body
-  }
-  if (body && typeof body === 'object' && 'title' in body && typeof body.title === 'string') {
-    return body.title
-  }
-  if (error.providerStatusCode) {
-    return `The AMINA request failed with status code ${error.providerStatusCode}`
-  }
-  return error.message || 'Unknown error occurred'
-}
-
 class AminaReserveTransport extends SubscriptionTransport<BaseEndpointTypes> {
   requester!: Requester
   settings!: BaseEndpointTypes['Settings']
@@ -52,7 +37,7 @@ class AminaReserveTransport extends SubscriptionTransport<BaseEndpointTypes> {
     entries: RequestParams[],
   ): Promise<void> {
     await Promise.all(entries.map(async (param) => this.handleRequest(context, param)))
-    await sleep(context.adapterSettings.BACKGROUND_EXECUTE_MS_HTTP)
+    await sleep(context.adapterSettings.BACKGROUND_EXECUTE_MS)
   }
 
   resetToken(): void {
@@ -67,8 +52,7 @@ class AminaReserveTransport extends SubscriptionTransport<BaseEndpointTypes> {
     try {
       response = await this._handleRequest(context, param)
     } catch (e) {
-      const errorMessage = failureMessage(e as AdapterError)
-      // Log only the safe message; a raw requester error can include the token header.
+      const errorMessage = e instanceof Error ? e.message : 'Unknown error occurred'
       logger.error(errorMessage)
       response = {
         statusCode: (e as AdapterError)?.statusCode || 502,

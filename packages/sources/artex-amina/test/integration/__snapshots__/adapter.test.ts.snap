@@ -65,7 +65,7 @@ exports[`execute no matching position returns 502 for only another ISIN 1`] = `
 
 exports[`execute provider error status returns 502 when a positions GET gives 400 1`] = `
 {
-  "errorMessage": "Bad request",
+  "errorMessage": "Request failed with status code 400",
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 0,
@@ -76,7 +76,7 @@ exports[`execute provider error status returns 502 when a positions GET gives 40
 
 exports[`execute provider error status returns 502 when a positions GET gives 403 1`] = `
 {
-  "errorMessage": "Not authorized",
+  "errorMessage": "Request failed with status code 403",
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 0,
@@ -87,7 +87,7 @@ exports[`execute provider error status returns 502 when a positions GET gives 40
 
 exports[`execute returns 502 when a provider 500 is not retried inside the request 1`] = `
 {
-  "errorMessage": "Provider failure",
+  "errorMessage": "Request failed with status code 500",
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 0,
@@ -98,7 +98,7 @@ exports[`execute returns 502 when a provider 500 is not retried inside the reque
 
 exports[`execute returns 502 when the login fails without a refresh or a second login 1`] = `
 {
-  "errorMessage": "Unauthorized",
+  "errorMessage": "Request failed with status code 401",
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 0,
