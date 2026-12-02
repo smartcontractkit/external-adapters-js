@@ -28,9 +28,9 @@ export type BaseEndpointTypes = {
       mid_price: number
       midSource: 'computed'
       bid_price: number
-      bid_volume: number | null
+      bid_volume: number | string | null
       ask_price: number
-      ask_volume: number | null
+      ask_volume: number | string | null
     }
   }
 }

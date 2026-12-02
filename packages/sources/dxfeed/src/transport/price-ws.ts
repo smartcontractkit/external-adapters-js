@@ -1,6 +1,6 @@
 import { BaseEndpointTypes } from '../endpoint/price'
 import { DxLinkEvent, DxLinkEventType, DxLinkTransport } from './dxlink'
-import { parseNumber } from './utils'
+import { checkProviderTime, parseNumber } from './utils'
 
 // Session-agnostic by design: price has no session parameter, so the newest
 // provider time wins across Trade and TradeETH. After a restart a regular
@@ -33,8 +33,8 @@ export class PriceTransport extends DxLinkTransport<BaseEndpointTypes> {
       ]
     }
 
-    const time = parseNumber(event.time)
-    if (time !== null && !Number.isFinite(time)) {
+    const time = checkProviderTime(parseNumber(event.time))
+    if (time.kind === 'invalid') {
       return [
         {
           params: { base },
@@ -52,7 +52,9 @@ export class PriceTransport extends DxLinkTransport<BaseEndpointTypes> {
         response: {
           result: price,
           data: { result: price },
-          timestamps: { providerIndicatedTimeUnixMs: time ?? undefined },
+          timestamps: {
+            providerIndicatedTimeUnixMs: time.kind === 'valid' ? time.value : undefined,
+          },
         },
       },
     ]

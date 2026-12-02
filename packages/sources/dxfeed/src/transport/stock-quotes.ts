@@ -1,7 +1,7 @@
 import { ProviderResult } from '@chainlink/external-adapter-framework/util'
 import { BaseEndpointTypes } from '../endpoint/stock-quotes'
 import { DxLinkEvent, DxLinkTransport, DxLinkTransportTypes } from './dxlink'
-import { parseNumber } from './utils'
+import { checkProviderTime, parseNumber } from './utils'
 
 type ParsedResult = ProviderResult<DxLinkTransportTypes<BaseEndpointTypes>>
 type ParsedResponse = ParsedResult['response']
@@ -39,10 +39,6 @@ export class StockQuotesTransport extends DxLinkTransport<BaseEndpointTypes> {
     super(['Quote'])
   }
 
-  protected eventTimeOf(event: DxLinkEvent): number | null {
-    return quoteTime(event)
-  }
-
   protected parseEvent(event: DxLinkEvent) {
     const base = event.eventSymbol
     const overnight = event.bidExchangeCode === 'O' && event.askExchangeCode === 'O'
@@ -54,8 +50,8 @@ export class StockQuotesTransport extends DxLinkTransport<BaseEndpointTypes> {
       return emitQuoteVariants(base, variants, error, error)
     }
 
-    const time = quoteTime(event)
-    if (time !== null && !Number.isFinite(time)) {
+    const time = checkProviderTime(quoteTime(event))
+    if (time.kind === 'invalid') {
       const error = { statusCode: 502, errorMessage: `Timestamps for ${base} are invalid.` }
       return emitQuoteVariants(base, variants, error, error)
     }
@@ -73,7 +69,9 @@ export class StockQuotesTransport extends DxLinkTransport<BaseEndpointTypes> {
         ask_price: prices.ask,
         ask_volume: askVolume,
       },
-      timestamps: { providerIndicatedTimeUnixMs: time ?? undefined },
+      timestamps: {
+        providerIndicatedTimeUnixMs: time.kind === 'valid' ? time.value : undefined,
+      },
     }
     const requireVolumeResponse =
       bidVolume === null || askVolume === null
@@ -118,10 +116,18 @@ const parsePrices = (event: DxLinkEvent): PriceResult => {
   return { kind: 'valid', bid, ask }
 }
 
-const volumeOrNull = (value: unknown): number | null => {
+const volumeOrNull = (value: unknown): number | string | null => {
   const parsed = parseNumber(value)
   if (parsed === null || !Number.isFinite(parsed) || parsed < 0) {
     return null
+  }
+  if (typeof value === 'string') {
+    const text = value.trim()
+    // A whole decimal beyond the safe-integer range keeps every digit; a
+    // number would round the value the provider published.
+    if (/^-?\d+$/.test(text) && !Number.isSafeInteger(Number(text))) {
+      return text
+    }
   }
   return parsed
 }
