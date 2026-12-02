@@ -1,5 +1,45 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
+exports[`dxLink endpoint responses accepts a big decimal-string size with requireVolume 1`] = `
+{
+  "data": {
+    "ask_price": 101.5,
+    "ask_volume": 20,
+    "bid_price": 100.5,
+    "bid_volume": "9007199254740993",
+    "midSource": "computed",
+    "mid_price": 101,
+  },
+  "result": null,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1710000030320,
+    "providerDataStreamEstablishedUnixMs": 1710000001010,
+    "providerIndicatedTimeUnixMs": 1709999999000,
+  },
+}
+`;
+
+exports[`dxLink endpoint responses keeps a size at the safe-integer limit as a number and carries the next integer as a string 1`] = `
+{
+  "data": {
+    "ask_price": 101.5,
+    "ask_volume": "9007199254740993",
+    "bid_price": 100.5,
+    "bid_volume": 9007199254740991,
+    "midSource": "computed",
+    "mid_price": 101,
+  },
+  "result": null,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1710000029310,
+    "providerDataStreamEstablishedUnixMs": 1710000001010,
+    "providerIndicatedTimeUnixMs": 1709999999000,
+  },
+}
+`;
+
 exports[`dxLink endpoint responses parses a decimal-string volume and keeps a real zero 1`] = `
 {
   "data": {
@@ -156,6 +196,36 @@ exports[`dxLink endpoint responses rejects a quote-positive violation (non-finit
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 1710000007090,
+    "providerDataStreamEstablishedUnixMs": 1710000001010,
+  },
+}
+`;
+
+exports[`dxLink endpoint responses rejects an older crossed quote with 502 instead of dropping it as stale 1`] = `
+{
+  "errorMessage": "Bid price: 102 is greater than Ask price: 101 for OLDER_CROSSED.",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1710000031330,
+    "providerDataStreamEstablishedUnixMs": 1710000001010,
+  },
+}
+`;
+
+exports[`dxLink endpoint responses serves a Quote announced without time fields with no provider timestamp 1`] = `
+{
+  "data": {
+    "ask_price": 101.5,
+    "ask_volume": 20,
+    "bid_price": 100.5,
+    "bid_volume": 10,
+    "midSource": "computed",
+    "mid_price": 101,
+  },
+  "result": null,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1710000031500,
     "providerDataStreamEstablishedUnixMs": 1710000001010,
   },
 }
