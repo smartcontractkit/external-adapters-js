@@ -47,6 +47,24 @@ describe('lib.ts', () => {
     await expect(getRwaPrice('feed-2', 'ea-url', requester)).resolves.toEqual(data)
   })
 
+  it('getRwaPrice - should forward allowedMarketStatuses', async () => {
+    const requester = { request: jest.fn() } as any
+    const data = { midPrice: '1', marketStatus: 2, decimals: 3 }
+
+    requester.request.mockResolvedValueOnce({ response: { data: { result: null, data: data } } })
+
+    await getRwaPrice('feed-2', 'ea-url', requester, { allowedMarketStatuses: ['open'] })
+
+    expect(requester.request).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        data: {
+          data: { endpoint: 'rwa-v8', feedId: 'feed-2', allowedMarketStatuses: ['open'] },
+        },
+      }),
+    )
+  })
+
   it('getDeutscheBoersePrice - should return result', async () => {
     const requester = { request: jest.fn() } as any
     const data = {
@@ -64,6 +82,40 @@ describe('lib.ts', () => {
     requester.request.mockResolvedValueOnce({ response: { data: { result: null, data: data } } })
 
     await expect(getDeutscheBoersePrice('feed-3', 'ea-url', requester)).resolves.toEqual(data)
+  })
+
+  it('getDeutscheBoersePrice - should forward allowedMarketStatuses', async () => {
+    const requester = { request: jest.fn() } as any
+    const data = {
+      mid: '1',
+      lastSeenTimestampNs: '2',
+      bid: '3',
+      bidVolume: 4,
+      ask: '5',
+      askVolume: 6,
+      lastTradedPrice: '7',
+      marketStatus: 8,
+      decimals: 9,
+    }
+
+    requester.request.mockResolvedValueOnce({ response: { data: { result: null, data: data } } })
+
+    await getDeutscheBoersePrice('feed-3', 'ea-url', requester, {
+      allowedMarketStatuses: ['regular'],
+    })
+
+    expect(requester.request).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        data: {
+          data: {
+            endpoint: 'deutscheBoerse-v11',
+            feedId: 'feed-3',
+            allowedMarketStatuses: ['regular'],
+          },
+        },
+      }),
+    )
   })
 
   it('getExchangeRate - should return result', async () => {

@@ -46,13 +46,18 @@ export const V11_MARKET_STATUSES = [
   'closed',
 ] as const
 
+// Docs call v11 value 2 "Open" on standard-hours feeds but "Regular hours" on 24/5 and 24/7 feeds;
+// the endpoint accepts the name `regular` for both, so spell that out in the parameter description.
+export const V11_MARKET_STATUS_NOTE =
+  'On standard-hours feeds `regular` is the open session; `pre_market`, `post_market` and `overnight` occur only on 24/5 and 24/7 feeds.'
+
 // Prefix of the error returned for a report whose market status is not allowed
 export const MARKET_STATUS_NOT_ALLOWED = 'Market status not allowed'
 
 /**
  * Input parameter for endpoints whose reports carry a `marketStatus` field.
  */
-export const marketStatusInputParam = <S extends readonly string[]>(statuses: S) =>
+export const marketStatusInputParam = <S extends readonly string[]>(statuses: S, note?: string) =>
   ({
     allowedMarketStatuses: {
       required: false,
@@ -61,7 +66,9 @@ export const marketStatusInputParam = <S extends readonly string[]>(statuses: S)
       options: statuses,
       description: `Only accept reports whose market status is one of these: ${statuses.join(
         ', ',
-      )}. A report with any other market status returns a 503 error starting "${MARKET_STATUS_NOT_ALLOWED}". If not provided, reports are processed regardless of market status. An empty list is rejected.`,
+      )}.${
+        note ? ` ${note}` : ''
+      } A report with any other market status returns a 503 error starting "${MARKET_STATUS_NOT_ALLOWED}". If not provided, reports are processed regardless of market status. An empty list is rejected.`,
     },
   } as const)
 

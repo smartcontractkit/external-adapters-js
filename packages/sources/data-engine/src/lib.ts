@@ -57,7 +57,7 @@ export const getFeedData = async (
   feedId: string,
   url: string,
   requester: Requester,
-  options?: MarketStatusRequestOptions,
+  options?: MarketStatusRequestOptions<RwaV8MarketStatus | DeutscheBoerseV11MarketStatus>,
 ): Promise<FeedDataResult> => {
   const version = getReportVersion(feedId)
   const endpoint = versionEndpointMap[version as SupportedVersion]

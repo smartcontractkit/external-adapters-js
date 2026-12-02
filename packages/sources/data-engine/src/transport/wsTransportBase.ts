@@ -54,8 +54,9 @@ export function createDataEngineTransport<
   extractData: (decoded: DecodedReport) => BaseEndpointTypes['Response']['Data']
   reportTimestampS?: (decoded: DecodedReport) => number
   // Set for report schemas that carry a market status, enabling `allowedMarketStatuses`.
-  // Returns the status name, or undefined for a number with no known name (always rejected)
-  reportMarketStatus?: (decoded: DecodedReport) => string | undefined
+  // Returns the status name (undefined for a numeric value with no known name, always rejected)
+  // and the raw numeric value, so a rejected report's error message can quote the number.
+  reportMarketStatus?: (decoded: DecodedReport) => { name: string | undefined; raw: number }
 }) {
   const logger = makeLogger(config.loggerName)
 
@@ -112,15 +113,21 @@ export function createDataEngineTransport<
 
         const data = config.extractData(decoded as DecodedReport)
 
+        // Fail-closed enforcement lives at the endpoint layer: only endpoints that declare
+        // `marketStatusInputParam` accept `allowedMarketStatuses`, and `rejectAllowedMarketStatuses`
+        // rejects it on every other endpoint. A subscription therefore only carries the filter when
+        // its transport sets `reportMarketStatus`, so the missing-resolver case below is a wiring
+        // bug we can't evaluate here, not a report state. Documented, intentionally left fail-open.
         const checkMarketStatus = (sub: DesiredSub): string | undefined => {
           if (!sub.allowedMarketStatuses?.length || !config.reportMarketStatus) {
             return
           }
-          const marketStatus = config.reportMarketStatus(decoded as DecodedReport)
-          if (marketStatus && sub.allowedMarketStatuses.includes(marketStatus)) {
+          const { name, raw } = config.reportMarketStatus(decoded as DecodedReport)
+          if (name && sub.allowedMarketStatuses.includes(name)) {
             return
           }
-          const message = `${MARKET_STATUS_NOT_ALLOWED}: got ${marketStatus}, allowed [${sub.allowedMarketStatuses.join(
+          const got = name ?? `undefined (numeric ${raw})`
+          const message = `${MARKET_STATUS_NOT_ALLOWED}: got ${got}, allowed [${sub.allowedMarketStatuses.join(
             ', ',
           )}] (feedId ${sub.feedId})`
           logger.debug(message)

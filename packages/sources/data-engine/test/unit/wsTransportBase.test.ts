@@ -450,9 +450,10 @@ describe('wsTransportBase', () => {
             midPrice: decoded.midPrice,
             marketStatus: decoded.marketStatus,
           })),
-          reportMarketStatus: jest.fn(
-            (decoded: any) => (['unknown', 'closed', 'open'] as const)[decoded.marketStatus],
-          ),
+          reportMarketStatus: jest.fn((decoded: any) => ({
+            name: (['unknown', 'closed', 'open'] as const)[decoded.marketStatus],
+            raw: decoded.marketStatus,
+          })),
         }
 
         const handle = (config: any, subs: any[], marketStatus: number) => {
@@ -511,7 +512,7 @@ describe('wsTransportBase', () => {
           expect(result[0].response).toEqual({
             statusCode: 503,
             errorMessage:
-              'Market status not allowed: got undefined, allowed [unknown, closed, open] (feedId 0x0008)',
+              'Market status not allowed: got undefined (numeric 7), allowed [unknown, closed, open] (feedId 0x0008)',
           })
         })
 
@@ -529,6 +530,8 @@ describe('wsTransportBase', () => {
           expect(result.map((r: any) => r.response.statusCode)).toEqual([503, undefined, undefined])
         })
 
+        // Defensive/unreachable in production: the endpoint layer only lets a subscription carry
+        // allowedMarketStatuses when its transport sets reportMarketStatus. Documented, not a bug.
         it('should return the report when reportMarketStatus is not configured', () => {
           const result = handle(
             { ...mockConfigWithMarketStatus, reportMarketStatus: undefined },

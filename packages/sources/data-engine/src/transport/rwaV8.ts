@@ -15,5 +15,8 @@ export const rwaV8Transport = createDataEngineTransport<BaseEndpointTypes, Decod
     }
   },
   reportTimestampS: (decoded) => decoded.lastUpdateTimestamp / 10 ** 9,
-  reportMarketStatus: (decoded) => V8_MARKET_STATUSES[decoded.marketStatus],
+  reportMarketStatus: (decoded) => ({
+    name: V8_MARKET_STATUSES[decoded.marketStatus],
+    raw: decoded.marketStatus,
+  }),
 })

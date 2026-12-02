@@ -24,5 +24,8 @@ export const deutscheBoerseV11Transport = createDataEngineTransport<
     }
   },
   reportTimestampS: (decoded) => Number(decoded.lastSeenTimestampNs / 10n ** 9n),
-  reportMarketStatus: (decoded) => V11_MARKET_STATUSES[decoded.marketStatus],
+  reportMarketStatus: (decoded) => ({
+    name: V11_MARKET_STATUSES[decoded.marketStatus],
+    raw: decoded.marketStatus,
+  }),
 })

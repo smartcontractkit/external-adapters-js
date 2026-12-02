@@ -3,16 +3,17 @@ import { InputParameters } from '@chainlink/external-adapter-framework/validatio
 import { config } from '../config'
 import { deutscheBoerseV11Transport } from '../transport/deutscheBoerseV11'
 import {
-  V11_MARKET_STATUSES,
   commonInputParams,
   marketStatusInputParam,
+  V11_MARKET_STATUS_NOTE,
+  V11_MARKET_STATUSES,
   validateAllowedMarketStatuses,
 } from './common'
 
 export const inputParameters = new InputParameters(
   {
     ...commonInputParams,
-    ...marketStatusInputParam(V11_MARKET_STATUSES),
+    ...marketStatusInputParam(V11_MARKET_STATUSES, V11_MARKET_STATUS_NOTE),
   },
   [
     {
