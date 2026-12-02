@@ -2,6 +2,28 @@ import { BaseEndpointTypes } from '../endpoint/price'
 import { DxLinkEvent, DxLinkEventType, DxLinkTransport } from './dxlink'
 import { checkProviderTime, parseNumber } from './utils'
 
+type CheckedPriceEvent =
+  | { kind: 'invalid-price' }
+  | { kind: 'invalid-time' }
+  | { kind: 'valid'; price: number; time: ReturnType<typeof checkProviderTime> }
+
+/**
+ * The price and time checks that decide whether a Trade or TradeETH record is
+ * served. The newest-time guard and the response parser both use this result,
+ * so a record that the parser rejects never advances the guard.
+ */
+const checkPriceEvent = (event: DxLinkEvent): CheckedPriceEvent => {
+  const price = parseNumber(event.price)
+  if (price === null || !Number.isFinite(price) || price <= 0) {
+    return { kind: 'invalid-price' }
+  }
+  const time = checkProviderTime(parseNumber(event.time))
+  if (time.kind === 'invalid') {
+    return { kind: 'invalid-time' }
+  }
+  return { kind: 'valid', price, time }
+}
+
 // Session-agnostic by design: price has no session parameter, so the newest
 // provider time wins across Trade and TradeETH. After a restart a regular
 // Trade can be served to an extended/overnight stream until the newer TradeETH
@@ -19,16 +41,16 @@ class PriceTransport extends DxLinkTransport<BaseEndpointTypes> {
   }
 
   protected eventTimeOf(event: DxLinkEvent): number | null {
-    // Only a plausible provider time may become the symbol's newest. A
-    // rejected time must not hide the next valid record that arrives.
-    const time = checkProviderTime(parseNumber(event.time))
-    return time.kind === 'valid' ? time.value : null
+    // Only a record that is served may define the symbol's newest time. A
+    // rejected record must not hide the next valid record that arrives.
+    const checked = checkPriceEvent(event)
+    return checked.kind === 'valid' && checked.time.kind === 'valid' ? checked.time.value : null
   }
 
   protected parseEvent(event: DxLinkEvent) {
     const base = event.eventSymbol
-    const price = parseNumber(event.price)
-    if (price === null || !Number.isFinite(price) || price <= 0) {
+    const checked = checkPriceEvent(event)
+    if (checked.kind === 'invalid-price') {
       return [
         {
           params: { base },
@@ -40,8 +62,7 @@ class PriceTransport extends DxLinkTransport<BaseEndpointTypes> {
       ]
     }
 
-    const time = checkProviderTime(parseNumber(event.time))
-    if (time.kind === 'invalid') {
+    if (checked.kind === 'invalid-time') {
       return [
         {
           params: { base },
@@ -57,10 +78,11 @@ class PriceTransport extends DxLinkTransport<BaseEndpointTypes> {
       {
         params: { base },
         response: {
-          result: price,
-          data: { result: price },
+          result: checked.price,
+          data: { result: checked.price },
           timestamps: {
-            providerIndicatedTimeUnixMs: time.kind === 'valid' ? time.value : undefined,
+            providerIndicatedTimeUnixMs:
+              checked.time.kind === 'valid' ? checked.time.value : undefined,
           },
         },
       },
