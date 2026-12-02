@@ -1,5 +1,12 @@
 # @chainlink/gmx-tokens-adapter
 
+## 1.3.3
+
+### Patch Changes
+
+- Updated dependencies [[`53d7a29`](https://github.com/smartcontractkit/external-adapters-js/commit/53d7a299e77544fe442466904b7bdb186837c04e)]:
+  - @chainlink/data-engine-adapter@1.9.0
+
 ## 1.3.2
 
 ### Patch Changes
