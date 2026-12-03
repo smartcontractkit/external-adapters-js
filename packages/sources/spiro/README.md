@@ -6,10 +6,10 @@ This document was generated automatically. Please see [README Generator](../../s
 
 ## Environment Variables
 
-| Required? |      Name      |                       Description                       |  Type  | Options |                         Default                         |
-| :-------: | :------------: | :-----------------------------------------------------: | :----: | :-----: | :-----------------------------------------------------: |
-|           | `API_ENDPOINT` | The base URL of the Spiro API, including the funds path | string |         | `https://rwa-wireframes.vercel.app/api/chainlink/funds` |
-|    ✅     |   `API_KEY`    | API key for the Spiro API, sent as the x-api-key header | string |         |                                                         |
+| Required? |      Name      |                       Description                       |  Type  | Options |                Default                 |
+| :-------: | :------------: | :-----------------------------------------------------: | :----: | :-----: | :------------------------------------: |
+|           | `API_ENDPOINT` | The base URL of the Spiro API, including the funds path | string |         | `https://feeds.spiro.capital/v1/funds` |
+|    ✅     |   `API_KEY`    | API key for the Spiro API, sent as the x-api-key header | string |         |                                        |
 
 ---
 
