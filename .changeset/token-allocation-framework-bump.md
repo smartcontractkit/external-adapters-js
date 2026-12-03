@@ -10,6 +10,7 @@
 '@chainlink/finage-adapter': patch
 '@chainlink/kaiko-adapter': patch
 '@chainlink/ncfx-adapter': patch
+'@chainlink/coinmetrics-lwba-adapter': patch
 ---
 
 Bump external-adapter-framework to 2.20.1 across token-allocation and its source adapters to resolve type conflicts
