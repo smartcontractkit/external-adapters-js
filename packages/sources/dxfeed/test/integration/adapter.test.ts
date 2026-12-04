@@ -1,7 +1,7 @@
 /**
  * Adapter surface and the preserved REST price fallback: the package identity,
- * the settings, the required base input, the static override, and the
- * quoteSymbols source selection.
+ * the settings, the required base input, the static override, the
+ * quoteSymbols source selection, and the no-data reply.
  */
 import { Adapter } from '@chainlink/external-adapter-framework/adapter'
 import {
@@ -61,27 +61,19 @@ describe('adapter surface and REST price fallback', () => {
     )
   })
 
-  it('declares WS_API_ENDPOINT as a sensitive setting with no default', () => {
-    const definition = (
-      config as unknown as {
-        settingsDefinition: Record<string, { default?: unknown; sensitive?: boolean }>
-      }
-    ).settingsDefinition.WS_API_ENDPOINT
-    expect(definition.default).toBeUndefined()
-    expect(definition.sensitive).toBe(true)
-    expect(config.settings.WS_API_ENDPOINT).toBeUndefined()
-  })
-
-  it('declares the credentials as settings and marks the password sensitive', () => {
+  it('declares WS_API_ENDPOINT, API_USERNAME and API_PASSWORD as settings', () => {
     const definitions = (
       config as unknown as {
         settingsDefinition: Record<string, { default?: unknown; sensitive?: boolean }>
       }
     ).settingsDefinition
+    expect(definitions.WS_API_ENDPOINT.default).toBeUndefined()
+    expect(definitions.WS_API_ENDPOINT.sensitive).toBe(true)
     expect(definitions.API_USERNAME.default).toBeUndefined()
     expect(definitions.API_PASSWORD.default).toBeUndefined()
     expect(definitions.API_USERNAME.sensitive).toBe(false)
     expect(definitions.API_PASSWORD.sensitive).toBe(true)
+    expect(config.settings.WS_API_ENDPOINT).toBeUndefined()
     expect(config.settings.API_USERNAME).toBe('rest-user')
     expect(config.settings.API_PASSWORD).toBe('rest-pass')
   })
@@ -90,14 +82,11 @@ describe('adapter surface and REST price fallback', () => {
     expect(config.settings.API_ENDPOINT).toBe(DEFAULT_REST_URL)
   })
 
-  it('rejects a stock_quotes request without WS_API_ENDPOINT with a 400', async () => {
-    const response = await request({ endpoint: 'stock_quotes', base: 'TSLA' })
-    expect(response.statusCode).toBe(400)
-    expect(json(response)).toMatchSnapshot()
-  })
-
-  it('rejects a price ws request without WS_API_ENDPOINT with a 400', async () => {
-    const response = await request({ endpoint: 'price', base: 'TSLA', transport: 'ws' })
+  it.each([
+    ['stock_quotes', { endpoint: 'stock_quotes', base: 'TSLA' }],
+    ['price ws', { endpoint: 'price', base: 'TSLA', transport: 'ws' }],
+  ])('rejects a %s request without WS_API_ENDPOINT with a 400', async (_name, body) => {
+    const response = await request(body)
     expect(response.statusCode).toBe(400)
     expect(json(response)).toMatchSnapshot()
   })
