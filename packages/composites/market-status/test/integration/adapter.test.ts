@@ -174,11 +174,11 @@ describe('execute', () => {
 
       expect(response.json()).toEqual({
         data: {
-          result: 2,
-          statusString: 'OPEN',
-          source: 'TRADINGHOURS',
+          result: 3,
+          statusString: 'POST_MARKET',
+          source: 'STATIC_NYSE_245',
         },
-        result: 2,
+        result: 3,
         statusCode: 200,
         timestamps,
       })
