@@ -74,7 +74,7 @@ export const setDxLinkTestEnv = (url: string, overrides: Record<string, string> 
     API_USERNAME: 'fake-user',
     API_PASSWORD: 'fake-pass',
     WS_SUBSCRIPTION_TTL: '60000',
-    WS_SUBSCRIPTION_UNRESPONSIVE_TTL: '60000',
+    WS_SUBSCRIPTION_UNRESPONSIVE_TTL: '180000',
     CACHE_MAX_AGE: '60000',
     WS_CONNECTION_OPEN_TIMEOUT: '2000',
     WS_HEARTBEAT_INTERVAL_MS: '5000',
@@ -261,6 +261,13 @@ export class ScriptedDxLinkServer {
     this.sockets.forEach((socket, connection) => this.send(connection, socket, frame))
   }
 
+  pushTo(connection: number, frame: object): void {
+    const socket = this.sockets[connection]
+    if (socket) {
+      this.send(connection, socket, frame)
+    }
+  }
+
   closeAll(): void {
     this.sockets.forEach((socket) => socket.close())
   }
@@ -282,6 +289,12 @@ export class ScriptedDxLinkServer {
     return this.clientMessages
       .filter((frame) => frame.type === 'FEED_SUBSCRIPTION')
       .flatMap((frame) => frame.add ?? [])
+  }
+
+  removed(): Subscription[] {
+    return this.clientMessages
+      .filter((frame) => frame.type === 'FEED_SUBSCRIPTION')
+      .flatMap((frame) => frame.remove ?? [])
   }
 }
 
