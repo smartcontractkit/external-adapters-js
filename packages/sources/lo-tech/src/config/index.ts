@@ -48,7 +48,7 @@ export const config = new AdapterConfig(
     PERPETUALS_VENUE: {
       description: 'The comma separated list of venues used for perpetuals trading in lower case',
       type: 'string',
-      default: 'binance,bybit,okx,hyperliquid,tradexyz',
+      default: 'binance,bybit,okx,hyperliquid,tradexyz,lighter',
       validate: {
         meta: {},
         fn: (value) => {

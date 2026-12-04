@@ -1,5 +1,15 @@
 # @chainlink/tickerlayer-adapter
 
+## 1.4.0
+
+### Minor Changes
+
+- [#5650](https://github.com/smartcontractkit/external-adapters-js/pull/5650) [`d30db39`](https://github.com/smartcontractkit/external-adapters-js/commit/d30db39c8affe1b1d274a3ec6eaa0f1cf6160c36) Thanks [@mxiao-cll](https://github.com/mxiao-cll)! - Add markprice endpoint
+
+### Patch Changes
+
+- [#5645](https://github.com/smartcontractkit/external-adapters-js/pull/5645) [`722ea1d`](https://github.com/smartcontractkit/external-adapters-js/commit/722ea1d7b1503ec1c4a811d1d7037ea2c7f18a9a) Thanks [@mxiao-cll](https://github.com/mxiao-cll)! - Support 0 trading_day_of_month
+
 ## 1.3.0
 
 ### Minor Changes

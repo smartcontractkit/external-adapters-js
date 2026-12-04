@@ -6,7 +6,7 @@ import {
 import { makeLogger, ProviderResult } from '@chainlink/external-adapter-framework/util'
 import { TypeFromDefinition } from '@chainlink/external-adapter-framework/validation/input-params'
 import { config } from '../config'
-import { commonInputParams } from '../endpoint/common'
+import { commonInputParams, MARKET_STATUS_NOT_ALLOWED } from '../endpoint/common'
 import { resolveResult } from './utils'
 
 // Re-export for transport files that reference DECIMALS in extractData
@@ -29,7 +29,9 @@ type BaseTransportTypes = {
   Settings: TransportGenerics['Settings'] & typeof config.settings
 }
 
-type DesiredSub = TypeFromDefinition<typeof commonInputParams>
+type DesiredSub = TypeFromDefinition<typeof commonInputParams> & {
+  allowedMarketStatuses?: string[]
+}
 
 const buildWsUrl = (baseUrl: string, desiredSubs: DesiredSub[]) => {
   const url = new URL(`${baseUrl}/api/v1/ws`)
@@ -51,6 +53,10 @@ export function createDataEngineTransport<
   loggerName: string
   extractData: (decoded: DecodedReport) => BaseEndpointTypes['Response']['Data']
   reportTimestampS?: (decoded: DecodedReport) => number
+  // Set for report schemas that carry a market status, enabling `allowedMarketStatuses`.
+  // Returns the status name (undefined for a numeric value with no known name, always rejected)
+  // and the raw numeric value, so a rejected report's error message can quote the number.
+  reportMarketStatus?: (decoded: DecodedReport) => { name: string | undefined; raw: number }
 }) {
   const logger = makeLogger(config.loggerName)
 
@@ -107,6 +113,27 @@ export function createDataEngineTransport<
 
         const data = config.extractData(decoded as DecodedReport)
 
+        // Fail-closed enforcement lives at the endpoint layer: only endpoints that declare
+        // `marketStatusInputParam` accept `allowedMarketStatuses`, and `rejectAllowedMarketStatuses`
+        // rejects it on every other endpoint. A subscription therefore only carries the filter when
+        // its transport sets `reportMarketStatus`, so the missing-resolver case below is a wiring
+        // bug we can't evaluate here, not a report state. Documented, intentionally left fail-open.
+        const checkMarketStatus = (sub: DesiredSub): string | undefined => {
+          if (!sub.allowedMarketStatuses?.length || !config.reportMarketStatus) {
+            return
+          }
+          const { name, raw } = config.reportMarketStatus(decoded as DecodedReport)
+          if (name && sub.allowedMarketStatuses.includes(name)) {
+            return
+          }
+          const got = name ?? `undefined (numeric ${raw})`
+          const message = `${MARKET_STATUS_NOT_ALLOWED}: got ${got}, allowed [${sub.allowedMarketStatuses.join(
+            ', ',
+          )}] (feedId ${sub.feedId})`
+          logger.debug(message)
+          return message
+        }
+
         // Build one result per subscription that matches this message's feedId
         return currentDesiredSubs
           .filter((sub) => sub.feedId === msg.report?.feedID)
@@ -126,6 +153,16 @@ export function createDataEngineTransport<
           })
           .map((sub) => {
             const params = sub as ProviderResult<BaseEndpointTypes & ProviderTypes>['params']
+            const marketStatusError = checkMarketStatus(sub)
+            if (marketStatusError) {
+              return {
+                params,
+                response: {
+                  statusCode: 503,
+                  errorMessage: marketStatusError,
+                },
+              }
+            }
             try {
               return {
                 params,

@@ -34,7 +34,7 @@ exports[`websocket cme_futures endpoint should return success 1`] = `
 exports[`websocket markprice endpoint should return an error when the exchange does not match a configured venue 1`] = `
 {
   "error": {
-    "message": "No transport found for key "unknown-exchange", must be one of ["binance","bybit","okx","hyperliquid","tradexyz"]",
+    "message": "No transport found for key "unknown-exchange", must be one of ["binance","bybit","okx","hyperliquid","tradexyz","lighter"]",
     "name": "AdapterError",
   },
   "status": "errored",

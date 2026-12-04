@@ -3,6 +3,7 @@ import { InputParameters } from '@chainlink/external-adapter-framework/validatio
 import { AdapterError } from '@chainlink/external-adapter-framework/validation/error'
 import { config } from '../config'
 import { blendedTransport } from '../transport/blended'
+import { rejectAllowedMarketStatuses } from './common'
 
 export const inputParameters = new InputParameters(
   {
@@ -216,6 +217,10 @@ export const endpoint = new AdapterEndpoint({
   transport: blendedTransport,
   inputParameters,
   customInputValidation: (request): AdapterError | undefined => {
+    const marketStatusError = rejectAllowedMarketStatuses('blended')(request)
+    if (marketStatusError) {
+      return marketStatusError
+    }
     const { overnight, extended } = request.requestContext.data
     if (Boolean(overnight) !== Boolean(extended)) {
       return new AdapterError({
