@@ -1,28 +1,243 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`websocket quote endpoint error when ask is null 1`] = `
+exports[`dxLink websocket endpoints accepts an absent provider time and leaves the timestamp unset 1`] = `
 {
-  "errorMessage": "Bid price: 170 or Ask price: NaN for NULL_ASK is invalid.",
-  "statusCode": 502,
+  "data": {
+    "result": 100.25,
+  },
+  "result": 100.25,
+  "statusCode": 200,
   "timestamps": {
-    "providerDataReceivedUnixMs": 1018,
-    "providerDataStreamEstablishedUnixMs": 1010,
+    "providerDataReceivedUnixMs": 1767225630320,
+    "providerDataStreamEstablishedUnixMs": 1767225602020,
   },
 }
 `;
 
-exports[`websocket quote endpoint error when bid is null 1`] = `
+exports[`dxLink websocket endpoints keeps a real zero size and carries a big integer size as an exact decimal string 1`] = `
 {
-  "errorMessage": "Bid price: NaN or Ask price: 172 for NULL_BID is invalid.",
-  "statusCode": 502,
+  "data": {
+    "ask_price": 101,
+    "ask_volume": 20,
+    "bid_price": 100,
+    "bid_volume": 0,
+    "midSource": "computed",
+    "mid_price": 100.5,
+  },
+  "result": null,
+  "statusCode": 200,
   "timestamps": {
-    "providerDataReceivedUnixMs": 1018,
-    "providerDataStreamEstablishedUnixMs": 1010,
+    "providerDataReceivedUnixMs": 1767225622240,
+    "providerDataStreamEstablishedUnixMs": 1767225601010,
+    "providerIndicatedTimeUnixMs": 1760000002000,
   },
 }
 `;
 
-exports[`websocket quote endpoint error when data length is not valid 1`] = `
+exports[`dxLink websocket endpoints keeps a real zero size and carries a big integer size as an exact decimal string 2`] = `
+{
+  "data": {
+    "ask_price": 101,
+    "ask_volume": 20,
+    "bid_price": 100,
+    "bid_volume": "9007199254740993",
+    "midSource": "computed",
+    "mid_price": 100.5,
+  },
+  "result": null,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1767225623250,
+    "providerDataStreamEstablishedUnixMs": 1767225601010,
+    "providerIndicatedTimeUnixMs": 1760000002000,
+  },
+}
+`;
+
+exports[`dxLink websocket endpoints publishes null volumes by default and rejects them with requireVolume 1`] = `
+{
+  "data": {
+    "ask_price": 172,
+    "ask_volume": null,
+    "bid_price": 170,
+    "bid_volume": null,
+    "midSource": "computed",
+    "mid_price": 171,
+  },
+  "result": null,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1767225620220,
+    "providerDataStreamEstablishedUnixMs": 1767225601010,
+    "providerIndicatedTimeUnixMs": 1760000002000,
+  },
+}
+`;
+
+exports[`dxLink websocket endpoints publishes null volumes by default and rejects them with requireVolume 2`] = `
+{
+  "errorMessage": "Bid or Ask volume is invalid.",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1767225620220,
+    "providerDataStreamEstablishedUnixMs": 1767225601010,
+  },
+}
+`;
+
+exports[`dxLink websocket endpoints rejects a present but invalid price time with 502 1`] = `
+{
+  "errorMessage": "Time is invalid.",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1767225628300,
+    "providerDataStreamEstablishedUnixMs": 1767225602020,
+  },
+}
+`;
+
+exports[`dxLink websocket endpoints rejects a price-positive violation (PRICE_NAN) with 502 1`] = `
+{
+  "errorMessage": "Price is invalid.",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1767225627290,
+    "providerDataStreamEstablishedUnixMs": 1767225602020,
+  },
+}
+`;
+
+exports[`dxLink websocket endpoints rejects a price-positive violation (PRICE_NEG) with 502 1`] = `
+{
+  "errorMessage": "Price is invalid.",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1767225625270,
+    "providerDataStreamEstablishedUnixMs": 1767225602020,
+  },
+}
+`;
+
+exports[`dxLink websocket endpoints rejects a price-positive violation (PRICE_NULL) with 502 1`] = `
+{
+  "errorMessage": "Price is invalid.",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1767225626280,
+    "providerDataStreamEstablishedUnixMs": 1767225602020,
+  },
+}
+`;
+
+exports[`dxLink websocket endpoints rejects a price-positive violation (PRICE_ZERO) with 502 1`] = `
+{
+  "errorMessage": "Price is invalid.",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1767225624260,
+    "providerDataStreamEstablishedUnixMs": 1767225602020,
+  },
+}
+`;
+
+exports[`dxLink websocket endpoints rejects a quote whose mid overflows the double range with 502 1`] = `
+{
+  "errorMessage": "Mid price is invalid.",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1767225621230,
+    "providerDataStreamEstablishedUnixMs": 1767225601010,
+  },
+}
+`;
+
+exports[`dxLink websocket endpoints rejects a quote with an invalid provider time with 502 1`] = `
+{
+  "errorMessage": "Timestamps are invalid.",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1767225629310,
+    "providerDataStreamEstablishedUnixMs": 1767225601010,
+  },
+}
+`;
+
+exports[`dxLink websocket endpoints rejects a quote-positive violation (CROSS) with 502 1`] = `
+{
+  "errorMessage": "Bid price is greater than Ask price.",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1767225618200,
+    "providerDataStreamEstablishedUnixMs": 1767225601010,
+  },
+}
+`;
+
+exports[`dxLink websocket endpoints rejects a quote-positive violation (NAN) with 502 1`] = `
+{
+  "errorMessage": "Bid or Ask price is invalid.",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1767225619210,
+    "providerDataStreamEstablishedUnixMs": 1767225601010,
+  },
+}
+`;
+
+exports[`dxLink websocket endpoints rejects a quote-positive violation (NEG) with 502 1`] = `
+{
+  "errorMessage": "Bid or Ask price is invalid.",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1767225616180,
+    "providerDataStreamEstablishedUnixMs": 1767225601010,
+  },
+}
+`;
+
+exports[`dxLink websocket endpoints rejects a quote-positive violation (ONESIDED) with 502 1`] = `
+{
+  "errorMessage": "Bid or Ask price is invalid.",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1767225617190,
+    "providerDataStreamEstablishedUnixMs": 1767225601010,
+  },
+}
+`;
+
+exports[`dxLink websocket endpoints rejects a quote-positive violation (ZERO) with 502 1`] = `
+{
+  "errorMessage": "Bid or Ask price is invalid.",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1767225615170,
+    "providerDataStreamEstablishedUnixMs": 1767225601010,
+  },
+}
+`;
+
+exports[`dxLink websocket endpoints returns the stock quote shape 1`] = `
+{
+  "data": {
+    "ask_price": 190.1,
+    "ask_volume": 80,
+    "bid_price": 189.9,
+    "bid_volume": 50,
+    "midSource": "computed",
+    "mid_price": 190,
+  },
+  "result": null,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1767225601030,
+    "providerDataStreamEstablishedUnixMs": 1767225601010,
+    "providerIndicatedTimeUnixMs": 1760000002000,
+  },
+}
+`;
+
+exports[`dxLink websocket endpoints serves an O/O quote under isOvernight and rejects a V/V quote under it 1`] = `
 {
   "error": {
     "message": "The EA has not received any values from the Data Provider for the requested data yet. Retry after a short delay, and if the problem persists raise this issue in the relevant channels.",
@@ -33,240 +248,17 @@ exports[`websocket quote endpoint error when data length is not valid 1`] = `
 }
 `;
 
-exports[`websocket quote endpoint return O when isOvernight 1`] = `
+exports[`dxLink websocket endpoints serves the newest Trade or TradeETH price by provider time 1`] = `
 {
   "data": {
-    "ask_price": 172,
-    "ask_volume": 100,
-    "bid_price": 170,
-    "bid_volume": 148,
-    "mid_price": 171,
+    "result": 191.5,
   },
-  "result": null,
+  "result": 191.5,
   "statusCode": 200,
   "timestamps": {
-    "providerDataReceivedUnixMs": 1018,
-    "providerDataStreamEstablishedUnixMs": 1010,
-    "providerIndicatedTimeUnixMs": 1670868378000,
-  },
-}
-`;
-
-exports[`websocket quote endpoint return X when not isOvernight 1`] = `
-{
-  "data": {
-    "ask_price": 172.1,
-    "ask_volume": 100.1,
-    "bid_price": 170.1,
-    "bid_volume": 148.1,
-    "mid_price": 171.1,
-  },
-  "result": null,
-  "statusCode": 200,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1018,
-    "providerDataStreamEstablishedUnixMs": 1010,
-    "providerIndicatedTimeUnixMs": 1670868378000,
-  },
-}
-`;
-
-exports[`websocket quote endpoint should return ask when bid is 0 1`] = `
-{
-  "data": {
-    "ask_price": 172,
-    "ask_volume": 100,
-    "bid_price": 0,
-    "bid_volume": 148,
-    "mid_price": 172,
-  },
-  "result": null,
-  "statusCode": 200,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1018,
-    "providerDataStreamEstablishedUnixMs": 1010,
-    "providerIndicatedTimeUnixMs": 1670868378000,
-  },
-}
-`;
-
-exports[`websocket quote endpoint should return bid when ask is 0 1`] = `
-{
-  "data": {
-    "ask_price": 0,
-    "ask_volume": 100,
-    "bid_price": 170,
-    "bid_volume": 148,
-    "mid_price": 170,
-  },
-  "result": null,
-  "statusCode": 200,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1018,
-    "providerDataStreamEstablishedUnixMs": 1010,
-    "providerIndicatedTimeUnixMs": 1670868378000,
-  },
-}
-`;
-
-exports[`websocket quote endpoint should return success - requireVolume 1`] = `
-{
-  "data": {
-    "ask_price": 172,
-    "ask_volume": 100,
-    "bid_price": 170,
-    "bid_volume": 148,
-    "mid_price": 171,
-  },
-  "result": null,
-  "statusCode": 200,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1018,
-    "providerDataStreamEstablishedUnixMs": 1010,
-    "providerIndicatedTimeUnixMs": 1670868378000,
-  },
-}
-`;
-
-exports[`websocket quote endpoint should return success 1`] = `
-{
-  "data": {
-    "ask_price": 172,
-    "ask_volume": 100,
-    "bid_price": 170,
-    "bid_volume": 148,
-    "mid_price": 171,
-  },
-  "result": null,
-  "statusCode": 200,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1018,
-    "providerDataStreamEstablishedUnixMs": 1010,
-    "providerIndicatedTimeUnixMs": 1670868378000,
-  },
-}
-`;
-
-exports[`websocket quote endpoint should return success for 1st item in multi message 1`] = `
-{
-  "data": {
-    "ask_price": 8,
-    "ask_volume": 9,
-    "bid_price": 5,
-    "bid_volume": 6,
-    "mid_price": 6.5,
-  },
-  "result": null,
-  "statusCode": 200,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1018,
-    "providerDataStreamEstablishedUnixMs": 1010,
-    "providerIndicatedTimeUnixMs": 7,
-  },
-}
-`;
-
-exports[`websocket quote endpoint should return success for 2nd item in multi message 1`] = `
-{
-  "data": {
-    "ask_price": 17,
-    "ask_volume": 18,
-    "bid_price": 14,
-    "bid_volume": 15,
-    "mid_price": 15.5,
-  },
-  "result": null,
-  "statusCode": 200,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1018,
-    "providerDataStreamEstablishedUnixMs": 1010,
-    "providerIndicatedTimeUnixMs": 16,
-  },
-}
-`;
-
-exports[`websocket quote endpoint should return success when missing volume and not requireVolume 1`] = `
-{
-  "data": {
-    "ask_price": 172,
-    "ask_volume": null,
-    "bid_price": 170,
-    "bid_volume": null,
-    "mid_price": 171,
-  },
-  "result": null,
-  "statusCode": 200,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1018,
-    "providerDataStreamEstablishedUnixMs": 1010,
-    "providerIndicatedTimeUnixMs": 1670868378000,
-  },
-}
-`;
-
-exports[`websocket quote endpoint should throw error when missing volume and requireVolume 1`] = `
-{
-  "errorMessage": "Bid volume: NaN or Ask volume: NaN for NO_VOLUME is invalid.",
-  "statusCode": 502,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1018,
-    "providerDataStreamEstablishedUnixMs": 1010,
-  },
-}
-`;
-
-exports[`websocket stock endpoint should error on invalid data 1`] = `
-{
-  "errorMessage": "Price: NaN for INVALID_TRADE:USLF24 is invalid.",
-  "statusCode": 502,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1018,
-    "providerDataStreamEstablishedUnixMs": 1010,
-  },
-}
-`;
-
-exports[`websocket stock endpoint should return success - latest data 1`] = `
-{
-  "data": {
-    "result": 300,
-  },
-  "result": 300,
-  "statusCode": 200,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1018,
-    "providerDataStreamEstablishedUnixMs": 1010,
-    "providerIndicatedTimeUnixMs": 200,
-  },
-}
-`;
-
-exports[`websocket stock endpoint should return success - overnight 1`] = `
-{
-  "data": {
-    "result": 400,
-  },
-  "result": 400,
-  "statusCode": 200,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1018,
-    "providerDataStreamEstablishedUnixMs": 1010,
-    "providerIndicatedTimeUnixMs": 762376399006,
-  },
-}
-`;
-
-exports[`websocket stock endpoint should return success 1`] = `
-{
-  "data": {
-    "result": 462.19,
-  },
-  "result": 462.19,
-  "statusCode": 200,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1018,
-    "providerDataStreamEstablishedUnixMs": 1010,
-    "providerIndicatedTimeUnixMs": 1762376399006,
+    "providerDataReceivedUnixMs": 1767225602040,
+    "providerDataStreamEstablishedUnixMs": 1767225602020,
+    "providerIndicatedTimeUnixMs": 1760000003000,
   },
 }
 `;
