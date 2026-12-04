@@ -4,7 +4,7 @@ export const config = new AdapterConfig({
   API_ENDPOINT: {
     description: 'The base URL of the Spiro API, including the funds path',
     type: 'string',
-    default: 'https://rwa-wireframes.vercel.app/api/chainlink/funds',
+    default: 'https://feeds.spiro.capital/v1/funds',
     sensitive: false,
   },
   API_KEY: {
