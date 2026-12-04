@@ -11,9 +11,9 @@ export type Chain = {
   chainId: number
 }
 
-// Ethereum and Base are optional settings, so a deployment may not reach them.
+// Ethereum is an optional setting, so a deployment may not reach it.
 // Fails like a missing required setting does.
-const fixedChain = (settings: Settings, prefix: 'ETHEREUM' | 'BASE'): Chain => {
+const fixedChain = (settings: Settings, prefix: 'ETHEREUM'): Chain => {
   const rpcUrl = settings[`${prefix}_RPC_URL`]
   if (!rpcUrl) {
     throw new AdapterError({
@@ -26,8 +26,12 @@ const fixedChain = (settings: Settings, prefix: 'ETHEREUM' | 'BASE'): Chain => {
 
 export const chains = {
   ethereum: (settings: Settings) => fixedChain(settings, 'ETHEREUM'),
-  base: (settings: Settings) => fixedChain(settings, 'BASE'),
-  /** Robinhood runs one chain per network, set by `ROBINHOOD_<NETWORK>_RPC_URL` and `_CHAIN_ID`. */
+  // Allows switching between mainnet and testnet.
+  base: (settings: Settings, network = 'mainnet'): Chain => ({
+    name: `base-${network}`,
+    rpcUrl: settings.BASE_NETWORK_RPC_URL.get(network),
+    chainId: settings.BASE_NETWORK_CHAIN_ID.get(network),
+  }),
   robinhood: (settings: Settings, network: string): Chain => ({
     name: `robinhood-${network}`,
     rpcUrl: settings.ROBINHOOD_NETWORK_RPC_URL.get(network),
