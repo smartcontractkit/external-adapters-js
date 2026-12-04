@@ -3,7 +3,7 @@ import { AdapterResponse, makeLogger, sleep } from '@chainlink/external-adapter-
 import { SubscriptionTransport } from '@chainlink/external-adapter-framework/transports/abstract/subscription'
 import { EndpointContext } from '@chainlink/external-adapter-framework/adapter'
 import { BaseEndpointTypes, inputParameters } from '../endpoint/gasprice'
-import { RpcProvider, num, PendingBlock } from 'starknet'
+import { RpcProvider, num, PreConfirmedBlock } from 'starknet'
 import { AdapterCustomError } from '@chainlink/external-adapter-framework/validation/error'
 
 const logger = makeLogger('Starknet Gas Price')
@@ -57,9 +57,9 @@ export class GasPriceTransport extends SubscriptionTransport<GasPriceTransportTy
 
   async _handleRequest(): Promise<AdapterResponse<GasPriceTransportTypes['Response']>> {
     const providerDataRequestedUnixMs = Date.now()
-    let block: PendingBlock
+    let block: PreConfirmedBlock
     try {
-      block = await this.provider.getBlock('pending')
+      block = await this.provider.getBlock('pre_confirmed')
     } catch (e) {
       throw new AdapterCustomError({
         statusCode: 502,

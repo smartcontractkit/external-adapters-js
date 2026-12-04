@@ -3,7 +3,7 @@ import {
   TestAdapter,
   setEnvVariables,
 } from '@chainlink/external-adapter-framework/util/testing-utils'
-import { RpcProvider, PendingBlock } from 'starknet'
+import { RpcProvider, PreConfirmedBlock } from 'starknet'
 
 describe('execute', () => {
   let spy: jest.SpyInstance
@@ -55,7 +55,7 @@ describe('execute', () => {
           '0x150e4259dd0d7e6c2cbf84420e16af0cb13c1cc8d20f671ff528658ac995ebf',
           '0x3283068f2b2fd0fcb5432dff3a0255cc8baece8dc6af6ec6d9f11331844c749',
         ],
-      } as unknown as PendingBlock)
+      } as unknown as PreConfirmedBlock)
 
       const expectedResult = {
         data: { result: '3126341413712' }, // price_in_fri: '0x2d7e8782b50' converted to decimal string representation
