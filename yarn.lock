@@ -4452,7 +4452,7 @@ __metadata:
   dependencies:
     "@chainlink/external-adapter-framework": "npm:2.20.1"
     "@solana/web3.js": "npm:^1.95.8"
-    "@stellar/stellar-sdk": "npm:~17.4.0"
+    "@stellar/stellar-sdk": "npm:^17.4.0"
     "@types/jest": "npm:^29.5.14"
     "@types/node": "npm:22.14.1"
     decimal.js: "npm:^10.5.0"
@@ -11913,7 +11913,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@stellar/stellar-sdk@npm:~17.4.0":
+"@stellar/stellar-sdk@npm:^17.4.0":
   version: 17.4.0
   resolution: "@stellar/stellar-sdk@npm:17.4.0"
   dependencies:
