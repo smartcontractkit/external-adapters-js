@@ -58,6 +58,16 @@ const cases: Record<
       '0xr': { getSValue: jest.fn().mockResolvedValue({ sValue: 2n, paused }) },
     }),
   },
+  hanwha: {
+    request: { asset: '0xa', network: 'mainnet' },
+    chain: { name: 'base-mainnet', rpcUrl: 'base-url', chainId: 8453 },
+    mockContract: (paused) => ({
+      '0xa': {
+        uiMultiplier: jest.fn().mockResolvedValue(2n),
+        oraclePaused: jest.fn().mockResolvedValue(paused),
+      },
+    }),
+  },
 }
 
 describe('issuers', () => {
@@ -67,7 +77,7 @@ describe('issuers', () => {
   })
 
   it('lists every issuer by name', () => {
-    expect(issuerNames).toEqual(['robinhood', 'coinbase', 'xstocks', 'ondo'])
+    expect(issuerNames).toEqual(['robinhood', 'coinbase', 'xstocks', 'ondo', 'hanwha'])
     for (const name of issuerNames) {
       expect(issuers[name].name).toBe(name)
     }
@@ -102,7 +112,7 @@ describe('issuers', () => {
     })
   })
 
-  describe.each(['robinhood', 'coinbase', 'ondo'] as const)('%s pause', (name) => {
+  describe.each(['robinhood', 'coinbase', 'ondo', 'hanwha'] as const)('%s pause', (name) => {
     it('throws 503 when the asset is paused', async () => {
       Object.assign(contracts, cases[name].mockContract(true))
       await expect(
@@ -124,13 +134,15 @@ describe('issuers', () => {
     expect(contracts['0xa'].isPaused).not.toHaveBeenCalled()
   })
 
-  it('robinhood requires a network', () => {
-    expect(() => issuers.robinhood.validate(settings, { asset: '0xa' })).toThrow(
-      expect.objectContaining({
-        statusCode: 400,
-        message: "Missing required parameter network for issuer 'robinhood'",
-      }),
-    )
+  describe.each(['robinhood', 'hanwha'] as const)('%s requires a network', (name) => {
+    it('rejects a request without one', () => {
+      expect(() => issuers[name].validate(settings, { asset: '0xa' })).toThrow(
+        expect.objectContaining({
+          statusCode: 400,
+          message: `Missing required parameter network for issuer '${name}'`,
+        }),
+      )
+    })
   })
 
   it('xstocks converts one whole 18 decimal share', async () => {
