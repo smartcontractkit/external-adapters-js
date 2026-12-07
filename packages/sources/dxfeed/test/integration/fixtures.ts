@@ -147,6 +147,63 @@ export const mockWebSocketServer = (URL: string): MockWebsocketServer => {
     },
   ]
 
+  // OCEAD (Blue Ocean only) quotes carry a NUL character instead of an exchange code
+  const quoteResponseOcead = [
+    {
+      data: [
+        'Quote',
+        [
+          'AAPL:OCEAD',
+          0,
+          0,
+          0,
+          1670868378000,
+          '\u0000',
+          170.0,
+          148.0,
+          1670868370000,
+          '\u0000',
+          172.0,
+          100.0,
+        ],
+      ],
+      channel: '/service/data',
+    },
+  ]
+  // Snapshot frame seen outside of the OCEAD session: real prices, NaN sizes
+  const quoteResponseOceadNaNSize = [
+    {
+      data: [
+        'Quote',
+        [
+          'NANSIZE:OCEAD',
+          0,
+          0,
+          0,
+          1670868378000,
+          '\u0000',
+          344.46,
+          'NaN',
+          1670868370000,
+          '\u0000',
+          345.67,
+          'NaN',
+        ],
+      ],
+      channel: '/service/data',
+    },
+  ]
+  // The composite feed with mixed exchange codes must still be gated for the same symbol root
+  const quoteResponseUslfMixed = [
+    {
+      data: [
+        'Quote',
+        ['AAPL:USLF24', 0, 0, 0, 1670868378000, 'V', 347.62, 138, 1670868370000, 'X', 347.87, 80],
+      ],
+      channel: '/service/data',
+    },
+  ]
+
   const tradeResponse = [
     {
       data: [
@@ -336,6 +393,9 @@ export const mockWebSocketServer = (URL: string): MockWebsocketServer => {
       socket.send(JSON.stringify(nullAskQuoteResponse))
       socket.send(JSON.stringify(quoteReponseInO))
       socket.send(JSON.stringify(quoteReponseInX))
+      socket.send(JSON.stringify(quoteResponseOcead))
+      socket.send(JSON.stringify(quoteResponseOceadNaNSize))
+      socket.send(JSON.stringify(quoteResponseUslfMixed))
       socket.send(JSON.stringify(tradeResponse))
       socket.send(JSON.stringify(tradeResponseIgnored))
       socket.send(JSON.stringify(tradeResponseOvernight))

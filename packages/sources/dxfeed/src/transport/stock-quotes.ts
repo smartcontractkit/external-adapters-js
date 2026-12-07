@@ -17,6 +17,11 @@ const askPriceIndex = 10
 const askSizeIndex = 11
 const dataLength = 12
 
+// OCEAD (Blue Ocean only) quotes carry a NUL character instead of an exchange code, so the
+// bid/ask exchange-code check used to restrict composite (USLF24) quotes to Blue Ocean does not
+// apply: the symbol itself already limits the quote to Blue Ocean.
+const OCEAD_SYMBOL = ':OCEAD'
+
 export const transport = buildWsTransport<BaseEndpointTypes>(
   (params) => [{ Quote: [params.base.toUpperCase()] }],
   (message) => {
@@ -96,7 +101,8 @@ const generateResponse = (data: (string | number)[]) => {
     },
   ]
 
-  if (data[bidExchangeCodeIndex] === 'O' && data[askExchangeCodeIndex] === 'O') {
+  const isOcead = params.base.toUpperCase().includes(OCEAD_SYMBOL)
+  if (isOcead || (data[bidExchangeCodeIndex] === 'O' && data[askExchangeCodeIndex] === 'O')) {
     responses.push({
       params: { ...params, requireVolume: false, isOvernight: true },
       response,

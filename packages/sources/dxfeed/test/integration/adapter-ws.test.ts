@@ -43,6 +43,10 @@ describe('websocket', () => {
     base: 'OX',
     endpoint: 'stock_quotes',
   }
+  const quoteOceadData = {
+    base: 'AAPL:OCEAD',
+    endpoint: 'stock_quotes',
+  }
 
   beforeAll(async () => {
     oldEnv = JSON.parse(JSON.stringify(process.env))
@@ -186,6 +190,48 @@ describe('websocket', () => {
     it('return X when not isOvernight', async () => {
       const response = await testAdapter.request({ ...quoteOXData })
       expect(response.json()).toMatchSnapshot()
+    })
+
+    it('return OCEAD quote with NUL exchange codes when isOvernight', async () => {
+      const response = await testAdapter.request({ ...quoteOceadData, isOvernight: true })
+      expect(response.json()).toMatchSnapshot()
+    })
+
+    it('return OCEAD quote with NUL exchange codes when isOvernight and requireVolume', async () => {
+      const response = await testAdapter.request({
+        ...quoteOceadData,
+        isOvernight: true,
+        requireVolume: true,
+      })
+      expect(response.json()).toMatchSnapshot()
+    })
+
+    it('return OCEAD quote with NaN sizes when isOvernight', async () => {
+      const response = await testAdapter.request({
+        base: 'NANSIZE:OCEAD',
+        endpoint: 'stock_quotes',
+        isOvernight: true,
+      })
+      expect(response.json()).toMatchSnapshot()
+    })
+
+    it('error on OCEAD quote with NaN sizes when isOvernight and requireVolume', async () => {
+      const response = await testAdapter.request({
+        base: 'NANSIZE:OCEAD',
+        endpoint: 'stock_quotes',
+        isOvernight: true,
+        requireVolume: true,
+      })
+      expect(response.json()).toMatchSnapshot()
+    })
+
+    it('does not serve a mixed exchange code USLF24 quote when isOvernight', async () => {
+      const response = await testAdapter.request({
+        base: 'AAPL:USLF24',
+        endpoint: 'stock_quotes',
+        isOvernight: true,
+      })
+      expect(response.statusCode).not.toBe(200)
     })
   })
 })

@@ -64,7 +64,7 @@ Request:
 | :-------: | :-----------: | :---------------------------------------------------: | :-------------------------------------------------------------------------------------------: | :-----: | :-----: | :-----: | :--------: | :------------: |
 |    ✅     |     base      | `asset`, `coin`, `from`, `market`, `symbol`, `ticker` | The symbol of the stock to query, append `:USLF24` to the end for after hours on ws endpoints | string  |         |         |            |                |
 |           | requireVolume |                                                       |                       If true, throw error if bid/ask volume is invalid                       | boolean |         |         |            |                |
-|           |  isOvernight  |                                                       |                     If true, only accept O exchange codes for bid and ask                     | boolean |         |         |            |                |
+|           |  isOvernight  |                                                       |    If true, only accept O exchange codes for bid and ask; `:OCEAD` symbols skip this check    | boolean |         |         |            |                |
 
 ### Example
 

@@ -18,7 +18,8 @@ export const stockQuotesInputParameters = new InputParameters({
   },
   isOvernight: {
     default: false,
-    description: 'If true, only accept O exchange codes for bid and ask',
+    description:
+      'If true, only accept O exchange codes for bid and ask; `:OCEAD` symbols skip this check',
     type: 'boolean',
   },
 })
