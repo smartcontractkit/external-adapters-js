@@ -210,7 +210,7 @@ adapters:
   - name: spglobal
     version: 1.0.0
   - name: spiro
-    version: 1.0.0
+    version: 1.0.1
   - name: stader-labs
     version: 3.0.27
   - name: starknet-gas-price
