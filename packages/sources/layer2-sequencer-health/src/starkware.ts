@@ -1,7 +1,15 @@
 import { Logger } from '@chainlink/ea-bootstrap'
 import { DEFAULT_PRIVATE_KEY, ExtendedConfig, Networks } from './config'
-import { ec, Account, InvokeFunctionResponse, BlockWithTxHashes } from 'starknet'
+import { ec, Account, InvokeFunctionResponse, BlockWithTxHashes, ResourceBoundsBN } from 'starknet'
 import { race, retry } from './network'
+
+// The health check sends a transaction with zero fee limits on purpose, so that
+// the sequencer rejects it and the EA can confirm that the sequencer is online.
+const ZERO_RESOURCE_BOUNDS: ResourceBoundsBN = {
+  l1_gas: { max_amount: 0n, max_price_per_unit: 0n },
+  l1_data_gas: { max_amount: 0n, max_price_per_unit: 0n },
+  l2_gas: { max_amount: 0n, max_price_per_unit: 0n },
+}
 
 interface StarkwareState {
   lastBlockResponse: BlockWithTxHashes | null
@@ -12,11 +20,11 @@ interface StarkwareState {
 export const sendDummyStarkwareTransaction = async (config: ExtendedConfig): Promise<void> => {
   const starkKeyPub = ec.starkCurve.getStarkKey(DEFAULT_PRIVATE_KEY)
   const provider = config.starkwareConfig.provider
-  const account = new Account(
+  const account = new Account({
     provider,
-    config.starkwareConfig.dummyAccountAddress,
-    DEFAULT_PRIVATE_KEY,
-  )
+    address: config.starkwareConfig.dummyAccountAddress,
+    signer: DEFAULT_PRIVATE_KEY,
+  })
 
   // We send an empty transaction to Starknet and see if we get back an expected error.
   await race<InvokeFunctionResponse>({
@@ -27,8 +35,7 @@ export const sendDummyStarkwareTransaction = async (config: ExtendedConfig): Pro
         entrypoint: 'initialize',
         calldata: [starkKeyPub, '0'],
       },
-      undefined,
-      { maxFee: '0' },
+      { resourceBounds: ZERO_RESOURCE_BOUNDS },
     ),
     error: `Transaction receipt not received in ${config.timeoutLimit} milliseconds`,
   })
@@ -88,7 +95,7 @@ const getPendingBlockFromGateway = async (
   let pendingBlockResponse = null
   try {
     pendingBlockResponse = await retry<BlockWithTxHashes>({
-      promise: async () => config.starkwareConfig.provider.getBlockWithTxHashes('pending'),
+      promise: async () => config.starkwareConfig.provider.getBlockWithTxHashes('pre_confirmed'),
       retryConfig: config.retryConfig,
     })
   } catch (e: any) {
