@@ -195,6 +195,9 @@
       "path": "./sources/expand-network"
     },
     {
+      "path": "./sources/figure-abs"
+    },
+    {
       "path": "./sources/finage"
     },
     {
