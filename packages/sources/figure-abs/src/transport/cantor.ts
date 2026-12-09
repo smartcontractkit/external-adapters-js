@@ -1,5 +1,6 @@
 import { Requester } from '@chainlink/external-adapter-framework/util/requester'
 import { BaseEndpointTypes, LegResult } from '../endpoint/price'
+import { parsePositive } from './utils'
 
 const CANTOR_TIME_ZONE = 'America/New_York'
 
@@ -53,10 +54,10 @@ export type CantorResponse = { integration: string; timestamp_ms: number; value:
  */
 export const parseCantorData = (body: CantorResponse): CantorRow => {
   const value = JSON.parse(body.value) as { price?: unknown; factor?: unknown }
-  const clean = Number(value.price)
-  const factor = Number(value.factor)
+  const clean = parsePositive(value.price)
+  const factor = parsePositive(value.factor)
   const timestampMs = Number(body.timestamp_ms)
-  if (!Number.isFinite(clean) || !Number.isFinite(factor)) {
+  if (clean === undefined || factor === undefined) {
     throw new Error('Cantor data has no numeric price/factor')
   }
   if (!Number.isFinite(timestampMs)) {

@@ -78,11 +78,11 @@ export class PriceTransport extends SubscriptionTransport<BaseEndpointTypes> {
     const legs: Record<string, LegResult> = Object.fromEntries(
       await Promise.all(
         legsToRun.map(async ([id, fetchLeg]) => {
-          const leg = await fetchLeg().catch(
-            (e): LegResult => ({
-              error: e instanceof Error ? e.message : String(e),
-            }),
-          )
+          const leg = await fetchLeg().catch((e): LegResult => {
+            const error = e instanceof Error ? e.message : String(e)
+            logger.trace(`Leg ${id} failed: ${error}`)
+            return { error }
+          })
           return [id, leg] as const
         }),
       ),
@@ -93,6 +93,12 @@ export class PriceTransport extends SubscriptionTransport<BaseEndpointTypes> {
       throw new Error(`No source produced a price: ${JSON.stringify(legs)}`)
     }
     const best = live.reduce((a, b) => (b.leg.dirty > a.leg.dirty ? b : a))
+
+    if (new Set(live.map(({ leg }) => leg.timestampMs)).size > 1) {
+      const now = Date.now()
+      const ages = live.map(({ id, leg }) => `${id}=${now - (leg.timestampMs ?? now)}ms`)
+      logger.debug(`Legs have different data ages: ${ages.join(', ')}`)
+    }
 
     const result = best.leg.dirty
     return {

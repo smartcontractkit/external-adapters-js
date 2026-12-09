@@ -60,7 +60,7 @@ describe('execute with Cantor down', () => {
     expect(response.statusCode).toBe(200)
     expect(response.json()).toMatchSnapshot()
     const body = response.json()
-    expect(body.result).toBe(726.856944)
+    expect(body.result).toBe(171.31275978)
     expect(body.data.selectedSource).toBe('figureAts')
     expect(body.data.legs.cantor.error).toBeDefined()
   })

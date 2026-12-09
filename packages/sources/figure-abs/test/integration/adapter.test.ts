@@ -35,8 +35,16 @@ describe('execute', () => {
     mockCantorData()
     mockAts()
     mockAtsEmpty()
-    mockAtsMarket('HIGH-MKT', { created: '2026-11-19T15:00:00Z', price: 1200.5, id: 'HIGH' })
-    mockAtsMarket('BAD-MKT', { created: '2026-11-19T15:00:00Z', price: 'abc', id: 'BAD' })
+    mockAtsMarket('HIGH-MKT', {
+      created: '2026-11-19T15:00:00Z',
+      dirtyPricePerUnit: 1200.5,
+      id: 'HIGH',
+    })
+    mockAtsMarket('BAD-MKT', {
+      created: '2026-11-19T15:00:00Z',
+      dirtyPricePerUnit: 'abc',
+      id: 'BAD',
+    })
 
     const adapter = (await import('./../../src')).adapter
     testAdapter = await TestAdapter.startWithMockedCache(adapter, {
@@ -66,7 +74,7 @@ describe('execute', () => {
       expect(body.result).toBeCloseTo(960.43510158, 6)
       expect(body.data.selectedSource).toBe('cantor')
       expect(body.data.legs.cantor.daysAccrued).toBe(19)
-      expect(body.data.legs.figureAts.dirty).toBe(726.856944)
+      expect(body.data.legs.figureAts.dirty).toBe(171.31275978)
     })
 
     it('falls back to Cantor while the ATS has no trades', async () => {
@@ -137,7 +145,7 @@ describe('execute', () => {
       expect(body.data.legs.figureAts).toBeUndefined()
     })
 
-    it('returns the ATS price unchanged when only figureAts is enabled', async () => {
+    it('returns the ATS dirtyPricePerUnit unchanged when only figureAts is enabled', async () => {
       const response = await testAdapter.request({
         endpoint: 'price',
         enabledSources: ['figureAts'],
@@ -145,7 +153,7 @@ describe('execute', () => {
       })
       expect(response.statusCode).toBe(200)
       expect(response.json()).toMatchSnapshot()
-      expect(response.json().result).toBe(726.856944)
+      expect(response.json().result).toBe(171.31275978)
     })
 
     it.each([

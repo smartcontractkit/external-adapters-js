@@ -30,13 +30,15 @@ export const mockAts = (): nock.Scope =>
       marketId: 'FABS-YLDS',
       matches: [
         {
-          created: '2026-11-06T14:15:22Z',
-          factor: 0.73,
-          id: 'DJ7Q86DHA0DG',
-          interestPaid: 0.506944,
-          price: 726.856944,
-          pricePercentOfPar: 0.995,
-          quantity: 10,
+          id: 'E48J4JDCYSDD',
+          price: 0.101422,
+          quantity: 1,
+          created: '2026-12-04T16:28:50.209942157Z',
+          settlementTxHash: 'E9EBC27E64A77A090797B83054B617699A5BD26CEBDD91B5C7F0B8590FDCA97E',
+          factor: 0.99999,
+          interestPaid: 69.891774,
+          pricePercentOfPar: 0.101422,
+          dirtyPricePerUnit: 171.31275978,
         },
       ],
     })

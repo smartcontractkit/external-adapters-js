@@ -1,25 +1,28 @@
 import { Requester } from '@chainlink/external-adapter-framework/util/requester'
 import { BaseEndpointTypes, LegResult } from '../endpoint/price'
+import { parsePositive } from './utils'
 
 export type AtsMatch = {
   created: string
   factor?: number
   id?: string
   interestPaid?: number
-  price: number
+  price?: number
   pricePercentOfPar?: number
+  dirtyPricePerUnit: number
 }
 
 export type AtsTradesResponse = { matches?: AtsMatch[] }
 
-/** Returns the newest trade (matches are orderednewest-first), or throws if there is none or it is invalid. */
-const getLatestMatch = (body: AtsTradesResponse): AtsMatch => {
+/** Returns the newest trade (matches are ordered newest-first), or throws if there is none or it is invalid. */
+const getLatestMatch = (body: AtsTradesResponse): { match: AtsMatch; dirty: number } => {
   const match = body.matches?.[0]
   if (!match) throw new Error('No trades returned by Figure ATS (stale)')
-  if (!Number.isFinite(Number(match.price)) || !Number.isFinite(Date.parse(match.created))) {
+  const dirty = parsePositive(match.dirtyPricePerUnit)
+  if (dirty === undefined || !Number.isFinite(Date.parse(match.created))) {
     throw new Error(`Invalid trade match ${match.id}`)
   }
-  return match
+  return { match, dirty }
 }
 
 /** Fetches the latest Figure ATS trades for a market and returns the data for the newest one. */
@@ -38,10 +41,10 @@ export const fetchAts = async (
     cacheKey(requestConfig),
     requestConfig,
   )
-  const match = getLatestMatch(response.data)
+  const { match, dirty } = getLatestMatch(response.data)
   const timestampMs = Date.parse(match.created)
   return {
-    dirty: match.price,
+    dirty,
     pricePercentOfPar: match.pricePercentOfPar,
     factor: match.factor,
     interestPaidPerUnit: match.interestPaid,

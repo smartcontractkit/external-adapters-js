@@ -88,6 +88,16 @@ describe('parseCantorData', () => {
     expect(() => parseCantorData({ ...envelope, value: '{}' })).toThrow('numeric')
   })
 
+  it.each([
+    ['empty price', '{"price":"","factor":"0.97"}'],
+    ['null price', '{"price":null,"factor":"0.97"}'],
+    ['null factor', '{"price":"98.6","factor":null}'],
+    ['zero factor', '{"price":"98.6","factor":"0"}'],
+    ['negative price', '{"price":"-1","factor":"0.97"}'],
+  ])('throws on %s', (_name, value) => {
+    expect(() => parseCantorData({ ...envelope, value })).toThrow('numeric')
+  })
+
   it('throws on a value that is not valid JSON', () => {
     expect(() => parseCantorData({ ...envelope, value: 'not json' })).toThrow()
   })
