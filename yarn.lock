@@ -3199,7 +3199,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@chainlink/figure-abs-adapter@workspace:packages/sources/figure-abs"
   dependencies:
-    "@chainlink/external-adapter-framework": "npm:2.20.0"
+    "@chainlink/external-adapter-framework": "npm:2.20.1"
     "@types/jest": "npm:^29.5.14"
     "@types/node": "npm:22.14.1"
     nock: "npm:13.5.6"

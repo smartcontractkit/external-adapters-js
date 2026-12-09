@@ -5437,7 +5437,7 @@ const RAW_RUNTIME_STATE =
       ["workspace:packages/sources/figure-abs", {\
         "packageLocation": "./packages/sources/figure-abs/",\
         "packageDependencies": [\
-          ["@chainlink/external-adapter-framework", "npm:2.20.0"],\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
           ["@chainlink/figure-abs-adapter", "workspace:packages/sources/figure-abs"],\
           ["@types/jest", "npm:29.5.14"],\
           ["@types/node", "npm:22.14.1"],\
