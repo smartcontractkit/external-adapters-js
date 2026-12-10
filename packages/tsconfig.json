@@ -357,9 +357,6 @@
       "path": "./sources/stader-labs"
     },
     {
-      "path": "./sources/starknet-gas-price"
-    },
-    {
       "path": "./sources/static-market-hours"
     },
     {
@@ -415,9 +412,6 @@
     },
     {
       "path": "./sources/view-function-multi-chain"
-    },
-    {
-      "path": "./sources/view-starknet-latest-answer"
     },
     {
       "path": "./sources/wbtc-address-set"
