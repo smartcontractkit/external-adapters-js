@@ -1,6 +1,6 @@
 {
   "name": "@chainlink/figure-abs-adapter",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Chainlink figure-abs adapter.",
   "keywords": [
     "Chainlink",
