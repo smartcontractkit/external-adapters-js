@@ -5,7 +5,7 @@ import { SubscriptionTransport } from '@chainlink/external-adapter-framework/tra
 import { AdapterResponse, makeLogger, sleep } from '@chainlink/external-adapter-framework/util'
 import { Requester } from '@chainlink/external-adapter-framework/util/requester'
 import { AdapterInputError } from '@chainlink/external-adapter-framework/validation/error'
-import { BaseEndpointTypes, LegResult, SOURCES, inputParameters } from '../endpoint/price'
+import { BaseEndpointTypes, LegFetch, LegResult, SOURCES, inputParameters } from '../endpoint/price'
 import { fetchCantor } from './cantor'
 import { fetchAts } from './figure'
 
@@ -65,9 +65,7 @@ export class PriceTransport extends SubscriptionTransport<BaseEndpointTypes> {
   async _handleRequest(
     param: RequestParams,
   ): Promise<AdapterResponse<BaseEndpointTypes['Response']>> {
-    const providerDataRequestedUnixMs = Date.now()
-
-    const fetchers: Record<(typeof SOURCES)[number], () => Promise<LegResult>> = {
+    const fetchers: Record<(typeof SOURCES)[number], () => Promise<LegFetch>> = {
       cantor: () =>
         fetchCantor(this.requester, (data) => this.cacheKey(data), this.settings, {
           coupon: required(param.coupon, 'coupon'),
@@ -82,22 +80,25 @@ export class PriceTransport extends SubscriptionTransport<BaseEndpointTypes> {
       (id) => [id, fetchers[id]] as const,
     )
 
-    // A failed leg becomes `{ error }` so the other leg can still win
+    // A failed leg result becomes `{ error }` so the other leg can still win
     // and error is shown in per-leg response breakdown
+    const fetched = await Promise.all(
+      legsToRun.map(async ([id, fetchLeg]) => {
+        const result = await fetchLeg().catch((e): LegFetch => {
+          const error = e instanceof Error ? e.message : String(e)
+          logger.trace(`Leg ${id} failed: ${error}`)
+          return { leg: { error } }
+        })
+        return [id, result] as const
+      }),
+    )
     const legs: Record<string, LegResult> = Object.fromEntries(
-      await Promise.all(
-        legsToRun.map(async ([id, fetchLeg]) => {
-          const leg = await fetchLeg().catch((e): LegResult => {
-            const error = e instanceof Error ? e.message : String(e)
-            logger.trace(`Leg ${id} failed: ${error}`)
-            return { error }
-          })
-          return [id, leg] as const
-        }),
-      ),
+      fetched.map(([id, { leg }]) => [id, leg]),
     )
 
-    const live = Object.entries(legs).flatMap(([id, leg]) => ('dirty' in leg ? [{ id, leg }] : []))
+    const live = fetched.flatMap(([id, { leg, timestamps }]) =>
+      'dirty' in leg && timestamps ? [{ id, leg, timestamps }] : [],
+    )
     if (live.length === 0) {
       throw new Error(`No source produced a price: ${JSON.stringify(legs)}`)
     }
@@ -119,8 +120,9 @@ export class PriceTransport extends SubscriptionTransport<BaseEndpointTypes> {
       },
       statusCode: 200,
       timestamps: {
-        providerDataRequestedUnixMs,
-        providerDataReceivedUnixMs: Date.now(),
+        // Timing of the request that produced the winning price
+        providerDataRequestedUnixMs: best.timestamps.providerDataRequestedUnixMs,
+        providerDataReceivedUnixMs: best.timestamps.providerDataReceivedUnixMs,
         providerIndicatedTimeUnixMs: best.leg.timestampMs,
       },
     }

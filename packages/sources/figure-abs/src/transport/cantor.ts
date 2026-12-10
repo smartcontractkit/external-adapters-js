@@ -1,5 +1,5 @@
 import { Requester } from '@chainlink/external-adapter-framework/util/requester'
-import { BaseEndpointTypes, LegResult } from '../endpoint/price'
+import { BaseEndpointTypes, LegFetch } from '../endpoint/price'
 import { parsePositive } from './utils'
 
 const CANTOR_TIME_ZONE = 'America/New_York'
@@ -72,17 +72,20 @@ export const fetchCantor = async (
   cacheKey: (data: Record<string, unknown>) => string,
   settings: BaseEndpointTypes['Settings'],
   { coupon, unitFace }: { coupon: number; unitFace: number },
-): Promise<LegResult> => {
+): Promise<LegFetch> => {
   const url = settings.CANTOR_DATA_URL
   if (!url) throw new Error('CANTOR_DATA_URL is not set')
   const apiKey = settings.CANTOR_API_KEY
   if (!apiKey) throw new Error('CANTOR_API_KEY is not set')
   const requestConfig = { baseURL: url }
   // The key is added after building the cache key so the secret is not part of it
-  const { response } = await requester.request<CantorResponse>(cacheKey(requestConfig), {
-    ...requestConfig,
-    headers: { 'x-api-key': apiKey },
-  })
+  const { response, timestamps } = await requester.request<CantorResponse>(
+    cacheKey(requestConfig),
+    {
+      ...requestConfig,
+      headers: { 'x-api-key': apiKey },
+    },
+  )
   const { clean, factor, timestampMs } = parseCantorData(response.data)
   const { principal, accrued, daysAccrued, dirty } = computeCantorDirty({
     clean,
@@ -91,5 +94,16 @@ export const fetchCantor = async (
     unitFace,
     now: Date.now(),
   })
-  return { dirty, clean, factor, principal, accrued, daysAccrued, timestampMs }
+  return {
+    leg: {
+      dirty,
+      clean,
+      factor,
+      principal,
+      accrued,
+      daysAccrued,
+      timestampMs,
+    },
+    timestamps,
+  }
 }

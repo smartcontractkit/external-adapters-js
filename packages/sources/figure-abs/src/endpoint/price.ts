@@ -8,6 +8,12 @@ export type LegResult =
   | { error: string }
   | ({ dirty: number; timestampMs?: number } & Record<string, unknown>)
 
+/** A leg's result plus the requester's timing for it (absent when the leg failed). */
+export type LegFetch = {
+  leg: LegResult
+  timestamps?: { providerDataRequestedUnixMs: number; providerDataReceivedUnixMs: number }
+}
+
 export const SOURCES = ['cantor', 'figureAts'] as const
 
 export const inputParameters = new InputParameters(

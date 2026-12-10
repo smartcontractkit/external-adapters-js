@@ -1,5 +1,5 @@
 import { Requester } from '@chainlink/external-adapter-framework/util/requester'
-import { BaseEndpointTypes, LegResult } from '../endpoint/price'
+import { BaseEndpointTypes, LegFetch } from '../endpoint/price'
 import { parsePositive } from './utils'
 
 export type AtsMatch = {
@@ -34,25 +34,28 @@ export const fetchAts = async (
   cacheKey: (data: Record<string, unknown>) => string,
   settings: BaseEndpointTypes['Settings'],
   { figureMarket }: { figureMarket: string },
-): Promise<LegResult> => {
+): Promise<LegFetch> => {
   const requestConfig = {
     baseURL: settings.FIGURE_ATS_BASE_API_URL,
     url: `/v1/trades/${encodeURIComponent(figureMarket)}`,
     params: { size: 5 },
   }
-  const { response } = await requester.request<AtsTradesResponse>(
+  const { response, timestamps } = await requester.request<AtsTradesResponse>(
     cacheKey(requestConfig),
     requestConfig,
   )
   const { match, dirty } = getLatestMatch(response.data)
   const timestampMs = Date.parse(match.created)
   return {
-    dirty,
-    pricePercentOfPar: match.pricePercentOfPar,
-    factor: match.factor,
-    interestPaidPerUnit: match.interestPaid,
-    matchId: match.id,
-    lastTradeAt: timestampMs,
-    timestampMs,
+    leg: {
+      dirty,
+      pricePercentOfPar: match.pricePercentOfPar,
+      factor: match.factor,
+      interestPaidPerUnit: match.interestPaid,
+      matchId: match.id,
+      lastTradeAt: timestampMs,
+      timestampMs,
+    },
+    timestamps,
   }
 }
