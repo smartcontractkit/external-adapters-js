@@ -14,10 +14,13 @@ export type AtsMatch = {
 
 export type AtsTradesResponse = { matches?: AtsMatch[] }
 
-/** Returns the newest trade (matches are ordered newest-first), or throws if there is none or it is invalid. */
-const getLatestMatch = (body: AtsTradesResponse): { match: AtsMatch; dirty: number } => {
-  const match = body.matches?.[0]
-  if (!match) throw new Error('No trades returned by Figure ATS (stale)')
+/** Returns the newest trade by `created` (not relying on API ordering), or throws if none or invalid. */
+export const getLatestMatch = (body: AtsTradesResponse): { match: AtsMatch; dirty: number } => {
+  const matches = body.matches ?? []
+  if (matches.length === 0) {
+    throw new Error('No trades returned by Figure ATS (stale)')
+  }
+  const match = matches.reduce((a, b) => (Date.parse(b.created) > Date.parse(a.created) ? b : a))
   const dirty = parsePositive(match.dirtyPricePerUnit)
   if (dirty === undefined || !Number.isFinite(Date.parse(match.created))) {
     throw new Error(`Invalid trade match ${match.id}`)

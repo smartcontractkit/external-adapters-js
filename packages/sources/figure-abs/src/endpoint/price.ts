@@ -8,7 +8,7 @@ export type LegResult =
   | { error: string }
   | ({ dirty: number; timestampMs?: number } & Record<string, unknown>)
 
-export const SOURCES = ['cantor', 'figureAts']
+export const SOURCES = ['cantor', 'figureAts'] as const
 
 export const inputParameters = new InputParameters(
   {
@@ -17,6 +17,7 @@ export const inputParameters = new InputParameters(
       array: true,
       description: `Sources to take the max over. Known ids: ${SOURCES.join(', ')}. Required`,
       required: true,
+      options: SOURCES,
     },
     figureMarket: {
       type: 'string',
@@ -65,13 +66,6 @@ export const endpoint = new AdapterEndpoint({
       return new AdapterInputError({
         statusCode: 400,
         message: `enabledSources must list at least one of: ${SOURCES.join(', ')}`,
-      })
-    }
-    const unknown = enabledSources.filter((id) => !SOURCES.includes(id))
-    if (unknown.length > 0) {
-      return new AdapterInputError({
-        statusCode: 400,
-        message: `Unknown enabledSources: ${unknown.join(', ')}. Known ids: ${SOURCES.join(', ')}`,
       })
     }
     if (enabledSources.includes('cantor') && (coupon === undefined || unitFace === undefined)) {

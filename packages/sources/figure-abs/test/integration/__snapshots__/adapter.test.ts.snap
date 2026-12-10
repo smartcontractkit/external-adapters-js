@@ -85,7 +85,7 @@ exports[`execute price endpoint rejects an empty list 1`] = `
 exports[`execute price endpoint rejects an unknown source 1`] = `
 {
   "error": {
-    "message": "Unknown enabledSources: nope. Known ids: cantor, figureAts",
+    "message": "[Param: enabledSources] input is not one of valid options (cantor,figureAts)",
     "name": "AdapterError",
   },
   "status": "errored",

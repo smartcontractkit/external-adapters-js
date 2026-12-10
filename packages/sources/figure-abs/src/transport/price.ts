@@ -5,13 +5,20 @@ import { SubscriptionTransport } from '@chainlink/external-adapter-framework/tra
 import { AdapterResponse, makeLogger, sleep } from '@chainlink/external-adapter-framework/util'
 import { Requester } from '@chainlink/external-adapter-framework/util/requester'
 import { AdapterInputError } from '@chainlink/external-adapter-framework/validation/error'
-import { BaseEndpointTypes, LegResult, inputParameters } from '../endpoint/price'
+import { BaseEndpointTypes, LegResult, SOURCES, inputParameters } from '../endpoint/price'
 import { fetchCantor } from './cantor'
 import { fetchAts } from './figure'
 
 const logger = makeLogger('FigureAbsPriceTransport')
 
 type RequestParams = typeof inputParameters.validated
+
+// Params are optional in the schema; customInputValidation guarantees them for the enabled sources
+const required = <T>(value: T | undefined, name: string): T => {
+  if (value === undefined || value === '')
+    throw new AdapterInputError({ statusCode: 400, message: `'${name}' is required` })
+  return value
+}
 
 export class PriceTransport extends SubscriptionTransport<BaseEndpointTypes> {
   settings!: BaseEndpointTypes['Settings']
@@ -60,18 +67,20 @@ export class PriceTransport extends SubscriptionTransport<BaseEndpointTypes> {
   ): Promise<AdapterResponse<BaseEndpointTypes['Response']>> {
     const providerDataRequestedUnixMs = Date.now()
 
-    const fetchers: Record<string, () => Promise<LegResult>> = {
+    const fetchers: Record<(typeof SOURCES)[number], () => Promise<LegResult>> = {
       cantor: () =>
         fetchCantor(this.requester, (data) => this.cacheKey(data), this.settings, {
-          coupon: param.coupon as number,
+          coupon: required(param.coupon, 'coupon'),
           unitFace: param.unitFace,
         }),
       figureAts: () =>
         fetchAts(this.requester, (data) => this.cacheKey(data), this.settings, {
-          figureMarket: param.figureMarket as string,
+          figureMarket: required(param.figureMarket, 'figureMarket'),
         }),
     }
-    const legsToRun = Object.entries(fetchers).filter(([id]) => param.enabledSources.includes(id))
+    const legsToRun = SOURCES.filter((id) => param.enabledSources.includes(id)).map(
+      (id) => [id, fetchers[id]] as const,
+    )
 
     // A failed leg becomes `{ error }` so the other leg can still win
     // and error is shown in per-leg response breakdown

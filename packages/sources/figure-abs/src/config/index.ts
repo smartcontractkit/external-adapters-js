@@ -4,11 +4,13 @@ export const config = new AdapterConfig({
   CANTOR_DATA_URL: {
     description: 'URL serving the Cantor price/factor data as a JSON string.',
     type: 'string',
+    required: true,
     sensitive: false,
   },
   CANTOR_API_KEY: {
     description: 'API key for CANTOR_DATA_URL, sent as the x-api-key header.',
     type: 'string',
+    required: true,
     sensitive: true,
   },
   FIGURE_ATS_BASE_API_URL: {
