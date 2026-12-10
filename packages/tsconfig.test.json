@@ -195,6 +195,9 @@
       "path": "./sources/expand-network/tsconfig.test.json"
     },
     {
+      "path": "./sources/figure-abs/tsconfig.test.json"
+    },
+    {
       "path": "./sources/finage/tsconfig.test.json"
     },
     {

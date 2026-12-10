@@ -1,0 +1,42 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`execute with Cantor down returns an error when no source produces a price 1`] = `
+{
+  "errorMessage": "No source produced a price: {"cantor":{"error":"Request failed with status code 500"},"figureAts":{"error":"No trades returned by Figure ATS (stale)"}}",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 0,
+    "providerDataRequestedUnixMs": 0,
+  },
+}
+`;
+
+exports[`execute with Cantor down returns the ATS price when the Cantor request fails 1`] = `
+{
+  "data": {
+    "legs": {
+      "cantor": {
+        "error": "Request failed with status code 500",
+      },
+      "figureAts": {
+        "dirty": 171.31275978,
+        "factor": 0.99999,
+        "interestPaidPerUnit": 69.891774,
+        "lastTradeAt": 1796401730209,
+        "matchId": "E48J4JDCYSDD",
+        "pricePercentOfPar": 0.101422,
+        "timestampMs": 1796401730209,
+      },
+    },
+    "result": 171.31275978,
+    "selectedSource": "figureAts",
+  },
+  "result": 171.31275978,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1795194000000,
+    "providerDataRequestedUnixMs": 1795194000000,
+    "providerIndicatedTimeUnixMs": 1796401730209,
+  },
+}
+`;

@@ -283,6 +283,10 @@ const RAW_RUNTIME_STATE =
       "reference": "workspace:packages/sources/expand-network"\
     },\
     {\
+      "name": "@chainlink/figure-abs-adapter",\
+      "reference": "workspace:packages/sources/figure-abs"\
+    },\
+    {\
       "name": "@chainlink/finage-adapter",\
       "reference": "workspace:packages/sources/finage"\
     },\
@@ -641,6 +645,7 @@ const RAW_RUNTIME_STATE =
     ["@chainlink/exchange-copter-adapter", ["workspace:packages/sources/exchange-copter"]],\
     ["@chainlink/expand-network-adapter", ["workspace:packages/sources/expand-network"]],\
     ["@chainlink/external-adapters-js", ["workspace:."]],\
+    ["@chainlink/figure-abs-adapter", ["workspace:packages/sources/figure-abs"]],\
     ["@chainlink/finage-adapter", ["workspace:packages/sources/finage"]],\
     ["@chainlink/finalto-adapter", ["workspace:packages/sources/finalto"]],\
     ["@chainlink/finnhub-adapter", ["workspace:packages/sources/finnhub"]],\
@@ -5423,6 +5428,21 @@ const RAW_RUNTIME_STATE =
           ["prettier-plugin-organize-imports", "virtual:532fdf4c5364453a90c37bb5287483fa331782ecfc41fc8a238ae4c5b9ecbfa540f6b4c584d3930549b0f5a0f6dd6c0d866dbdf0879570565599d51c3b649109#npm:4.1.0"],\
           ["source-map-support", "npm:0.5.21"],\
           ["ts-node", "virtual:532fdf4c5364453a90c37bb5287483fa331782ecfc41fc8a238ae4c5b9ecbfa540f6b4c584d3930549b0f5a0f6dd6c0d866dbdf0879570565599d51c3b649109#npm:10.9.2"],\
+          ["typescript", "patch:typescript@npm%3A5.8.3#optional!builtin<compat/typescript>::version=5.8.3&hash=5786d5"]\
+        ],\
+        "linkType": "SOFT"\
+      }]\
+    ]],\
+    ["@chainlink/figure-abs-adapter", [\
+      ["workspace:packages/sources/figure-abs", {\
+        "packageLocation": "./packages/sources/figure-abs/",\
+        "packageDependencies": [\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
+          ["@chainlink/figure-abs-adapter", "workspace:packages/sources/figure-abs"],\
+          ["@types/jest", "npm:29.5.14"],\
+          ["@types/node", "npm:22.14.1"],\
+          ["nock", "npm:13.5.6"],\
+          ["tslib", "npm:2.4.1"],\
           ["typescript", "patch:typescript@npm%3A5.8.3#optional!builtin<compat/typescript>::version=5.8.3&hash=5786d5"]\
         ],\
         "linkType": "SOFT"\

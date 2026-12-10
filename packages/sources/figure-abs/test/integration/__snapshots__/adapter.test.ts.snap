@@ -1,0 +1,239 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`execute price endpoint excludes an ATS trade with an invalid price 1`] = `
+{
+  "data": {
+    "legs": {
+      "cantor": {
+        "accrued": 3.327264958333333,
+        "clean": 98.682,
+        "daysAccrued": 19,
+        "dirty": 960.4351015783333,
+        "factor": 0.969891,
+        "principal": 957.10783662,
+        "timestampMs": 1794850587752,
+      },
+      "figureAts": {
+        "error": "Invalid trade match BAD",
+      },
+    },
+    "result": 960.4351015783333,
+    "selectedSource": "cantor",
+  },
+  "result": 960.4351015783333,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1795194000000,
+    "providerDataRequestedUnixMs": 1795194000000,
+    "providerIndicatedTimeUnixMs": 1794850587752,
+  },
+}
+`;
+
+exports[`execute price endpoint falls back to Cantor while the ATS has no trades 1`] = `
+{
+  "data": {
+    "legs": {
+      "cantor": {
+        "accrued": 3.327264958333333,
+        "clean": 98.682,
+        "daysAccrued": 19,
+        "dirty": 960.4351015783333,
+        "factor": 0.969891,
+        "principal": 957.10783662,
+        "timestampMs": 1794850587752,
+      },
+      "figureAts": {
+        "error": "No trades returned by Figure ATS (stale)",
+      },
+    },
+    "result": 960.4351015783333,
+    "selectedSource": "cantor",
+  },
+  "result": 960.4351015783333,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1795194000000,
+    "providerDataRequestedUnixMs": 1795194000000,
+    "providerIndicatedTimeUnixMs": 1794850587752,
+  },
+}
+`;
+
+exports[`execute price endpoint rejects a missing list 1`] = `
+{
+  "error": {
+    "message": "[Param: enabledSources] param is required but no value was provided",
+    "name": "AdapterError",
+  },
+  "status": "errored",
+  "statusCode": 400,
+}
+`;
+
+exports[`execute price endpoint rejects an empty list 1`] = `
+{
+  "error": {
+    "message": "enabledSources must list at least one of: cantor, figureAts",
+    "name": "AdapterError",
+  },
+  "status": "errored",
+  "statusCode": 400,
+}
+`;
+
+exports[`execute price endpoint rejects an unknown source 1`] = `
+{
+  "error": {
+    "message": "[Param: enabledSources] input is not one of valid options (cantor,figureAts)",
+    "name": "AdapterError",
+  },
+  "status": "errored",
+  "statusCode": 400,
+}
+`;
+
+exports[`execute price endpoint rejects cantor without a coupon 1`] = `
+{
+  "error": {
+    "message": "'coupon' and 'unitFace' are required when cantor is enabled",
+    "name": "AdapterError",
+  },
+  "status": "errored",
+  "statusCode": 400,
+}
+`;
+
+exports[`execute price endpoint rejects figureAts without a market 1`] = `
+{
+  "error": {
+    "message": "'figureMarket' is required when figureAts is enabled",
+    "name": "AdapterError",
+  },
+  "status": "errored",
+  "statusCode": 400,
+}
+`;
+
+exports[`execute price endpoint returns the ATS dirtyPricePerUnit unchanged when only figureAts is enabled 1`] = `
+{
+  "data": {
+    "legs": {
+      "figureAts": {
+        "dirty": 171.31275978,
+        "factor": 0.99999,
+        "interestPaidPerUnit": 69.891774,
+        "lastTradeAt": 1796401730209,
+        "matchId": "E48J4JDCYSDD",
+        "pricePercentOfPar": 0.101422,
+        "timestampMs": 1796401730209,
+      },
+    },
+    "result": 171.31275978,
+    "selectedSource": "figureAts",
+  },
+  "result": 171.31275978,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1795194000000,
+    "providerDataRequestedUnixMs": 1795194000000,
+    "providerIndicatedTimeUnixMs": 1796401730209,
+  },
+}
+`;
+
+exports[`execute price endpoint runs only the enabled sources 1`] = `
+{
+  "data": {
+    "legs": {
+      "cantor": {
+        "accrued": 3.327264958333333,
+        "clean": 98.682,
+        "daysAccrued": 19,
+        "dirty": 960.4351015783333,
+        "factor": 0.969891,
+        "principal": 957.10783662,
+        "timestampMs": 1794850587752,
+      },
+    },
+    "result": 960.4351015783333,
+    "selectedSource": "cantor",
+  },
+  "result": 960.4351015783333,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1795194000000,
+    "providerDataRequestedUnixMs": 1795194000000,
+    "providerIndicatedTimeUnixMs": 1794850587752,
+  },
+}
+`;
+
+exports[`execute price endpoint selects the ATS when its price is higher 1`] = `
+{
+  "data": {
+    "legs": {
+      "cantor": {
+        "accrued": 3.327264958333333,
+        "clean": 98.682,
+        "daysAccrued": 19,
+        "dirty": 960.4351015783333,
+        "factor": 0.969891,
+        "principal": 957.10783662,
+        "timestampMs": 1794850587752,
+      },
+      "figureAts": {
+        "dirty": 1200.5,
+        "lastTradeAt": 1795100400000,
+        "matchId": "HIGH",
+        "timestampMs": 1795100400000,
+      },
+    },
+    "result": 1200.5,
+    "selectedSource": "figureAts",
+  },
+  "result": 1200.5,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1795194000000,
+    "providerDataRequestedUnixMs": 1795194000000,
+    "providerIndicatedTimeUnixMs": 1795100400000,
+  },
+}
+`;
+
+exports[`execute price endpoint takes the max across both legs 1`] = `
+{
+  "data": {
+    "legs": {
+      "cantor": {
+        "accrued": 3.327264958333333,
+        "clean": 98.682,
+        "daysAccrued": 19,
+        "dirty": 960.4351015783333,
+        "factor": 0.969891,
+        "principal": 957.10783662,
+        "timestampMs": 1794850587752,
+      },
+      "figureAts": {
+        "dirty": 171.31275978,
+        "factor": 0.99999,
+        "interestPaidPerUnit": 69.891774,
+        "lastTradeAt": 1796401730209,
+        "matchId": "E48J4JDCYSDD",
+        "pricePercentOfPar": 0.101422,
+        "timestampMs": 1796401730209,
+      },
+    },
+    "result": 960.4351015783333,
+    "selectedSource": "cantor",
+  },
+  "result": 960.4351015783333,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1795194000000,
+    "providerDataRequestedUnixMs": 1795194000000,
+    "providerIndicatedTimeUnixMs": 1794850587752,
+  },
+}
+`;
