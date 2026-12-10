@@ -47,6 +47,7 @@ This document was generated automatically. Please see [Master List Generator](..
 - [eth-beacon](./eth-beacon/README.md)
 - [exchange-copter](./exchange-copter/README.md)
 - [expand-network](./expand-network/README.md)
+- [figure-abs](./figure-abs/README.md)
 - [finage](./finage/README.md)
 - [finalto](./finalto/README.md)
 - [finnhub](./finnhub/README.md)
