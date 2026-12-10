@@ -87,6 +87,8 @@ adapters:
     version: 1.0.2
   - name: expand-network
     version: 0.5.0
+  - name: figure-abs
+    version: 1.0.0
   - name: finage
     version: 2.9.5
   - name: finalto
