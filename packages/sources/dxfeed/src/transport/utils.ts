@@ -37,10 +37,7 @@ const MIN_PROVIDER_TIME_MS = 946684800000
 const MAX_PROVIDER_TIME_MS = 4102444800000
 const MAX_PROVIDER_TIME_FUTURE_MS = 5000
 
-export type ProviderTime =
-  | { kind: 'absent' }
-  | { kind: 'invalid' }
-  | { kind: 'valid'; value: number }
+type ProviderTime = { kind: 'absent' } | { kind: 'invalid' } | { kind: 'valid'; value: number }
 
 /**
  * Classify a provider time that the caller has already normalised. An absent

@@ -7,7 +7,7 @@ import { checkProviderTime, parseNumber } from './utils'
 // Trade can be served to an extended/overnight stream until the newer TradeETH
 // replay arrives; the reconnect snapshot burst closes that window. This is
 // incumbent behaviour, not a regression.
-export class PriceTransport extends DxLinkTransport<BaseEndpointTypes> {
+class PriceTransport extends DxLinkTransport<BaseEndpointTypes> {
   constructor() {
     // Negotiate both field sets; eventTypesForSymbol gates the subscriptions.
     super(['Trade', 'TradeETH'])
@@ -16,6 +16,13 @@ export class PriceTransport extends DxLinkTransport<BaseEndpointTypes> {
   protected eventTypesForSymbol(symbol: string): DxLinkEventType[] {
     // Match the incumbent: :USLF24 gets Trade + TradeETH; bare tickers get Trade.
     return symbol.toUpperCase().includes(':USLF24') ? ['Trade', 'TradeETH'] : ['Trade']
+  }
+
+  protected eventTimeOf(event: DxLinkEvent): number | null {
+    // Only a plausible provider time may become the symbol's newest. A
+    // rejected time must not hide the next valid record that arrives.
+    const time = checkProviderTime(parseNumber(event.time))
+    return time.kind === 'valid' ? time.value : null
   }
 
   protected parseEvent(event: DxLinkEvent) {
