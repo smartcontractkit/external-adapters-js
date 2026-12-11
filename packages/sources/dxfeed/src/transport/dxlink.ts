@@ -86,7 +86,6 @@ type DxLinkMessage = {
   dataFormat?: string
   data?: unknown[]
   error?: string
-  message?: string
   state?: string
 }
 
@@ -169,7 +168,7 @@ class HandshakeGate {
     }
     switch (message.type) {
       case 'ERROR':
-        this.fail(new Error(`dxLink handshake failed: ${message.error} ${message.message}`))
+        this.fail(new Error(`dxLink handshake failed: ${message.error}`))
         return
       case 'AUTH_STATE':
         if (message.state === 'UNAUTHORIZED') {
@@ -310,7 +309,7 @@ export abstract class DxLinkTransport<T extends BaseTransportTypes> extends WebS
   }
 
   private handleProviderError(message: DxLinkMessage): ProviderResult<DxLinkTransportTypes<T>>[] {
-    logger.warn(`dxLink error: ${message.error} ${message.message}`)
+    logger.warn(`dxLink error: ${message.error ?? 'unknown'}`)
     // The provider reports its own errors in ERROR frames; count each one.
     metrics
       .get('wsConnectionErrors')

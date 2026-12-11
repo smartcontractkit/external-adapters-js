@@ -52,7 +52,7 @@ class StockQuotesTransport extends DxLinkTransport<BaseEndpointTypes> {
 
     const time = checkProviderTime(quoteTime(event))
     if (time.kind === 'invalid') {
-      const error = { statusCode: 502, errorMessage: `Timestamps for ${base} are invalid.` }
+      const error = { statusCode: 502, errorMessage: 'Timestamps are invalid.' }
       return emitQuoteVariants(base, variants, error, error)
     }
 
@@ -77,7 +77,7 @@ class StockQuotesTransport extends DxLinkTransport<BaseEndpointTypes> {
       bidVolume === null || askVolume === null
         ? {
             statusCode: 502,
-            errorMessage: `Bid volume: ${event.bidSize} or Ask volume: ${event.askSize} for ${base} is invalid.`,
+            errorMessage: `Bid or Ask volume is invalid.`,
           }
         : response
 
@@ -98,19 +98,19 @@ const parsePrices = (event: DxLinkEvent): PriceResult => {
   ) {
     return {
       kind: 'invalid',
-      message: `Bid price: ${event.bidPrice} or Ask price: ${event.askPrice} for ${event.eventSymbol} is invalid.`,
+      message: 'Bid or Ask price is invalid.',
     }
   }
   if (bid > ask) {
     return {
       kind: 'invalid',
-      message: `Bid price: ${event.bidPrice} is greater than Ask price: ${event.askPrice} for ${event.eventSymbol}.`,
+      message: 'Bid price is greater than Ask price.',
     }
   }
   if (!Number.isFinite((bid + ask) / 2)) {
     return {
       kind: 'invalid',
-      message: `Mid price for ${event.eventSymbol} is invalid.`,
+      message: 'Mid price is invalid.',
     }
   }
   return { kind: 'valid', bid, ask }

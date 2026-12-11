@@ -56,7 +56,7 @@ class PriceTransport extends DxLinkTransport<BaseEndpointTypes> {
           params: { base },
           response: {
             statusCode: 502,
-            errorMessage: `Price: ${event.price} for ${base} is invalid.`,
+            errorMessage: `Price is invalid.`,
           },
         },
       ]
@@ -68,7 +68,7 @@ class PriceTransport extends DxLinkTransport<BaseEndpointTypes> {
           params: { base },
           response: {
             statusCode: 502,
-            errorMessage: `Time: ${event.time} for ${base} is invalid.`,
+            errorMessage: `Time is invalid.`,
           },
         },
       ]
