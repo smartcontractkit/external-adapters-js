@@ -10,6 +10,7 @@ import {
 } from '@chainlink/external-adapter-framework/util/testing-utils'
 import FakeTimers, { type InstalledClock } from '@sinonjs/fake-timers'
 import {
+  feedConfigFrame,
   feedDataFrame,
   quoteRow,
   requestUntil,
@@ -252,6 +253,96 @@ describe('dxLink endpoint responses', () => {
     expect(statusCode).toBe(502)
     expect(body.result).toBeUndefined()
     expect(body.data).toBeUndefined()
+    expect(body).toMatchSnapshot()
+  })
+
+  it('keeps a size at the safe-integer limit as a number and carries the next integer as a string', async () => {
+    const symbol = 'BIG_VOLUME'
+    server.setFeedData('Quote', symbol, [
+      feedDataFrame(
+        'Quote',
+        quoteRow(
+          symbol,
+          0,
+          BID_TIME,
+          ASK_TIME,
+          100.5,
+          101.5,
+          '9007199254740991',
+          '9007199254740993',
+        ),
+      ),
+    ])
+    const { statusCode, body } = await waitFor(stockRequest(symbol), (status) => status === 200)
+    expect(statusCode).toBe(200)
+    expect(body.data).toMatchObject({
+      bid_volume: 9007199254740991,
+      ask_volume: '9007199254740993',
+    })
+    expect(body).toMatchSnapshot()
+  })
+
+  it('accepts a big decimal-string size with requireVolume', async () => {
+    const symbol = 'BIG_VOLUME_REQUIRED'
+    server.setFeedData('Quote', symbol, [
+      feedDataFrame(
+        'Quote',
+        quoteRow(symbol, 0, BID_TIME, ASK_TIME, 100.5, 101.5, '9007199254740993', 20),
+      ),
+    ])
+    const { statusCode, body } = await waitFor(
+      stockRequest(symbol, { requireVolume: true }),
+      (status) => status === 200,
+    )
+    expect(statusCode).toBe(200)
+    expect(body.data).toMatchObject({ bid_volume: '9007199254740993', ask_volume: 20 })
+    expect(body).toMatchSnapshot()
+  })
+
+  it('rejects an older crossed quote with 502 instead of dropping it as stale', async () => {
+    const symbol = 'OLDER_CROSSED'
+    const olderBidTime = 1709999997000
+    const olderAskTime = 1709999997500
+    server.setFeedData('Quote', symbol, [
+      feedDataFrame('Quote', quoteRow(symbol, 0, BID_TIME, ASK_TIME, 100.5, 101.5, null, null)),
+      feedDataFrame('Quote', quoteRow(symbol, 0, olderBidTime, olderAskTime, 102, 101, 10, 20)),
+    ])
+    const { statusCode, body } = await waitFor(
+      stockRequest(symbol, { requireVolume: true }),
+      (status) => status === 502,
+    )
+    expect(statusCode).toBe(502)
+    expect(body.data).toBeUndefined()
+    expect(body.errorMessage).toBe(
+      'Bid price: 102 is greater than Ask price: 101 for OLDER_CROSSED.',
+    )
+    expect(body).toMatchSnapshot()
+  })
+
+  it('serves a Quote announced without time fields with no provider timestamp', async () => {
+    const symbol = 'NO_TIME'
+    server.push(
+      feedConfigFrame({
+        Quote: [
+          'eventType',
+          'eventSymbol',
+          'bidPrice',
+          'askPrice',
+          'bidSize',
+          'askSize',
+          'bidExchangeCode',
+          'askExchangeCode',
+        ],
+      }),
+    )
+    server.push(feedDataFrame('Quote', ['Quote', symbol, 100.5, 101.5, 10, 20, 'V', 'V']))
+    const { statusCode, body } = await waitFor(stockRequest(symbol), (status) => status === 200)
+    expect(statusCode).toBe(200)
+    expect(body.result).toBeNull()
+    expect(
+      (body.timestamps as { providerIndicatedTimeUnixMs?: number } | undefined)
+        ?.providerIndicatedTimeUnixMs,
+    ).toBeUndefined()
     expect(body).toMatchSnapshot()
   })
 })

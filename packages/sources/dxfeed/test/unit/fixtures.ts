@@ -56,7 +56,7 @@ export const TRADE_FIELDS = [
   'extendedTradingHours',
 ]
 
-export const fieldsForType = (eventType: string): string[] =>
+const fieldsForType = (eventType: string): string[] =>
   eventType === 'Quote' ? QUOTE_FIELDS : TRADE_FIELDS
 
 export const setDxLinkTestEnv = (url: string, overrides: Record<string, string> = {}): void => {
@@ -147,7 +147,6 @@ export const tradeRow = (
 export class ScriptedDxLinkServer {
   readonly server: MockWebsocketServer
   readonly clientFrames: FrameLog[] = []
-  readonly serverFrames: FrameLog[] = []
   readonly frames: DirectionalFrameLog[] = []
   readonly connectionOpenedAt: number[] = []
   readonly invalidSubscriptionMessages: DxLinkClientMessage[] = []
@@ -156,7 +155,7 @@ export class ScriptedDxLinkServer {
   private readonly configuredTypes = new Map<number, Set<string>>()
   private readonly firstConfigSent = new Set<number>()
 
-  constructor(readonly url: string, private readonly sendEventFieldsOnFirstConfig = false) {
+  constructor(readonly url: string) {
     this.server = new MockWebsocketServer(url, { mock: false })
     this.server.on('connection', (socket: ServerSocket) => {
       const connection = this.sockets.length
@@ -200,34 +199,19 @@ export class ScriptedDxLinkServer {
         this.send(connection, socket, { type: 'CHANNEL_OPENED', channel: 1, service: 'FEED' })
         return
       case 'FEED_SETUP':
-        this.sendFirstConfig(connection, socket, message)
+        this.sendFirstConfig(connection, socket)
         return
       case 'FEED_SUBSCRIPTION':
         this.handleSubscription(connection, socket, message)
     }
   }
 
-  private sendFirstConfig(
-    connection: number,
-    socket: ServerSocket,
-    message: DxLinkClientMessage,
-  ): void {
+  private sendFirstConfig(connection: number, socket: ServerSocket): void {
     if (this.firstConfigSent.has(connection)) {
       return
     }
     this.firstConfigSent.add(connection)
-    const eventFields = this.sendEventFieldsOnFirstConfig
-      ? Object.fromEntries(
-          Object.keys(message.acceptEventFields ?? {}).map((type) => [type, fieldsForType(type)]),
-        )
-      : undefined
-    this.send(
-      connection,
-      socket,
-      eventFields && Object.keys(eventFields).length
-        ? feedConfigFrame(eventFields)
-        : feedConfigFrame(),
-    )
+    this.send(connection, socket, feedConfigFrame())
   }
 
   private handleSubscription(
@@ -254,7 +238,6 @@ export class ScriptedDxLinkServer {
 
   private send(connection: number, socket: ServerSocket, frame: object): void {
     const logged = { connection, at: Date.now(), frame }
-    this.serverFrames.push(logged)
     this.frames.push({ ...logged, direction: 'sent' })
     try {
       socket.send(JSON.stringify(frame))
@@ -278,10 +261,6 @@ export class ScriptedDxLinkServer {
     }
   }
 
-  closeAll(): void {
-    this.sockets.forEach((socket) => socket.close())
-  }
-
   countByType(type: string): number {
     return this.clientFrames.filter((entry) => (entry.frame as DxLinkClientMessage).type === type)
       .length
@@ -291,12 +270,6 @@ export class ScriptedDxLinkServer {
     return this.clientFrames
       .filter((entry) => entry.connection === connection)
       .map((entry) => entry.frame as DxLinkClientMessage)
-  }
-
-  serverMessagesFor(connection: number): unknown[] {
-    return this.serverFrames
-      .filter((entry) => entry.connection === connection)
-      .map((entry) => entry.frame)
   }
 
   connectionForFeedSetup(eventType: string): number | undefined {

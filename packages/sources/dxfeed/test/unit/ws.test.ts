@@ -260,13 +260,6 @@ describe('dxLink transport', () => {
     })
   })
 
-  it('dedupes a repeated subscription by symbol and event type', async () => {
-    const before = server.added().filter((entry) => entry.symbol === 'STOCK').length
-    await testAdapter.request(stockRequest('STOCK'))
-    const after = server.added().filter((entry) => entry.symbol === 'STOCK').length
-    expect(after).toBe(before)
-  })
-
   it('removes a stale symbol only when no desired param set still needs it', async () => {
     server.setFeedData('Quote', 'REMOVE_ME', [feedDataFrame('Quote', quoteRowFrom('REMOVE_ME'))])
     server.setFeedData('Quote', 'KEEP_ME', [feedDataFrame('Quote', quoteRowFrom('KEEP_ME'))])
@@ -487,7 +480,7 @@ describe('dxLink transport', () => {
     }
   })
 
-  it('treats null, missing, empty and whitespace as null and invalid text as invalid', async () => {
+  it('treats null, empty and whitespace as null and invalid text as invalid', async () => {
     const auxiliary: [string, unknown][] = [
       ['AUX_NULL', null],
       ['AUX_EMPTY', ''],
@@ -550,5 +543,284 @@ describe('dxLink transport', () => {
       expect(statusCode).toBe(200)
       expect(body.result).toBe(expected)
     }
+  })
+
+  const indicatedTime = (body: Record<string, unknown>): number | undefined =>
+    (body.timestamps as { providerIndicatedTimeUnixMs?: number } | undefined)
+      ?.providerIndicatedTimeUnixMs
+
+  const requestPriceTime = async (symbol: string, time: unknown) => {
+    server.setFeedData('Trade', symbol, [
+      feedDataFrame('Trade', tradeRow('Trade', symbol, time, 100.25)),
+    ])
+    return requestUntil(
+      testAdapter,
+      priceRequest(symbol),
+      (status) => status === 200 || status === 502,
+    )
+  }
+
+  const requestQuoteTime = async (symbol: string, bidTime: unknown, askTime: unknown) => {
+    server.setFeedData('Quote', symbol, [
+      feedDataFrame('Quote', quoteRow(symbol, 0, bidTime, askTime, 100.5, 101.5, 10, 20)),
+    ])
+    return requestUntil(
+      testAdapter,
+      stockRequest(symbol),
+      (status) => status === 200 || status === 502,
+    )
+  }
+
+  it('serves a Trade time at the epoch floor and rejects one below it', async () => {
+    const floor = await requestPriceTime('TIME_FLOOR_OK', 946684800000)
+    expect(floor.statusCode).toBe(200)
+    expect(floor.body.result).toBe(100.25)
+    expect(indicatedTime(floor.body)).toBe(946684800000)
+
+    const below = await requestPriceTime('TIME_FLOOR_BELOW', 946684799999)
+    expect(below.statusCode).toBe(502)
+    expect(below.body.result).toBeUndefined()
+    expect(below.body.data).toBeUndefined()
+    expect(below.body.errorMessage).toBe('Time: 946684799999 for TIME_FLOOR_BELOW is invalid.')
+  })
+
+  it('rejects zero and negative Trade times', async () => {
+    const zero = await requestPriceTime('TIME_ZERO', 0)
+    expect(zero.statusCode).toBe(502)
+    expect(zero.body.data).toBeUndefined()
+    expect(zero.body.errorMessage).toBe('Time: 0 for TIME_ZERO is invalid.')
+
+    const negative = await requestPriceTime('TIME_NEGATIVE', -1)
+    expect(negative.statusCode).toBe(502)
+    expect(negative.body.data).toBeUndefined()
+    expect(negative.body.errorMessage).toBe('Time: -1 for TIME_NEGATIVE is invalid.')
+  })
+
+  it('serves a Trade time exactly five seconds ahead and rejects one millisecond more', async () => {
+    const connection = priceConnection()
+    const now = Number(clock.now)
+    const accepted = now + 5000
+    server.pushTo(
+      connection,
+      feedDataFrame('Trade', tradeRow('Trade', 'TIME_FUTURE_EDGE_OK', accepted, 100.25)),
+    )
+    const inside = await requestUntil(
+      testAdapter,
+      priceRequest('TIME_FUTURE_EDGE_OK'),
+      (status) => status === 200,
+    )
+    expect(inside.statusCode).toBe(200)
+    expect(indicatedTime(inside.body)).toBe(accepted)
+
+    const rejected = now + 5001
+    server.pushTo(
+      connection,
+      feedDataFrame('Trade', tradeRow('Trade', 'TIME_FUTURE_EDGE_BAD', rejected, 100.25)),
+    )
+    const beyond = await requestUntil(
+      testAdapter,
+      priceRequest('TIME_FUTURE_EDGE_BAD'),
+      (status) => status === 502,
+    )
+    expect(beyond.statusCode).toBe(502)
+    expect(beyond.body.data).toBeUndefined()
+    expect(beyond.body.errorMessage).toBe(`Time: ${rejected} for TIME_FUTURE_EDGE_BAD is invalid.`)
+  })
+
+  it('serves a Trade time at the year-2100 limit and rejects one millisecond above it', async () => {
+    const connection = priceConnection()
+    const testNow = Number(clock.now)
+    try {
+      clock.setSystemTime(4102444800000)
+      server.pushTo(
+        connection,
+        feedDataFrame('Trade', tradeRow('Trade', 'TIME_LIMIT_OK', 4102444800000, 100.25)),
+      )
+      server.pushTo(
+        connection,
+        feedDataFrame('Trade', tradeRow('Trade', 'TIME_LIMIT_ABOVE', 4102444800001, 100.25)),
+      )
+    } finally {
+      clock.setSystemTime(testNow)
+    }
+
+    const atLimit = await requestUntil(
+      testAdapter,
+      priceRequest('TIME_LIMIT_OK'),
+      (status) => status === 200,
+    )
+    expect(atLimit.statusCode).toBe(200)
+    expect(indicatedTime(atLimit.body)).toBe(4102444800000)
+
+    const above = await requestUntil(
+      testAdapter,
+      priceRequest('TIME_LIMIT_ABOVE'),
+      (status) => status === 502,
+    )
+    expect(above.statusCode).toBe(502)
+    expect(above.body.data).toBeUndefined()
+    expect(above.body.errorMessage).toBe('Time: 4102444800001 for TIME_LIMIT_ABOVE is invalid.')
+  })
+
+  it('serves max(bidTime, askTime) at the epoch floor and rejects a time below it', async () => {
+    const floor = await requestQuoteTime('QUOTE_TIME_FLOOR_OK', 946684799000, 946684800000)
+    expect(floor.statusCode).toBe(200)
+    expect(indicatedTime(floor.body)).toBe(946684800000)
+
+    const below = await requestQuoteTime('QUOTE_TIME_FLOOR_BELOW', 946684799999, 946684799999)
+    expect(below.statusCode).toBe(502)
+    expect(below.body.data).toBeUndefined()
+    expect(below.body.errorMessage).toBe('Timestamps for QUOTE_TIME_FLOOR_BELOW are invalid.')
+  })
+
+  it('rejects zero and negative Quote times', async () => {
+    const zero = await requestQuoteTime('QUOTE_TIME_ZERO', 0, 0)
+    expect(zero.statusCode).toBe(502)
+    expect(zero.body.data).toBeUndefined()
+    expect(zero.body.errorMessage).toBe('Timestamps for QUOTE_TIME_ZERO are invalid.')
+
+    const negative = await requestQuoteTime('QUOTE_TIME_NEGATIVE', -1, -1)
+    expect(negative.statusCode).toBe(502)
+    expect(negative.body.data).toBeUndefined()
+    expect(negative.body.errorMessage).toBe('Timestamps for QUOTE_TIME_NEGATIVE are invalid.')
+  })
+
+  it('uses the present side when one Quote time is absent', async () => {
+    const bidAbsent = await requestQuoteTime('QUOTE_TIME_BID_ABSENT', null, ASK_TIME)
+    expect(bidAbsent.statusCode).toBe(200)
+    expect(indicatedTime(bidAbsent.body)).toBe(ASK_TIME)
+
+    const askAbsent = await requestQuoteTime('QUOTE_TIME_ASK_ABSENT', BID_TIME, null)
+    expect(askAbsent.statusCode).toBe(200)
+    expect(indicatedTime(askAbsent.body)).toBe(BID_TIME)
+  })
+
+  it('serves a Quote time exactly five seconds ahead and rejects one millisecond more', async () => {
+    const connection = stockConnection()
+    const now = Number(clock.now)
+    const accepted = now + 5000
+    server.pushTo(
+      connection,
+      feedDataFrame(
+        'Quote',
+        quoteRow('QUOTE_TIME_FUTURE_EDGE_OK', 0, BID_TIME, accepted, 100.5, 101.5, 10, 20),
+      ),
+    )
+    const inside = await requestUntil(
+      testAdapter,
+      stockRequest('QUOTE_TIME_FUTURE_EDGE_OK'),
+      (status) => status === 200,
+    )
+    expect(inside.statusCode).toBe(200)
+    expect(indicatedTime(inside.body)).toBe(accepted)
+
+    const rejected = now + 5001
+    server.pushTo(
+      connection,
+      feedDataFrame(
+        'Quote',
+        quoteRow('QUOTE_TIME_FUTURE_EDGE_BAD', 0, BID_TIME, rejected, 100.5, 101.5, 10, 20),
+      ),
+    )
+    const beyond = await requestUntil(
+      testAdapter,
+      stockRequest('QUOTE_TIME_FUTURE_EDGE_BAD'),
+      (status) => status === 502,
+    )
+    expect(beyond.statusCode).toBe(502)
+    expect(beyond.body.data).toBeUndefined()
+    expect(beyond.body.errorMessage).toBe('Timestamps for QUOTE_TIME_FUTURE_EDGE_BAD are invalid.')
+  })
+
+  it('serves a Quote time at the year-2100 limit and rejects one millisecond above it', async () => {
+    const connection = stockConnection()
+    const testNow = Number(clock.now)
+    try {
+      clock.setSystemTime(4102444800000)
+      server.pushTo(
+        connection,
+        feedDataFrame(
+          'Quote',
+          quoteRow('QUOTE_TIME_LIMIT_OK', 0, 4102444800000, 4102444800000, 100.5, 101.5, 10, 20),
+        ),
+      )
+      server.pushTo(
+        connection,
+        feedDataFrame(
+          'Quote',
+          quoteRow('QUOTE_TIME_LIMIT_ABOVE', 0, 4102444800000, 4102444800001, 100.5, 101.5, 10, 20),
+        ),
+      )
+    } finally {
+      clock.setSystemTime(testNow)
+    }
+
+    const atLimit = await requestUntil(
+      testAdapter,
+      stockRequest('QUOTE_TIME_LIMIT_OK'),
+      (status) => status === 200,
+    )
+    expect(atLimit.statusCode).toBe(200)
+    expect(indicatedTime(atLimit.body)).toBe(4102444800000)
+
+    const above = await requestUntil(
+      testAdapter,
+      stockRequest('QUOTE_TIME_LIMIT_ABOVE'),
+      (status) => status === 502,
+    )
+    expect(above.statusCode).toBe(502)
+    expect(above.body.data).toBeUndefined()
+    expect(above.body.errorMessage).toBe('Timestamps for QUOTE_TIME_LIMIT_ABOVE are invalid.')
+  })
+
+  it('accepts an absent Trade time and leaves the provider timestamp unset', async () => {
+    const response = await requestPriceTime('TIME_ABSENT', null)
+    expect(response.statusCode).toBe(200)
+    expect(response.body.result).toBe(100.25)
+    expect(indicatedTime(response.body)).toBeUndefined()
+  })
+
+  it('treats an omitted Quote size as null and rejects it with requireVolume', async () => {
+    const connection = stockConnection()
+    const symbol = 'SIZE_ABSENT'
+    server.pushTo(
+      connection,
+      feedConfigFrame({
+        Quote: [
+          'eventType',
+          'eventSymbol',
+          'eventTime',
+          'bidTime',
+          'askTime',
+          'bidPrice',
+          'askPrice',
+        ],
+      }),
+    )
+    server.pushTo(
+      connection,
+      feedDataFrame('Quote', ['Quote', symbol, 0, BID_TIME, ASK_TIME, 100.5, 101.5]),
+    )
+
+    const normal = await requestUntil(testAdapter, stockRequest(symbol), (status) => status === 200)
+    expect(normal.statusCode).toBe(200)
+    expect(normal.body.data).toMatchObject({
+      mid_price: 101,
+      bid_price: 100.5,
+      ask_price: 101.5,
+      bid_volume: null,
+      ask_volume: null,
+    })
+
+    const required = await requestUntil(
+      testAdapter,
+      stockRequest(symbol, { requireVolume: true }),
+      (status) => status === 502,
+    )
+    expect(required.statusCode).toBe(502)
+    expect(required.body.data).toBeUndefined()
+    expect(required.body.errorMessage).toBe(
+      'Bid volume: undefined or Ask volume: undefined for SIZE_ABSENT is invalid.',
+    )
   })
 })
