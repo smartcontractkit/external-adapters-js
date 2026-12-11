@@ -141,7 +141,6 @@ const announcedFields = (message: DxLinkMessage): Map<string, string[]> => {
 class HandshakeGate {
   readonly done: Promise<Map<string, string[]>>
   private stage: HandshakeStage = 'setup'
-  private settled = false
   private timer?: NodeJS.Timeout
   private resolveDone!: (fields: Map<string, string[]>) => void
   private rejectDone!: (error: Error) => void
@@ -205,19 +204,11 @@ class HandshakeGate {
   }
 
   private succeed(fields: Map<string, string[]>): void {
-    if (this.settled) {
-      return
-    }
-    this.settled = true
     this.stopListening()
     this.resolveDone(fields)
   }
 
   private fail(error: Error): void {
-    if (this.settled) {
-      return
-    }
-    this.settled = true
     this.stopListening()
     this.connection.close(1000)
     this.rejectDone(error)
