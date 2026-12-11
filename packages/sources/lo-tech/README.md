@@ -1,6 +1,6 @@
 # LO_TECH
 
-![1.5.1](https://img.shields.io/github/package-json/v/smartcontractkit/external-adapters-js?filename=packages/sources/lo-tech/package.json) ![v3](https://img.shields.io/badge/framework%20version-v3-blueviolet)
+![1.6.0](https://img.shields.io/github/package-json/v/smartcontractkit/external-adapters-js?filename=packages/sources/lo-tech/package.json) ![v3](https://img.shields.io/badge/framework%20version-v3-blueviolet)
 
 This document was generated automatically. Please see [README Generator](../../scripts#readme-generator) for more info.
 
@@ -87,10 +87,12 @@ Request:
 
 ### Input Params
 
-| Required? |   Name   | Aliases  |                 Description                  |  Type  | Options | Default | Depends On | Not Valid With |
-| :-------: | :------: | :------: | :------------------------------------------: | :----: | :-----: | :-----: | :--------: | :------------: |
-|    ✅     | exchange |          | The exchange to obtain the market price from | string |         |         |            |                |
-|    ✅     |   base   | `symbol` |   The symbol of the base quote asset pair    | string |         |         |            |                |
+| Required? |        Name         | Aliases  |                                                                            Description                                                                             |  Type   |                 Options                 |       Default       | Depends On | Not Valid With |
+| :-------: | :-----------------: | :------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------------: | :-----: | :-------------------------------------: | :-----------------: | :--------: | :------------: |
+|    ✅     |      exchange       |          |                                                            The exchange to obtain the market price from                                                            | string  |                                         |                     |            |                |
+|    ✅     |        base         | `symbol` |                                                              The symbol of the base quote asset pair                                                               | string  |                                         |                     |            |                |
+|           |        type         |          |                         The type of the price to obtain. `top_of_book_spot` requires `base` in the lo:tech spot format, e.g. BTC-USDT:SPOT                         | string  | `top_of_book_perps`, `top_of_book_spot` | `top_of_book_perps` |            |                |
+|           | quote_normalisation |          | Whether the provider converts perpetual books to USD. `false` serves them in the venue currency (e.g. USDT). Spot is only available native, so it requires `false` | boolean |                                         |       `true`        |            |                |
 
 ### Example
 
@@ -101,10 +103,31 @@ Request:
   "data": {
     "endpoint": "markprice",
     "exchange": "binance",
-    "base": "S|NVDA-USDT:PERP:LINEAR"
+    "base": "S|NVDA-USDT:PERP:LINEAR",
+    "type": "top_of_book_perps",
+    "quote_normalisation": true
   }
 }
 ```
+
+<details>
+<summary>Additional Examples</summary>
+
+Request:
+
+```json
+{
+  "data": {
+    "endpoint": "markprice",
+    "exchange": "binance",
+    "base": "BTC-USDT:SPOT",
+    "type": "top_of_book_spot",
+    "quote_normalisation": false
+  }
+}
+```
+
+</details>
 
 ---
 
