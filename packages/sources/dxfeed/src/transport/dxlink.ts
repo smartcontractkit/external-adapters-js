@@ -101,22 +101,6 @@ export type DxLinkTransportTypes<T extends BaseTransportTypes> = T & {
 
 type HandshakeStage = 'setup' | 'channel' | 'feed'
 
-const feedSetupMessage = (eventTypes: DxLinkEventType[]) => ({
-  type: 'FEED_SETUP',
-  channel: FEED_CHANNEL,
-  acceptAggregationPeriod: 1,
-  acceptDataFormat: COMPACT,
-  acceptEventFields: Object.fromEntries(eventTypes.map((type) => [type, EVENT_FIELDS[type]])),
-})
-
-const parseMessage = (data: WebSocket.Data): DxLinkMessage | undefined => {
-  try {
-    return JSON.parse(data.toString()) as DxLinkMessage
-  } catch {
-    return undefined
-  }
-}
-
 /**
  * The event layouts that a FEED_CONFIG announces. A type with an empty or
  * non-list layout is not part of the map, so the previous layout for that type
@@ -162,8 +146,10 @@ class HandshakeGate {
   }
 
   private handleMessage(event: WebSocket.MessageEvent): void {
-    const message = parseMessage(event.data)
-    if (!message) {
+    let message: DxLinkMessage
+    try {
+      message = JSON.parse(event.data.toString()) as DxLinkMessage
+    } catch {
       return
     }
     switch (message.type) {
@@ -184,7 +170,15 @@ class HandshakeGate {
       case 'CHANNEL_OPENED':
         if (this.stage === 'channel' && message.channel === FEED_CHANNEL) {
           this.stage = 'feed'
-          this.send(feedSetupMessage(this.eventTypes))
+          this.send({
+            type: 'FEED_SETUP',
+            channel: FEED_CHANNEL,
+            acceptAggregationPeriod: 1,
+            acceptDataFormat: COMPACT,
+            acceptEventFields: Object.fromEntries(
+              this.eventTypes.map((type) => [type, EVENT_FIELDS[type]]),
+            ),
+          })
         }
         return
       case 'FEED_CONFIG':
@@ -346,7 +340,12 @@ export abstract class DxLinkTransport<T extends BaseTransportTypes> extends WebS
     desired,
   }: SubscriptionDeltas<TypeFromDefinition<T['Parameters']>>) {
     const desiredSymbols = toSymbols(desired)
-    this.pruneLatestEventTimes(desiredSymbols)
+    // Keep the newest-time guard bounded by the symbols that are subscribed now.
+    this.latestEventTimes.forEach((_time, symbol) => {
+      if (!desiredSymbols.has(symbol)) {
+        this.latestEventTimes.delete(symbol)
+      }
+    })
     const add = this.toSubscriptions([...toSymbols(added)])
     const remove = this.toSubscriptions(
       [...toSymbols(stale)].filter((symbol) => !desiredSymbols.has(symbol)),
@@ -362,15 +361,6 @@ export abstract class DxLinkTransport<T extends BaseTransportTypes> extends WebS
         ...(remove.length ? { remove } : {}),
       },
     ]
-  }
-
-  /** Keep the newest-time guard bounded by the symbols that are subscribed now. */
-  private pruneLatestEventTimes(symbols: Set<string>): void {
-    this.latestEventTimes.forEach((_time, symbol) => {
-      if (!symbols.has(symbol)) {
-        this.latestEventTimes.delete(symbol)
-      }
-    })
   }
 
   protected eventTypesForSymbol(symbol: string): DxLinkEventType[] {
@@ -405,23 +395,21 @@ export abstract class DxLinkTransport<T extends BaseTransportTypes> extends WebS
       .map(
         (record) =>
           Object.fromEntries(
-            fields.map((field, index) => [field, stripNul(record[index])]),
+            fields.map((field, index) => {
+              const value = record[index]
+              return [field, typeof value === 'string' ? value.split('\u0000').join('') : value]
+            }),
           ) as DxLinkEvent,
       )
-      .filter((record) => this.hasSymbol(record))
-  }
-
-  private hasSymbol(record: DxLinkEvent): boolean {
-    const valid = typeof record.eventSymbol === 'string' && record.eventSymbol.trim().length > 0
-    if (!valid) {
-      logger.warn(`Dropping ${String(record.eventType)} record without a symbol`)
-    }
-    return valid
+      .filter((record) => {
+        const valid = typeof record.eventSymbol === 'string' && record.eventSymbol.trim().length > 0
+        if (!valid) {
+          logger.warn(`Dropping ${String(record.eventType)} record without a symbol`)
+        }
+        return valid
+      })
   }
 }
 
 const toSymbols = (params: object[]): Set<string> =>
   new Set(params.map((param) => (param as { base: string }).base))
-
-const stripNul = (value: unknown) =>
-  typeof value === 'string' ? value.split('\u0000').join('') : value

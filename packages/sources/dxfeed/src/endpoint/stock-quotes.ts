@@ -5,7 +5,7 @@ import overrides from '../config/overrides.json'
 import { transport } from '../transport/stock-quotes'
 import { inputParameters, validateWsEnvVars } from './utils'
 
-export const stockQuotesInputParameters = new InputParameters({
+const stockQuotesInputParameters = new InputParameters({
   ...inputParameters.definition,
   requireVolume: {
     default: false,

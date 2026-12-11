@@ -35,7 +35,7 @@ const quoteEvent = (symbol: string, bidPrice: number | null) => ({
   sequence: 1,
 })
 
-export type RestEventsReply = {
+type RestEventsReply = {
   trade?: Record<string, number | null>
   quote?: Record<string, number | null>
 }

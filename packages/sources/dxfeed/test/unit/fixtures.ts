@@ -10,7 +10,7 @@ type ServerSocket = Parameters<MockWebsocketServer['on']>[1] extends (socket: in
 
 type Subscription = { type: string; symbol: string }
 
-export type DxLinkFrame = {
+type DxLinkFrame = {
   type: string
   channel?: number
   add?: Subscription[]
@@ -60,9 +60,6 @@ export const TRADE_FIELDS = [
   'tickDirection',
   'extendedTradingHours',
 ]
-
-const fieldsForType = (eventType: string): string[] =>
-  eventType === 'Quote' ? QUOTE_FIELDS : TRADE_FIELDS
 
 // Deterministic cache polling for the adapter-under-test (framework env).
 process.env.CACHE_POLLING_MAX_RETRIES = '20'
@@ -237,7 +234,13 @@ export class ScriptedDxLinkServer {
       if (!configured.has(entry.type)) {
         configured.add(entry.type)
         this.configuredTypes.set(connection, configured)
-        this.send(connection, socket, feedConfigFrame({ [entry.type]: fieldsForType(entry.type) }))
+        this.send(
+          connection,
+          socket,
+          feedConfigFrame({
+            [entry.type]: entry.type === 'Quote' ? QUOTE_FIELDS : TRADE_FIELDS,
+          }),
+        )
       }
       const frames = this.feedData.get(`${entry.type}:${entry.symbol}`) ?? []
       frames.forEach((stored) => this.send(connection, socket, stored))
