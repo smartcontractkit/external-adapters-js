@@ -117,6 +117,17 @@ exports[`dxLink endpoint responses rejects a price-positive violation (zero) wit
 }
 `;
 
+exports[`dxLink endpoint responses rejects a quote whose mid overflows the double range with 502 1`] = `
+{
+  "errorMessage": "Mid price for MID_OVERFLOW is invalid.",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1710000028300,
+    "providerDataStreamEstablishedUnixMs": 1710000001010,
+  },
+}
+`;
+
 exports[`dxLink endpoint responses rejects a quote-positive violation (crossed book) with 502 1`] = `
 {
   "errorMessage": "Bid price: 102 is greater than Ask price: 101 for CROSSED.",

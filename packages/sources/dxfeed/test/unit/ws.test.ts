@@ -436,6 +436,35 @@ describe('dxLink transport', () => {
     expect(auxiliary.body.result).toBe(100.25)
   })
 
+  it('rejects a present-but-NaN Trade time instead of publishing it', async () => {
+    server.setFeedData('Trade', 'NAN_TIME', [
+      feedDataFrame('Trade', tradeRow('Trade', 'NAN_TIME', 'NaN', 100.25)),
+    ])
+    const response = await requestUntil(
+      testAdapter,
+      priceRequest('NAN_TIME'),
+      (status) => status === 502,
+    )
+    expect(response.statusCode).toBe(502)
+    expect(response.body.result).toBeUndefined()
+    expect(response.body.data).toBeUndefined()
+    expect(response.body.errorMessage).toBe('Time: NaN for NAN_TIME is invalid.')
+  })
+
+  it('rejects a present-but-NaN Quote time instead of publishing it', async () => {
+    server.setFeedData('Quote', 'NAN_QUOTE_TIME', [
+      feedDataFrame('Quote', quoteRow('NAN_QUOTE_TIME', 0, BID_TIME, 'NaN', 100.5, 101.5, 10, 20)),
+    ])
+    const response = await requestUntil(
+      testAdapter,
+      stockRequest('NAN_QUOTE_TIME'),
+      (status) => status === 502,
+    )
+    expect(response.statusCode).toBe(502)
+    expect(response.body.data).toBeUndefined()
+    expect(response.body.errorMessage).toBe('Timestamps for NAN_QUOTE_TIME are invalid.')
+  })
+
   it('parses numeric strings with the standard number grammar', async () => {
     const cases: [string, unknown, number][] = [
       ['GRAMMAR_DECIMAL', '101.25', 101.25],

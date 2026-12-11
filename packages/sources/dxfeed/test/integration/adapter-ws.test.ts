@@ -241,4 +241,17 @@ describe('dxLink endpoint responses', () => {
       expect(body).toMatchSnapshot()
     },
   )
+
+  it('rejects a quote whose mid overflows the double range with 502', async () => {
+    const symbol = 'MID_OVERFLOW'
+    const largest = '1.7976931348623157e308'
+    server.setFeedData('Quote', symbol, [
+      feedDataFrame('Quote', quoteRow(symbol, 0, BID_TIME, ASK_TIME, largest, largest, 10, 20)),
+    ])
+    const { statusCode, body } = await waitFor(stockRequest(symbol), (status) => status === 502)
+    expect(statusCode).toBe(502)
+    expect(body.result).toBeUndefined()
+    expect(body.data).toBeUndefined()
+    expect(body).toMatchSnapshot()
+  })
 })
