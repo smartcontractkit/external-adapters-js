@@ -81,5 +81,28 @@ describe('execute', () => {
         },
       })
     })
+
+    it('should return an inverse bid/ask variant', async () => {
+      const data = {
+        base: 'EUR',
+        quote: 'USD',
+        endpoint: 'price',
+        transport: 'rest',
+      }
+      const raw = await testAdapter.request(data)
+      const response = await testAdapter.request({
+        ...data,
+        inversion: { enabled: true },
+        bidAsk: true,
+      })
+
+      expect(response.statusCode).toBe(200)
+      const rawJson = raw.json()
+      const json = response.json()
+      expect(json.result).toBeCloseTo(1 / rawJson.result)
+      expect(json.data.bid).toBeCloseTo(1 / rawJson.data.ask)
+      expect(json.data.mid).toBeCloseTo(1 / rawJson.data.mid)
+      expect(json.data.ask).toBeCloseTo(1 / rawJson.data.bid)
+    })
   })
 })

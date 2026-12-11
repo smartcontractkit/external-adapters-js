@@ -45,4 +45,7 @@ export const priceEndpoint = new ForexPriceEndpoint({
   aliases: ['forex'],
   transport,
   inputParameters,
+  supportsBidAsk: true,
+  // Existing result-only feeds stay byte-identical; bidAsk requests get a new feed ID.
+  quoteFieldsMode: 'opt-in',
 })
