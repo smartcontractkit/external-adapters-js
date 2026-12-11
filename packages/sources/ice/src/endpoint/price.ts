@@ -25,5 +25,4 @@ export const endpoint = new PriceEndpoint({
   aliases: ['forex', 'fx', 'commodities', 'stock', 'quote', 'getReqObjPrice'],
   transport: transport,
   inputParameters,
-  supportsBidAsk: true,
 })

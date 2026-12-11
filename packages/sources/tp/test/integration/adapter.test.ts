@@ -1,10 +1,10 @@
 import { WebSocketClassProvider } from '@chainlink/external-adapter-framework/transports'
 import {
-  TestAdapter,
-  setEnvVariables,
   mockWebSocketProvider,
   MockWebsocketServer,
   runAllUntilTime,
+  setEnvVariables,
+  TestAdapter,
 } from '@chainlink/external-adapter-framework/util/testing-utils'
 import FakeTimers from '@sinonjs/fake-timers'
 import { mockPriceWebSocketServer } from './fixtures'
@@ -37,9 +37,8 @@ describe('Price Endpoint', () => {
     })
 
     // Send initial request to start background execute and wait for cache to be filled with results
-    await testAdapter.request(data)
-    await testAdapter.request({ ...data, bidAsk: true })
-    await testAdapter.waitForCache(2)
+    await Promise.all([testAdapter.request(data), testAdapter.request({ ...data, bidAsk: true })])
+    await testAdapter.waitForCache(4)
   })
 
   afterAll(async () => {

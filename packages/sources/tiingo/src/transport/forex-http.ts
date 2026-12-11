@@ -49,3 +49,6 @@ export const httpTransport = new HttpTransport<HttpTransportTypes>({
     })
   },
 })
+
+// REST does not extract the quote fields; fail at request time rather than 502 on every write.
+httpTransport.supportsBidAsk = false

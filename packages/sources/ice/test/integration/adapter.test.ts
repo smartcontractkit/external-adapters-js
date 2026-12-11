@@ -2,10 +2,10 @@ import {
   setEnvVariables,
   TestAdapter,
 } from '@chainlink/external-adapter-framework/util/testing-utils'
-import { NetDaniaDouble } from './netdania.double'
+import { MockXhrServer, newServer } from 'mock-xmlhttprequest'
 import { config } from '../../src/config'
 import { window } from '../../src/transport/netdania/jsApi/jsapi-nodejs'
-import { MockXhrServer, newServer } from 'mock-xmlhttprequest'
+import { NetDaniaDouble } from './netdania.double'
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
@@ -80,29 +80,6 @@ describe('execute', () => {
           providerIndicatedTimeUnixMs: expect.closeTo(1750333483000, -4),
         },
       })
-    })
-
-    it('should return an inverse bid/ask variant', async () => {
-      const data = {
-        base: 'EUR',
-        quote: 'USD',
-        endpoint: 'price',
-        transport: 'rest',
-      }
-      const raw = await testAdapter.request(data)
-      const response = await testAdapter.request({
-        ...data,
-        inversion: { enabled: true },
-        bidAsk: true,
-      })
-
-      expect(response.statusCode).toBe(200)
-      const rawJson = raw.json()
-      const json = response.json()
-      expect(json.result).toBeCloseTo(1 / rawJson.result)
-      expect(json.data.bid).toBeCloseTo(1 / rawJson.data.ask)
-      expect(json.data.mid).toBeCloseTo(1 / rawJson.data.mid)
-      expect(json.data.ask).toBeCloseTo(1 / rawJson.data.bid)
     })
   })
 })

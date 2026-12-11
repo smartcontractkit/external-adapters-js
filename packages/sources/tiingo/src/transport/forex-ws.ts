@@ -87,7 +87,3 @@ export const wsTransport: TiingoWebsocketReverseMappingTransport<WsTransportType
       },
     },
   })
-
-// FX quotes carry bid/mid/ask; cache-write inversion and bidAsk variants need the capability flags.
-wsTransport.supportsInversion = true
-wsTransport.supportsBidAsk = true

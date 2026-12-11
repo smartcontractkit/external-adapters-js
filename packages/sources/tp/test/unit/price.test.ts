@@ -1,4 +1,4 @@
-import { buildPriceFields, parseRec } from '../../src'
+import { parseRec } from '../../src'
 
 describe('parseRec', () => {
   it('invalid symbols return null', () => {
@@ -46,33 +46,5 @@ describe('parseRec', () => {
       source: 'LDN',
       stream: 'TP',
     })
-  })
-})
-
-describe('buildPriceFields', () => {
-  it('returns mid/bid/ask when all fields are present', () => {
-    expect(buildPriceFields({ BID: 1.0538, ASK: 1.054, MID_PRICE: 1.0539 })).toEqual({
-      result: 1.0539,
-      data: { result: 1.0539, bid: 1.0538, mid: 1.0539, ask: 1.054 },
-    })
-  })
-
-  it('derives mid and synthesizes bid/ask for a mid-only update', () => {
-    expect(buildPriceFields({ MID_PRICE: 1.0539 })).toEqual({
-      result: 1.0539,
-      data: { result: 1.0539, bid: 1.0539, mid: 1.0539, ask: 1.0539 },
-    })
-  })
-
-  it('derives mid from bid/ask when MID_PRICE is absent', () => {
-    expect(buildPriceFields({ BID: 1.0538, ASK: 1.054 })).toEqual({
-      result: 1.0539,
-      data: { result: 1.0539, bid: 1.0538, mid: 1.0539, ask: 1.054 },
-    })
-  })
-
-  it('returns undefined when no usable quote fields are present', () => {
-    expect(buildPriceFields({})).toBeUndefined()
-    expect(buildPriceFields(undefined)).toBeUndefined()
   })
 })

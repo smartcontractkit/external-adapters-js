@@ -1,17 +1,17 @@
-import * as process from 'process'
+import { expose, ServerInstance } from '@chainlink/external-adapter-framework'
+import { WebSocketClassProvider } from '@chainlink/external-adapter-framework/transports'
+import { sleep } from '@chainlink/external-adapter-framework/util'
+import { Server } from 'mock-socket'
 import { AddressInfo } from 'net'
+import * as process from 'process'
+import request, { SuperTest, Test } from 'supertest'
+import { mockConnectionTime } from './fixtures'
 import {
-  mockWebSocketProvider,
-  mockPriceWebSocketServer,
   createAdapter,
+  mockPriceWebSocketServer,
+  mockWebSocketProvider,
   setEnvVariables,
 } from './setup'
-import request, { SuperTest, Test } from 'supertest'
-import { Server } from 'mock-socket'
-import { expose, ServerInstance } from '@chainlink/external-adapter-framework'
-import { sleep } from '@chainlink/external-adapter-framework/util'
-import { WebSocketClassProvider } from '@chainlink/external-adapter-framework/transports'
-import { mockConnectionTime } from './fixtures'
 
 describe('Price Endpoint', () => {
   let fastify: ServerInstance | undefined
@@ -51,9 +51,12 @@ describe('Price Endpoint', () => {
     fastify = await expose(createAdapter())
     req = request(`http://localhost:${(fastify?.server.address() as AddressInfo).port}`)
 
-    // Send initial request to start background execute
-    await req.post('/').send({ data: { base: 'JPY', quote: 'USD' } })
-    await req.post('/').send({ data: { base: 'EUR', quote: 'USD', bidAsk: true } })
+    // Register every variant before the first provider message so the fan-out sees them.
+    await Promise.all([
+      req.post('/').send({ data: { base: 'JPY', quote: 'USD' } }),
+      req.post('/').send({ data: { base: 'EUR', quote: 'USD' } }),
+      req.post('/').send({ data: { base: 'EUR', quote: 'USD', bidAsk: true } }),
+    ])
     await sleep(5000)
   })
 

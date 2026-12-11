@@ -5,7 +5,6 @@ import {
   SubscriptionDeltas,
 } from '@chainlink/external-adapter-framework/transports/abstract/streaming'
 import { makeLogger, sleep } from '@chainlink/external-adapter-framework/util'
-import { TypeFromDefinition } from '@chainlink/external-adapter-framework/validation/input-params'
 import { BaseEndpointTypes } from '../endpoint/price'
 import { LocalPriceCache } from './cache'
 import { InstrumentPartialUpdate, PartialPriceUpdate, StreamingClient } from './netdania'
@@ -18,12 +17,9 @@ export type FullPriceUpdate = Required<PartialPriceUpdate> & {
 }
 
 export class NetDaniaStreamingTransport extends StreamingTransport<BaseEndpointTypes> {
-  supportsInversion = true
-  supportsBidAsk = true
-
   private client!: StreamingClient
   private localCache: LocalPriceCache = new LocalPriceCache()
-  private currentSubscriptions: TypeFromDefinition<BaseEndpointTypes['Parameters']>[] = []
+  private currentSubscriptions: { base: string; quote: string }[] = []
 
   async initialize(
     dependencies: TransportDependencies<BaseEndpointTypes>,
@@ -58,7 +54,7 @@ export class NetDaniaStreamingTransport extends StreamingTransport<BaseEndpointT
           providerIndicatedTimeUnixMs: coalesced.ts * 1000,
         },
       }
-      await this.writeResults([
+      await this.responseCache.write(this.name, [
         {
           params: {
             base: base,
@@ -108,9 +104,8 @@ export class NetDaniaStreamingTransport extends StreamingTransport<BaseEndpointT
     // reconcile: should be redundant
     this.ensureDesired(subscriptions.desired)
 
-    // LVP: Track full variant entries for TTL refresh during off-market hours. The provider-facing
-    // `subscriptions.desired` has inversion/bidAsk stripped and would only refresh raw cache keys.
-    this.currentSubscriptions = await this.subscriptionSet.getAll()
+    // LVP: Track current subscriptions for TTL refresh during off-market hours
+    this.currentSubscriptions = subscriptions.desired
 
     await sleep(context.adapterSettings.BACKGROUND_EXECUTE_MS_HTTP)
   }

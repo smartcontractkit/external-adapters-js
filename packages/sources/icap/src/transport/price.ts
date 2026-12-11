@@ -1,6 +1,7 @@
 import { WebSocketTransport } from '@chainlink/external-adapter-framework/transports/websocket'
 import { makeLogger, ProviderResult } from '@chainlink/external-adapter-framework/util'
-import { BaseEndpointTypes, buildPriceFields, GeneratePriceOptions } from '@chainlink/tp-adapter'
+import { BaseEndpointTypes, GeneratePriceOptions } from '@chainlink/tp-adapter'
+import Decimal from 'decimal.js'
 
 const logger = makeLogger('TpIcapPrice')
 
@@ -26,6 +27,8 @@ export type WsTransportTypes = BaseEndpointTypes & {
     WsMessage: WsMessage
   }
 }
+
+const isNum = (i: number | undefined): i is number => typeof i === 'number'
 
 let providerDataStreamEstablishedUnixMs: number
 
@@ -101,16 +104,27 @@ export const generateTransport = (generatePriceOptions: GeneratePriceOptions) =>
           return []
         }
 
-        const priceFields = buildPriceFields(fvs)
-        if (!priceFields) {
+        const { ASK, BID, MID_PRICE } = fvs
+
+        if (!isNum(MID_PRICE) && !(isNum(BID) && isNum(ASK))) {
           const errorMessage = '`sub` message did not include required price fields'
           logger.debug({ errorMessage, message })
           return []
         }
 
+        const result =
+          MID_PRICE ||
+          new Decimal(ASK as number)
+            .add(BID as number)
+            .div(2)
+            .toNumber()
+
         const response = {
-          result: priceFields.result,
-          data: priceFields.data,
+          result,
+          data: {
+            result,
+            ...(isNum(BID) && isNum(ASK) ? { bid: BID, mid: result, ask: ASK } : {}),
+          },
           timestamps: {
             providerDataReceivedUnixMs,
             providerDataStreamEstablishedUnixMs,
@@ -145,8 +159,6 @@ export const generateTransport = (generatePriceOptions: GeneratePriceOptions) =>
       },
     },
   })
-  tpTransport.supportsInversion = true
-  tpTransport.supportsBidAsk = true
   return tpTransport
 }
 
