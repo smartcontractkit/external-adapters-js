@@ -26,3 +26,40 @@ export const parseNumber = (value: unknown): number | null => {
   }
   return null
 }
+
+/**
+ * A provider time is milliseconds since the epoch. The plausible range starts
+ * at 2000-01-01 and ends at 2100-01-01; a value outside it is a unit error.
+ * A time more than five seconds ahead of this host's clock cannot have come
+ * from the provider yet.
+ */
+const MIN_PROVIDER_TIME_MS = 946684800000
+const MAX_PROVIDER_TIME_MS = 4102444800000
+const MAX_PROVIDER_TIME_FUTURE_MS = 5000
+
+export type ProviderTime =
+  | { kind: 'absent' }
+  | { kind: 'invalid' }
+  | { kind: 'valid'; value: number }
+
+/**
+ * Classify a provider time that the caller has already normalised. An absent
+ * time is allowed; a present value is valid only when it is a finite positive
+ * millisecond timestamp in the plausible range and not in the future beyond
+ * the clock tolerance. A non-finite value is invalid, never absent.
+ */
+export const checkProviderTime = (time: number | null, now = Date.now()): ProviderTime => {
+  if (time === null) {
+    return { kind: 'absent' }
+  }
+  if (
+    !Number.isFinite(time) ||
+    time <= 0 ||
+    time < MIN_PROVIDER_TIME_MS ||
+    time > MAX_PROVIDER_TIME_MS ||
+    time > now + MAX_PROVIDER_TIME_FUTURE_MS
+  ) {
+    return { kind: 'invalid' }
+  }
+  return { kind: 'valid', value: time }
+}
