@@ -1,15 +1,15 @@
 import nock from 'nock'
 
-const REST_URL = 'https://tools.dxfeed.com/webservice/rest'
+export const REST_URL = 'https://tools.dxfeed.com/webservice/rest'
 
 const REPLY_HEADERS = ['Content-Type', 'application/json', 'Connection', 'close']
 
 const tradeEvent = (symbol: string, price: number | null) => ({
   eventSymbol: symbol,
-  eventTime: 1636744209248,
-  time: 1636744209248,
+  eventTime: 0,
+  time: 1700000000000,
   timeNanoPart: 0,
-  sequence: 775394,
+  sequence: 1,
   exchangeCode: 'V',
   price,
   change: 0.03,
@@ -20,30 +20,62 @@ const tradeEvent = (symbol: string, price: number | null) => ({
   extendedTradingHours: false,
 })
 
-/**
- * REST mock for one or more symbols. The transport batches desired params into
- * one request and re-fetches, so the scope is persistent and the price map is
- * local to this mock.
- */
-export function mockPriceEndpointWithSymbols(symbols: Record<string, number | null>): nock.Scope {
-  const prices = new Map(Object.entries(symbols))
-  return nock(REST_URL, { encodedQueryParams: true })
-    .get('/events.json')
-    .query((query) => {
-      const requested = typeof query.symbols === 'string' ? query.symbols.split(',') : []
-      return query.events === 'Trade,Quote' && requested.some((symbol) => prices.has(symbol))
-    })
-    .reply((uri) => {
-      const url = new URL(uri, REST_URL)
-      const requested = (url.searchParams.get('symbols') ?? '').split(',')
-      const trades = Object.fromEntries(
-        requested.map((symbol) => [symbol, tradeEvent(symbol, prices.get(symbol) ?? null)]),
-      )
-      return [200, { status: 'OK', Trade: trades }, REPLY_HEADERS]
-    })
-    .persist()
+const quoteEvent = (symbol: string, bidPrice: number | null) => ({
+  eventSymbol: symbol,
+  eventTime: 0,
+  timeNanoPart: 0,
+  bidTime: 1700000000000,
+  bidExchangeCode: 'V',
+  bidPrice,
+  bidSize: 10,
+  askTime: 1700000000100,
+  askExchangeCode: 'V',
+  askPrice: 101.5,
+  askSize: 20,
+  sequence: 1,
+})
+
+export type RestEventsReply = {
+  trade?: Record<string, number | null>
+  quote?: Record<string, number | null>
 }
 
-export function mockPriceEndpoint(): nock.Scope {
-  return mockPriceEndpointWithSymbols({ TSLA: 239.255 })
+/**
+ * Declares the REST reply of the provider. The scope matches the documented
+ * query (`events=Trade,Quote`) and the symbols the adapter must send.
+ */
+export function mockEventsReply(reply: RestEventsReply, expectedSymbols: string[]): nock.Scope {
+  return nock(REST_URL, { encodedQueryParams: true })
+    .get('/events.json')
+    .query((query: Record<string, string | string[] | undefined>) => {
+      const requested = typeof query.symbols === 'string' ? query.symbols.split(',') : []
+      return (
+        query.events === 'Trade,Quote' &&
+        expectedSymbols.every((symbol) => requested.includes(symbol))
+      )
+    })
+    .reply(
+      200,
+      () => {
+        const body: Record<string, unknown> = { status: 'OK' }
+        if (reply.trade) {
+          body.Trade = Object.fromEntries(
+            Object.entries(reply.trade).map(([symbol, price]) => [
+              symbol,
+              tradeEvent(symbol, price),
+            ]),
+          )
+        }
+        if (reply.quote) {
+          body.Quote = Object.fromEntries(
+            Object.entries(reply.quote).map(([symbol, bidPrice]) => [
+              symbol,
+              quoteEvent(symbol, bidPrice),
+            ]),
+          )
+        }
+        return body
+      },
+      REPLY_HEADERS,
+    )
 }
