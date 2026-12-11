@@ -68,12 +68,6 @@ describe('dxLink websocket transport', () => {
     server.setFeedData('Quote', 'TSLA', [
       feedDataFrame('Quote', quoteRow('TSLA', SIDE_TIME, SIDE_TIME + 100, 100, 101, 1, 2)),
     ])
-    server.setFeedData('Quote', 'AAPL:USLF24', [
-      feedDataFrame(
-        'Quote',
-        quoteRow('AAPL:USLF24', SIDE_TIME - 1000, SIDE_TIME - 900, 189.9, 190.1, 50, 80, 'O', 'O'),
-      ),
-    ])
     server.setFeedData('Trade', 'TSLA', [
       feedDataFrame('Trade', tradeRow('Trade', 'TSLA', SIDE_TIME, 250)),
     ])

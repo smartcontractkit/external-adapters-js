@@ -268,10 +268,6 @@ export class ScriptedDxLinkServer {
     }
   }
 
-  closeAll(): void {
-    this.sockets.forEach((socket) => socket.close())
-  }
-
   countByType(type: string): number {
     return this.clientMessages.filter((frame) => frame.type === type).length
   }

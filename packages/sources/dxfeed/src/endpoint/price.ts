@@ -52,7 +52,6 @@ export const endpoint = new DxFeedPriceEndpoint({
   defaultTransport: 'rest',
   inputParameters,
   overrides: overrides.dxfeed,
-  acceptZeroValue: false,
   customInputValidation: (req, settings) => {
     if (req.requestContext.transportName === 'ws') {
       return validateWsEnvVars(settings)
