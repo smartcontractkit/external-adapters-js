@@ -155,7 +155,7 @@ export class ScriptedDxLinkServer {
   private readonly configuredTypes = new Map<number, Set<string>>()
   private readonly firstConfigSent = new Set<number>()
 
-  constructor(readonly url: string) {
+  constructor(url: string) {
     this.server = new MockWebsocketServer(url, { mock: false })
     this.server.on('connection', (socket: ServerSocket) => {
       const connection = this.sockets.length

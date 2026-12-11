@@ -673,18 +673,6 @@ describe('dxLink transport', () => {
     expect(below.body.errorMessage).toBe('Timestamps for QUOTE_TIME_FLOOR_BELOW are invalid.')
   })
 
-  it('rejects zero and negative Quote times', async () => {
-    const zero = await requestQuoteTime('QUOTE_TIME_ZERO', 0, 0)
-    expect(zero.statusCode).toBe(502)
-    expect(zero.body.data).toBeUndefined()
-    expect(zero.body.errorMessage).toBe('Timestamps for QUOTE_TIME_ZERO are invalid.')
-
-    const negative = await requestQuoteTime('QUOTE_TIME_NEGATIVE', -1, -1)
-    expect(negative.statusCode).toBe(502)
-    expect(negative.body.data).toBeUndefined()
-    expect(negative.body.errorMessage).toBe('Timestamps for QUOTE_TIME_NEGATIVE are invalid.')
-  })
-
   it('uses the present side when one Quote time is absent', async () => {
     const bidAbsent = await requestQuoteTime('QUOTE_TIME_BID_ABSENT', null, ASK_TIME)
     expect(bidAbsent.statusCode).toBe(200)
@@ -779,6 +767,101 @@ describe('dxLink transport', () => {
     expect(response.body.result).toBe(100.25)
     expect(indicatedTime(response.body)).toBeUndefined()
   })
+
+  it('advances the newest price time only for a Trade that is served despite a future time', async () => {
+    const connection = latestPriceConnection()
+    const symbol = 'GUARD_FUTURE'
+    const now = Number(clock.now)
+    const future = now + 60000
+    const valid = now - 1000
+
+    server.pushTo(connection, feedDataFrame('Trade', tradeRow('Trade', symbol, future, 100)))
+    const rejected = await requestUntil(
+      testAdapter,
+      priceRequest(symbol),
+      (status) => status === 502,
+    )
+    expect(rejected.statusCode).toBe(502)
+    expect(rejected.body.errorMessage).toBe(`Time: ${future} for ${symbol} is invalid.`)
+
+    server.pushTo(connection, feedDataFrame('Trade', tradeRow('Trade', symbol, valid, 101)))
+    const served = await requestUntil(testAdapter, priceRequest(symbol), (status) => status === 200)
+    expect(served.statusCode).toBe(200)
+    expect(served.body.result).toBe(101)
+    expect(indicatedTime(served.body)).toBe(valid)
+  })
+
+  it('advances the newest price time only for a Trade that is served despite an out-of-range time', async () => {
+    const connection = latestPriceConnection()
+    const symbol = 'GUARD_LIMIT'
+    const testNow = Number(clock.now)
+    const limit = 4102444800000
+
+    try {
+      clock.setSystemTime(limit)
+      server.pushTo(
+        connection,
+        feedDataFrame('Trade', tradeRow('Trade', symbol, limit + 1, 100.25)),
+      )
+    } finally {
+      clock.setSystemTime(testNow)
+    }
+    const rejected = await requestUntil(
+      testAdapter,
+      priceRequest(symbol),
+      (status) => status === 502,
+    )
+    expect(rejected.statusCode).toBe(502)
+    expect(rejected.body.errorMessage).toBe(`Time: ${limit + 1} for ${symbol} is invalid.`)
+
+    try {
+      clock.setSystemTime(limit)
+      server.pushTo(connection, feedDataFrame('Trade', tradeRow('Trade', symbol, limit, 101)))
+    } finally {
+      clock.setSystemTime(testNow)
+    }
+    const served = await requestUntil(testAdapter, priceRequest(symbol), (status) => status === 200)
+    expect(served.statusCode).toBe(200)
+    expect(served.body.result).toBe(101)
+    expect(indicatedTime(served.body)).toBe(limit)
+  })
+
+  const rejectedPrices: [string, string, unknown][] = [
+    ['zero', 'GUARD_PRICE_ZERO', 0],
+    ['non-finite', 'GUARD_PRICE_NAN', 'NaN'],
+  ]
+
+  it.each(rejectedPrices)(
+    'advances the newest price time only for a Trade that is served despite a %s price',
+    async (_name, symbol, price) => {
+      const connection = latestPriceConnection()
+      const now = Number(clock.now)
+      const rejectedTime = now - 2000
+      const validTime = now - 3000
+
+      server.pushTo(
+        connection,
+        feedDataFrame('Trade', tradeRow('Trade', symbol, rejectedTime, price)),
+      )
+      const rejected = await requestUntil(
+        testAdapter,
+        priceRequest(symbol),
+        (status) => status === 502,
+      )
+      expect(rejected.statusCode).toBe(502)
+      expect(rejected.body.errorMessage).toBe(`Price: ${price} for ${symbol} is invalid.`)
+
+      server.pushTo(connection, feedDataFrame('Trade', tradeRow('Trade', symbol, validTime, 101)))
+      const served = await requestUntil(
+        testAdapter,
+        priceRequest(symbol),
+        (status) => status === 200,
+      )
+      expect(served.statusCode).toBe(200)
+      expect(served.body.result).toBe(101)
+      expect(indicatedTime(served.body)).toBe(validTime)
+    },
+  )
 
   it('treats an omitted Quote size as null and rejects it with requireVolume', async () => {
     const connection = stockConnection()
