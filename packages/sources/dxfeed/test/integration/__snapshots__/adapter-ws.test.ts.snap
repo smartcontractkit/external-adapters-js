@@ -1,317 +1,221 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`dxLink endpoint responses accepts a big decimal-string size with requireVolume 1`] = `
+exports[`dxLink websocket endpoints accepts an absent provider time and leaves the timestamp unset 1`] = `
 {
   "data": {
-    "ask_price": 101.5,
+    "result": 100.25,
+  },
+  "result": 100.25,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1767225628300,
+    "providerDataStreamEstablishedUnixMs": 1767225602020,
+  },
+}
+`;
+
+exports[`dxLink websocket endpoints keeps a real zero size and carries a big integer size as an exact decimal string 1`] = `
+{
+  "data": {
+    "ask_price": 101,
     "ask_volume": 20,
-    "bid_price": 100.5,
-    "bid_volume": "9007199254740993",
-    "midSource": "computed",
-    "mid_price": 101,
-  },
-  "result": null,
-  "statusCode": 200,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1710000055570,
-    "providerDataStreamEstablishedUnixMs": 1710000001010,
-    "providerIndicatedTimeUnixMs": 1709999999000,
-  },
-}
-`;
-
-exports[`dxLink endpoint responses carries a big quote size exactly in every provider form and keeps a safe size as a number 1`] = `
-{
-  "data": {
-    "ask_price": 101.5,
-    "ask_volume": "9007199254740993",
-    "bid_price": 100.5,
-    "bid_volume": 9007199254740991,
-    "midSource": "computed",
-    "mid_price": 101,
-  },
-  "result": null,
-  "statusCode": 200,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1710000051530,
-    "providerDataStreamEstablishedUnixMs": 1710000001010,
-    "providerIndicatedTimeUnixMs": 1709999999000,
-  },
-}
-`;
-
-exports[`dxLink endpoint responses carries a big quote size exactly in every provider form and keeps a safe size as a number 2`] = `
-{
-  "data": {
-    "ask_price": 101.5,
-    "ask_volume": 56,
-    "bid_price": 100.5,
-    "bid_volume": "9007199254740993",
-    "midSource": "computed",
-    "mid_price": 101,
-  },
-  "result": null,
-  "statusCode": 200,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1710000052540,
-    "providerDataStreamEstablishedUnixMs": 1710000001010,
-    "providerIndicatedTimeUnixMs": 1709999999000,
-  },
-}
-`;
-
-exports[`dxLink endpoint responses carries a big quote size exactly in every provider form and keeps a safe size as a number 3`] = `
-{
-  "data": {
-    "ask_price": 101.5,
-    "ask_volume": 1234567890,
-    "bid_price": 100.5,
-    "bid_volume": "9007199254740993",
-    "midSource": "computed",
-    "mid_price": 101,
-  },
-  "result": null,
-  "statusCode": 200,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1710000053550,
-    "providerDataStreamEstablishedUnixMs": 1710000001010,
-    "providerIndicatedTimeUnixMs": 1709999999000,
-  },
-}
-`;
-
-exports[`dxLink endpoint responses carries a big quote size exactly in every provider form and keeps a safe size as a number 4`] = `
-{
-  "data": {
-    "ask_price": 101.5,
-    "ask_volume": 0,
-    "bid_price": 100.5,
-    "bid_volume": "9007199254740994",
-    "midSource": "computed",
-    "mid_price": 101,
-  },
-  "result": null,
-  "statusCode": 200,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1710000054560,
-    "providerDataStreamEstablishedUnixMs": 1710000001010,
-    "providerIndicatedTimeUnixMs": 1709999999000,
-  },
-}
-`;
-
-exports[`dxLink endpoint responses parses a decimal-string volume and keeps a real zero 1`] = `
-{
-  "data": {
-    "ask_price": 101.5,
-    "ask_volume": 1234567890,
-    "bid_price": 100.5,
+    "bid_price": 100,
     "bid_volume": 0,
     "midSource": "computed",
-    "mid_price": 101,
+    "mid_price": 100.5,
   },
   "result": null,
   "statusCode": 200,
   "timestamps": {
-    "providerDataReceivedUnixMs": 1710000009110,
-    "providerDataStreamEstablishedUnixMs": 1710000001010,
-    "providerIndicatedTimeUnixMs": 1709999999000,
+    "providerDataReceivedUnixMs": 1767225621230,
+    "providerDataStreamEstablishedUnixMs": 1767225601010,
+    "providerIndicatedTimeUnixMs": 1760000002000,
   },
 }
 `;
 
-exports[`dxLink endpoint responses publishes null volumes by default and rejects them with requireVolume 1`] = `
+exports[`dxLink websocket endpoints keeps a real zero size and carries a big integer size as an exact decimal string 2`] = `
 {
   "data": {
-    "ask_price": 101.5,
+    "ask_price": 101,
+    "ask_volume": 20,
+    "bid_price": 100,
+    "bid_volume": "9007199254740993",
+    "midSource": "computed",
+    "mid_price": 100.5,
+  },
+  "result": null,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1767225622240,
+    "providerDataStreamEstablishedUnixMs": 1767225601010,
+    "providerIndicatedTimeUnixMs": 1760000002000,
+  },
+}
+`;
+
+exports[`dxLink websocket endpoints publishes null volumes by default and rejects them with requireVolume 1`] = `
+{
+  "data": {
+    "ask_price": 172,
     "ask_volume": null,
-    "bid_price": 100.5,
+    "bid_price": 170,
     "bid_volume": null,
     "midSource": "computed",
-    "mid_price": 101,
+    "mid_price": 171,
   },
   "result": null,
   "statusCode": 200,
   "timestamps": {
-    "providerDataReceivedUnixMs": 1710000008100,
-    "providerDataStreamEstablishedUnixMs": 1710000001010,
-    "providerIndicatedTimeUnixMs": 1709999999000,
+    "providerDataReceivedUnixMs": 1767225620220,
+    "providerDataStreamEstablishedUnixMs": 1767225601010,
+    "providerIndicatedTimeUnixMs": 1760000002000,
   },
 }
 `;
 
-exports[`dxLink endpoint responses publishes null volumes by default and rejects them with requireVolume 2`] = `
+exports[`dxLink websocket endpoints publishes null volumes by default and rejects them with requireVolume 2`] = `
 {
-  "errorMessage": "Bid volume: null or Ask volume: NaN for NO_VOLUME is invalid.",
+  "errorMessage": "Bid volume: NaN or Ask volume: NaN for MISSING_VOLUME is invalid.",
   "statusCode": 502,
   "timestamps": {
-    "providerDataReceivedUnixMs": 1710000008100,
-    "providerDataStreamEstablishedUnixMs": 1710000001010,
+    "providerDataReceivedUnixMs": 1767225620220,
+    "providerDataStreamEstablishedUnixMs": 1767225601010,
   },
 }
 `;
 
-exports[`dxLink endpoint responses rejects a one-sided quote (null bid) with 502 1`] = `
+exports[`dxLink websocket endpoints rejects a present but invalid provider time with 502 1`] = `
 {
-  "errorMessage": "Bid price: null or Ask price: 101.5 for NULL_BID is invalid.",
+  "errorMessage": "Time: 0 for PRICE_TIME_ZERO is invalid.",
   "statusCode": 502,
   "timestamps": {
-    "providerDataReceivedUnixMs": 1710000003050,
-    "providerDataStreamEstablishedUnixMs": 1710000001010,
+    "providerDataReceivedUnixMs": 1767225627290,
+    "providerDataStreamEstablishedUnixMs": 1767225602020,
   },
 }
 `;
 
-exports[`dxLink endpoint responses rejects a one-sided quote (zero bid) with 502 1`] = `
+exports[`dxLink websocket endpoints rejects a price-positive violation (PRICE_NAN) with 502 1`] = `
 {
-  "errorMessage": "Bid price: 0 or Ask price: 101.5 for ZERO_BID is invalid.",
+  "errorMessage": "Price: NaN for PRICE_NAN is invalid.",
   "statusCode": 502,
   "timestamps": {
-    "providerDataReceivedUnixMs": 1710000004060,
-    "providerDataStreamEstablishedUnixMs": 1710000001010,
+    "providerDataReceivedUnixMs": 1767225626280,
+    "providerDataStreamEstablishedUnixMs": 1767225602020,
   },
 }
 `;
 
-exports[`dxLink endpoint responses rejects a price-positive violation (negative) with 502 1`] = `
+exports[`dxLink websocket endpoints rejects a price-positive violation (PRICE_NEG) with 502 1`] = `
 {
-  "errorMessage": "Price: -1 for NEG_PRICE is invalid.",
+  "errorMessage": "Price: -1 for PRICE_NEG is invalid.",
   "statusCode": 502,
   "timestamps": {
-    "providerDataReceivedUnixMs": 1710000047490,
-    "providerDataStreamEstablishedUnixMs": 1710000044440,
+    "providerDataReceivedUnixMs": 1767225624260,
+    "providerDataStreamEstablishedUnixMs": 1767225602020,
   },
 }
 `;
 
-exports[`dxLink endpoint responses rejects a price-positive violation (non-finite) with 502 1`] = `
+exports[`dxLink websocket endpoints rejects a price-positive violation (PRICE_NULL) with 502 1`] = `
 {
-  "errorMessage": "Price: NaN for NAN_PRICE is invalid.",
+  "errorMessage": "Price: null for PRICE_NULL is invalid.",
   "statusCode": 502,
   "timestamps": {
-    "providerDataReceivedUnixMs": 1710000049510,
-    "providerDataStreamEstablishedUnixMs": 1710000044440,
+    "providerDataReceivedUnixMs": 1767225625270,
+    "providerDataStreamEstablishedUnixMs": 1767225602020,
   },
 }
 `;
 
-exports[`dxLink endpoint responses rejects a price-positive violation (null) with 502 1`] = `
+exports[`dxLink websocket endpoints rejects a price-positive violation (PRICE_ZERO) with 502 1`] = `
 {
-  "errorMessage": "Price: null for NULL_PRICE is invalid.",
+  "errorMessage": "Price: 0 for PRICE_ZERO is invalid.",
   "statusCode": 502,
   "timestamps": {
-    "providerDataReceivedUnixMs": 1710000048500,
-    "providerDataStreamEstablishedUnixMs": 1710000044440,
+    "providerDataReceivedUnixMs": 1767225623250,
+    "providerDataStreamEstablishedUnixMs": 1767225602020,
   },
 }
 `;
 
-exports[`dxLink endpoint responses rejects a price-positive violation (zero) with 502 1`] = `
+exports[`dxLink websocket endpoints rejects a quote-positive violation (CROSS) with 502 1`] = `
 {
-  "errorMessage": "Price: 0 for ZERO_PRICE is invalid.",
+  "errorMessage": "Bid price: 191 is greater than Ask price: 190 for CROSS.",
   "statusCode": 502,
   "timestamps": {
-    "providerDataReceivedUnixMs": 1710000046480,
-    "providerDataStreamEstablishedUnixMs": 1710000044440,
+    "providerDataReceivedUnixMs": 1767225618200,
+    "providerDataStreamEstablishedUnixMs": 1767225601010,
   },
 }
 `;
 
-exports[`dxLink endpoint responses rejects a quote whose mid overflows the double range with 502 1`] = `
+exports[`dxLink websocket endpoints rejects a quote-positive violation (NAN) with 502 1`] = `
 {
-  "errorMessage": "Mid price for MID_OVERFLOW is invalid.",
+  "errorMessage": "Bid price: NaN or Ask price: 190 for NAN is invalid.",
   "statusCode": 502,
   "timestamps": {
-    "providerDataReceivedUnixMs": 1710000050520,
-    "providerDataStreamEstablishedUnixMs": 1710000001010,
+    "providerDataReceivedUnixMs": 1767225619210,
+    "providerDataStreamEstablishedUnixMs": 1767225601010,
   },
 }
 `;
 
-exports[`dxLink endpoint responses rejects a quote-positive violation (crossed book) with 502 1`] = `
+exports[`dxLink websocket endpoints rejects a quote-positive violation (NEG) with 502 1`] = `
 {
-  "errorMessage": "Bid price: 102 is greater than Ask price: 101 for CROSSED.",
+  "errorMessage": "Bid price: -1 or Ask price: 190 for NEG is invalid.",
   "statusCode": 502,
   "timestamps": {
-    "providerDataReceivedUnixMs": 1710000006080,
-    "providerDataStreamEstablishedUnixMs": 1710000001010,
+    "providerDataReceivedUnixMs": 1767225616180,
+    "providerDataStreamEstablishedUnixMs": 1767225601010,
   },
 }
 `;
 
-exports[`dxLink endpoint responses rejects a quote-positive violation (negative ask) with 502 1`] = `
+exports[`dxLink websocket endpoints rejects a quote-positive violation (ONESIDED) with 502 1`] = `
 {
-  "errorMessage": "Bid price: 100.5 or Ask price: -1 for NEG_ASK is invalid.",
+  "errorMessage": "Bid price: null or Ask price: 190 for ONESIDED is invalid.",
   "statusCode": 502,
   "timestamps": {
-    "providerDataReceivedUnixMs": 1710000005070,
-    "providerDataStreamEstablishedUnixMs": 1710000001010,
+    "providerDataReceivedUnixMs": 1767225617190,
+    "providerDataStreamEstablishedUnixMs": 1767225601010,
   },
 }
 `;
 
-exports[`dxLink endpoint responses rejects a quote-positive violation (non-finite bid) with 502 1`] = `
+exports[`dxLink websocket endpoints rejects a quote-positive violation (ZERO) with 502 1`] = `
 {
-  "errorMessage": "Bid price: NaN or Ask price: 101.5 for NAN_BID is invalid.",
+  "errorMessage": "Bid price: 0 or Ask price: 190 for ZERO is invalid.",
   "statusCode": 502,
   "timestamps": {
-    "providerDataReceivedUnixMs": 1710000007090,
-    "providerDataStreamEstablishedUnixMs": 1710000001010,
+    "providerDataReceivedUnixMs": 1767225615170,
+    "providerDataStreamEstablishedUnixMs": 1767225601010,
   },
 }
 `;
 
-exports[`dxLink endpoint responses rejects an older crossed quote with 502 instead of dropping it as stale 1`] = `
-{
-  "errorMessage": "Bid price: 102 is greater than Ask price: 101 for OLDER_CROSSED.",
-  "statusCode": 502,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1710000056580,
-    "providerDataStreamEstablishedUnixMs": 1710000001010,
-  },
-}
-`;
-
-exports[`dxLink endpoint responses serves a Quote announced without time fields with no provider timestamp 1`] = `
+exports[`dxLink websocket endpoints returns the stock quote shape 1`] = `
 {
   "data": {
-    "ask_price": 101.5,
-    "ask_volume": 20,
-    "bid_price": 100.5,
-    "bid_volume": 10,
+    "ask_price": 190.1,
+    "ask_volume": 80,
+    "bid_price": 189.9,
+    "bid_volume": 50,
     "midSource": "computed",
-    "mid_price": 101,
+    "mid_price": 190,
   },
   "result": null,
   "statusCode": 200,
   "timestamps": {
-    "providerDataReceivedUnixMs": 1710000057000,
-    "providerDataStreamEstablishedUnixMs": 1710000001010,
+    "providerDataReceivedUnixMs": 1767225601030,
+    "providerDataStreamEstablishedUnixMs": 1767225601010,
+    "providerIndicatedTimeUnixMs": 1760000002000,
   },
 }
 `;
 
-exports[`dxLink endpoint responses serves a mixed O/V quote by default and rejects it under isOvernight 1`] = `
-{
-  "data": {
-    "ask_price": 151.5,
-    "ask_volume": 6,
-    "bid_price": 150.5,
-    "bid_volume": 5,
-    "midSource": "computed",
-    "mid_price": 151,
-  },
-  "result": null,
-  "statusCode": 200,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1710000022240,
-    "providerDataStreamEstablishedUnixMs": 1710000001010,
-    "providerIndicatedTimeUnixMs": 1709999999000,
-  },
-}
-`;
-
-exports[`dxLink endpoint responses serves a mixed O/V quote by default and rejects it under isOvernight 2`] = `
+exports[`dxLink websocket endpoints serves an O/O quote under isOvernight and rejects a V/V quote under it 1`] = `
 {
   "error": {
     "message": "The EA has not received any values from the Data Provider for the requested data yet. Retry after a short delay, and if the problem persists raise this issue in the relevant channels.",
@@ -322,159 +226,17 @@ exports[`dxLink endpoint responses serves a mixed O/V quote by default and rejec
 }
 `;
 
-exports[`dxLink endpoint responses serves a mixed O/V quote by default and rejects it under isOvernight 3`] = `
+exports[`dxLink websocket endpoints serves the newest Trade or TradeETH price by provider time 1`] = `
 {
   "data": {
-    "ask_price": 151.5,
-    "ask_volume": 6,
-    "bid_price": 150.5,
-    "bid_volume": 5,
-    "midSource": "computed",
-    "mid_price": 151,
+    "result": 191.5,
   },
-  "result": null,
+  "result": 191.5,
   "statusCode": 200,
   "timestamps": {
-    "providerDataReceivedUnixMs": 1710000033350,
-    "providerDataStreamEstablishedUnixMs": 1710000001010,
-    "providerIndicatedTimeUnixMs": 1709999999000,
-  },
-}
-`;
-
-exports[`dxLink endpoint responses serves a mixed O/V quote by default and rejects it under isOvernight 4`] = `
-{
-  "error": {
-    "message": "The EA has not received any values from the Data Provider for the requested data yet. Retry after a short delay, and if the problem persists raise this issue in the relevant channels.",
-    "name": "AdapterError",
-  },
-  "status": "errored",
-  "statusCode": 504,
-}
-`;
-
-exports[`dxLink endpoint responses serves an O/O quote under isOvernight and a V/V quote by default 1`] = `
-{
-  "data": {
-    "ask_price": 151.5,
-    "ask_volume": 6,
-    "bid_price": 150.5,
-    "bid_volume": 5,
-    "midSource": "computed",
-    "mid_price": 151,
-  },
-  "result": null,
-  "statusCode": 200,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1710000010120,
-    "providerDataStreamEstablishedUnixMs": 1710000001010,
-    "providerIndicatedTimeUnixMs": 1709999999000,
-  },
-}
-`;
-
-exports[`dxLink endpoint responses serves an O/O quote under isOvernight and a V/V quote by default 2`] = `
-{
-  "data": {
-    "ask_price": 151.5,
-    "ask_volume": 6,
-    "bid_price": 150.5,
-    "bid_volume": 5,
-    "midSource": "computed",
-    "mid_price": 151,
-  },
-  "result": null,
-  "statusCode": 200,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1710000010120,
-    "providerDataStreamEstablishedUnixMs": 1710000001010,
-    "providerIndicatedTimeUnixMs": 1709999999000,
-  },
-}
-`;
-
-exports[`dxLink endpoint responses serves an O/O quote under isOvernight and a V/V quote by default 3`] = `
-{
-  "data": {
-    "ask_price": 101.5,
-    "ask_volume": 20,
-    "bid_price": 100.5,
-    "bid_volume": 10,
-    "midSource": "computed",
-    "mid_price": 101,
-  },
-  "result": null,
-  "statusCode": 200,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1710000011130,
-    "providerDataStreamEstablishedUnixMs": 1710000001010,
-    "providerIndicatedTimeUnixMs": 1709999999000,
-  },
-}
-`;
-
-exports[`dxLink endpoint responses serves an O/O quote under isOvernight and a V/V quote by default 4`] = `
-{
-  "error": {
-    "message": "The EA has not received any values from the Data Provider for the requested data yet. Retry after a short delay, and if the problem persists raise this issue in the relevant channels.",
-    "name": "AdapterError",
-  },
-  "status": "errored",
-  "statusCode": 504,
-}
-`;
-
-exports[`dxLink endpoint responses serves stock_quotes over the dxLink websocket 1`] = `
-{
-  "data": {
-    "ask_price": 101.5,
-    "ask_volume": 20,
-    "bid_price": 100.5,
-    "bid_volume": 10,
-    "midSource": "computed",
-    "mid_price": 101,
-  },
-  "result": null,
-  "statusCode": 200,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1710000001030,
-    "providerDataStreamEstablishedUnixMs": 1710000001010,
-    "providerIndicatedTimeUnixMs": 1709999999000,
-  },
-}
-`;
-
-exports[`dxLink endpoint responses serves the newest Trade or TradeETH price over the ws route 1`] = `
-{
-  "data": {
-    "result": 101.25,
-  },
-  "result": 101.25,
-  "statusCode": 200,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1710000044460,
-    "providerDataStreamEstablishedUnixMs": 1710000044440,
-    "providerIndicatedTimeUnixMs": 1709999999000,
-  },
-}
-`;
-
-exports[`dxLink endpoint responses uses max(bidTime, askTime) for the stock_quotes provider time 1`] = `
-{
-  "data": {
-    "ask_price": 101.5,
-    "ask_volume": 20,
-    "bid_price": 100.5,
-    "bid_volume": 10,
-    "midSource": "computed",
-    "mid_price": 101,
-  },
-  "result": null,
-  "statusCode": 200,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1710000002040,
-    "providerDataStreamEstablishedUnixMs": 1710000001010,
-    "providerIndicatedTimeUnixMs": 1709999999500,
+    "providerDataReceivedUnixMs": 1767225602040,
+    "providerDataStreamEstablishedUnixMs": 1767225602020,
+    "providerIndicatedTimeUnixMs": 1760000003000,
   },
 }
 `;

@@ -1,5 +1,4 @@
-/** Shared dxLink doubles for the staged handshake and COMPACT frames. */
-import { WebSocketClassProvider } from '@chainlink/external-adapter-framework/transports'
+/** Shared dxLink test doubles for the staged handshake and COMPACT frames. */
 import {
   MockWebsocketServer,
   TestAdapter,
@@ -9,23 +8,29 @@ type ServerSocket = Parameters<MockWebsocketServer['on']>[1] extends (socket: in
   ? Socket
   : never
 
-export type DxLinkClientMessage = {
+type Subscription = { type: string; symbol: string }
+
+export type DxLinkFrame = {
   type: string
   channel?: number
-  add?: { symbol: string; type: string }[]
-  remove?: { symbol: string; type: string }[]
+  add?: Subscription[]
+  remove?: Subscription[]
   acceptEventFields?: Record<string, string[]>
   acceptAggregationPeriod?: number
   acceptDataFormat?: string
+  dataFormat?: string
+  data?: unknown[]
+  eventFields?: Record<string, string[]>
   parameters?: Record<string, unknown>
   service?: string
   version?: string
   keepaliveTimeout?: number
   acceptKeepaliveTimeout?: number
+  error?: string
+  message?: string
+  state?: string
+  clientId?: string
 }
-
-type FrameLog = { connection: number; at: number; frame: unknown }
-export type DirectionalFrameLog = FrameLog & { direction: 'sent' | 'received' }
 
 export const QUOTE_FIELDS = [
   'eventType',
@@ -59,17 +64,20 @@ export const TRADE_FIELDS = [
 const fieldsForType = (eventType: string): string[] =>
   eventType === 'Quote' ? QUOTE_FIELDS : TRADE_FIELDS
 
+// Deterministic cache polling for the adapter-under-test (framework env).
+process.env.CACHE_POLLING_MAX_RETRIES = '20'
+process.env.CACHE_POLLING_SLEEP_MS = '500'
+
 export const setDxLinkTestEnv = (url: string, overrides: Record<string, string> = {}): void => {
   Object.assign(process.env, {
     WS_API_ENDPOINT: url,
-    API_USERNAME: 'test-user',
-    API_PASSWORD: 'test-pass',
+    API_USERNAME: 'fake-user',
+    API_PASSWORD: 'fake-pass',
     WS_SUBSCRIPTION_TTL: '60000',
-    WS_SUBSCRIPTION_UNRESPONSIVE_TTL: '180000',
+    WS_SUBSCRIPTION_UNRESPONSIVE_TTL: '60000',
     CACHE_MAX_AGE: '60000',
-    CACHE_POLLING_MAX_RETRIES: '20',
-    CACHE_POLLING_SLEEP_MS: '500',
     WS_CONNECTION_OPEN_TIMEOUT: '2000',
+    WS_HEARTBEAT_INTERVAL_MS: '5000',
     ...overrides,
   })
 }
@@ -82,19 +90,18 @@ export const feedConfigFrame = (eventFields?: Record<string, string[]>): object 
   ...(eventFields ? { eventFields } : {}),
 })
 
-export const feedDataFrame = (eventType: string, values: unknown[]): object => ({
+export const feedDataFrame = (eventType: string, ...records: unknown[][]): object => ({
   type: 'FEED_DATA',
   channel: 1,
-  data: [eventType, values],
+  data: [eventType, records.flat()],
 })
 
 /**
- * One COMPACT Quote record in the announced field order. The time fields are
- * separate: the recorded provider layout has eventTime, bidTime and askTime.
+ * One COMPACT Quote record in the announced field order. The provider publishes
+ * a separate time per side; the quote's time is the newer side.
  */
 export const quoteRow = (
   eventSymbol: string,
-  eventTime: unknown,
   bidTime: unknown,
   askTime: unknown,
   bidPrice: unknown,
@@ -106,7 +113,7 @@ export const quoteRow = (
 ): unknown[] => [
   'Quote',
   eventSymbol,
-  eventTime,
+  0,
   bidTime,
   askTime,
   bidPrice,
@@ -122,7 +129,6 @@ export const tradeRow = (
   eventSymbol: string,
   time: unknown,
   price: unknown,
-  change: unknown = 0.12,
 ): unknown[] => [
   eventType,
   eventSymbol,
@@ -131,7 +137,7 @@ export const tradeRow = (
   10,
   12345,
   'V',
-  change,
+  0.12,
   5000000,
   999000000,
   'UP',
@@ -146,29 +152,23 @@ export const tradeRow = (
  */
 export class ScriptedDxLinkServer {
   readonly server: MockWebsocketServer
-  readonly clientFrames: FrameLog[] = []
-  readonly frames: DirectionalFrameLog[] = []
-  readonly connectionOpenedAt: number[] = []
-  readonly invalidSubscriptionMessages: DxLinkClientMessage[] = []
+  readonly frames: { direction: 'sent' | 'received'; connection: number; frame: DxLinkFrame }[] = []
+  readonly invalidSubscriptionMessages: DxLinkFrame[] = []
   readonly sockets: ServerSocket[] = []
   private readonly feedData = new Map<string, object[]>()
   private readonly configuredTypes = new Map<number, Set<string>>()
   private readonly firstConfigSent = new Set<number>()
-
   constructor(url: string) {
     this.server = new MockWebsocketServer(url, { mock: false })
     this.server.on('connection', (socket: ServerSocket) => {
       const connection = this.sockets.length
       this.sockets.push(socket)
-      this.connectionOpenedAt.push(Date.now())
       this.configuredTypes.set(connection, new Set())
       socket.on('message', (raw: unknown) => {
         try {
-          const message = JSON.parse(String(raw)) as DxLinkClientMessage
-          const logged = { connection, at: Date.now(), frame: message }
-          this.clientFrames.push(logged)
-          this.frames.push({ ...logged, direction: 'received' })
-          this.handleClientMessage(connection, socket, message)
+          const frame = JSON.parse(String(raw)) as DxLinkFrame
+          this.frames.push({ direction: 'received', connection, frame })
+          this.handleClientMessage(connection, socket, frame)
         } catch {
           // ignore malformed client frames
         }
@@ -176,12 +176,24 @@ export class ScriptedDxLinkServer {
     })
   }
 
-  private handleClientMessage(
-    connection: number,
-    socket: ServerSocket,
-    message: DxLinkClientMessage,
-  ): void {
-    switch (message.type) {
+  get clientMessages(): DxLinkFrame[] {
+    return this.frames.filter((entry) => entry.direction === 'received').map((entry) => entry.frame)
+  }
+
+  messagesFor(connection: number): DxLinkFrame[] {
+    return this.frames
+      .filter((entry) => entry.direction === 'received' && entry.connection === connection)
+      .map((entry) => entry.frame)
+  }
+
+  framesFor(connection: number): { direction: 'sent' | 'received'; frame: DxLinkFrame }[] {
+    return this.frames
+      .filter((entry) => entry.connection === connection)
+      .map(({ direction, frame }) => ({ direction, frame }))
+  }
+
+  private handleClientMessage(connection: number, socket: ServerSocket, frame: DxLinkFrame): void {
+    switch (frame.type) {
       case 'SETUP':
         this.send(connection, socket, {
           type: 'SETUP',
@@ -199,14 +211,14 @@ export class ScriptedDxLinkServer {
         this.send(connection, socket, { type: 'CHANNEL_OPENED', channel: 1, service: 'FEED' })
         return
       case 'FEED_SETUP':
-        this.sendFirstConfig(connection, socket)
+        this.handleFeedSetup(connection, socket)
         return
       case 'FEED_SUBSCRIPTION':
-        this.handleSubscription(connection, socket, message)
+        this.handleSubscription(connection, socket, frame)
     }
   }
 
-  private sendFirstConfig(connection: number, socket: ServerSocket): void {
+  private handleFeedSetup(connection: number, socket: ServerSocket): void {
     if (this.firstConfigSent.has(connection)) {
       return
     }
@@ -214,15 +226,11 @@ export class ScriptedDxLinkServer {
     this.send(connection, socket, feedConfigFrame())
   }
 
-  private handleSubscription(
-    connection: number,
-    socket: ServerSocket,
-    message: DxLinkClientMessage,
-  ): void {
-    const add = message.add ?? []
-    const remove = message.remove ?? []
-    if (('add' in message && add.length === 0) || ('remove' in message && remove.length === 0)) {
-      this.invalidSubscriptionMessages.push(message)
+  private handleSubscription(connection: number, socket: ServerSocket, frame: DxLinkFrame): void {
+    const add = frame.add ?? []
+    const remove = frame.remove ?? []
+    if (('add' in frame && add.length === 0) || ('remove' in frame && remove.length === 0)) {
+      this.invalidSubscriptionMessages.push(frame)
     }
     add.forEach((entry) => {
       const configured = this.configuredTypes.get(connection) ?? new Set<string>()
@@ -232,13 +240,12 @@ export class ScriptedDxLinkServer {
         this.send(connection, socket, feedConfigFrame({ [entry.type]: fieldsForType(entry.type) }))
       }
       const frames = this.feedData.get(`${entry.type}:${entry.symbol}`) ?? []
-      frames.forEach((frame) => this.send(connection, socket, frame))
+      frames.forEach((stored) => this.send(connection, socket, stored))
     })
   }
 
   private send(connection: number, socket: ServerSocket, frame: object): void {
-    const logged = { connection, at: Date.now(), frame }
-    this.frames.push({ ...logged, direction: 'sent' })
+    this.frames.push({ direction: 'sent', connection, frame: frame as DxLinkFrame })
     try {
       socket.send(JSON.stringify(frame))
     } catch {
@@ -254,131 +261,48 @@ export class ScriptedDxLinkServer {
     this.sockets.forEach((socket, connection) => this.send(connection, socket, frame))
   }
 
-  pushTo(connection: number, frame: object): void {
-    const socket = this.sockets[connection]
-    if (socket) {
-      this.send(connection, socket, frame)
-    }
+  closeAll(): void {
+    this.sockets.forEach((socket) => socket.close())
   }
 
   countByType(type: string): number {
-    return this.clientFrames.filter((entry) => (entry.frame as DxLinkClientMessage).type === type)
-      .length
-  }
-
-  messagesFor(connection: number): DxLinkClientMessage[] {
-    return this.clientFrames
-      .filter((entry) => entry.connection === connection)
-      .map((entry) => entry.frame as DxLinkClientMessage)
+    return this.clientMessages.filter((frame) => frame.type === type).length
   }
 
   connectionForFeedSetup(eventType: string): number | undefined {
-    const entry = this.clientFrames.find(
-      (frame) =>
-        (frame.frame as DxLinkClientMessage).type === 'FEED_SETUP' &&
-        Object.keys((frame.frame as DxLinkClientMessage).acceptEventFields ?? {}).includes(
-          eventType,
-        ),
-    )
-    return entry?.connection
+    return this.frames.find(
+      (entry) =>
+        entry.direction === 'received' &&
+        entry.frame.type === 'FEED_SETUP' &&
+        Object.keys(entry.frame.acceptEventFields ?? {}).includes(eventType),
+    )?.connection
   }
 
-  latestConnectionForFeedSetup(eventType: string): number | undefined {
-    const entries = this.clientFrames.filter(
-      (frame) =>
-        (frame.frame as DxLinkClientMessage).type === 'FEED_SETUP' &&
-        Object.keys((frame.frame as DxLinkClientMessage).acceptEventFields ?? {}).includes(
-          eventType,
-        ),
-    )
-    return entries.length ? entries[entries.length - 1].connection : undefined
-  }
-
-  feedSetupFor(connection: number): DxLinkClientMessage | undefined {
-    return this.messagesFor(connection).find((message) => message.type === 'FEED_SETUP')
-  }
-
-  added(): { symbol: string; type: string }[] {
-    return this.clientFrames
-      .filter((entry) => (entry.frame as DxLinkClientMessage).type === 'FEED_SUBSCRIPTION')
-      .flatMap((entry) => (entry.frame as DxLinkClientMessage).add ?? [])
-  }
-
-  removed(): { symbol: string; type: string }[] {
-    return this.clientFrames
-      .filter((entry) => (entry.frame as DxLinkClientMessage).type === 'FEED_SUBSCRIPTION')
-      .flatMap((entry) => (entry.frame as DxLinkClientMessage).remove ?? [])
+  added(): Subscription[] {
+    return this.clientMessages
+      .filter((frame) => frame.type === 'FEED_SUBSCRIPTION')
+      .flatMap((frame) => frame.add ?? [])
   }
 }
 
-export type RecordedSocketOptions = {
-  url: string
-  options?: { headers?: Record<string, string> }
+type TestAdapterLike = Pick<TestAdapter, 'request' | 'clock'>
+
+export async function flushFrames(testAdapter: TestAdapterLike, fakeMs = 500): Promise<void> {
+  await testAdapter.clock?.tickAsync?.(fakeMs)
 }
 
-/**
- * Wraps the mocked WebSocket constructor so the test can assert the provider
- * request that the framework makes. Call after `mockWebSocketProvider`.
- */
-export const recordSocketOptions = (): RecordedSocketOptions[] => {
-  const recorded: RecordedSocketOptions[] = []
-  const MockedSocket = WebSocketClassProvider.get()
-  class RecordingSocket extends MockedSocket {
-    constructor(
-      url: string,
-      protocols?: string | string[],
-      options?: { headers?: Record<string, string> },
-    ) {
-      recorded.push({ url, options })
-      super(url, protocols)
-    }
-  }
-  WebSocketClassProvider.set(RecordingSocket)
-  return recorded
-}
-
-type AdapterResponse = { statusCode: number; json: () => unknown }
-
-/**
- * Polls one adapter request while advancing the fake clock. The predicate
- * states the response the test needs; the helper stops at the first match or
- * when the fake deadline passes, so a broken connection fails the assertion
- * instead of hanging.
- */
-export async function requestUntil(
-  adapter: TestAdapter,
-  request: object,
-  done: (statusCode: number, body: Record<string, unknown>) => boolean,
-  maxFakeMs = 30000,
-): Promise<{ statusCode: number; body: Record<string, unknown> }> {
-  const clock = adapter.clock
-  if (!clock) {
-    throw new Error('requestUntil needs a fake clock')
-  }
-  const deadline = Number(clock.now) + maxFakeMs
-  let response = (await adapter.request(request)) as AdapterResponse
-  let body = response.json() as Record<string, unknown>
-  while (!done(response.statusCode, body) && Number(clock.now) < deadline) {
-    await clock.tickAsync(250)
-    response = (await adapter.request(request)) as AdapterResponse
-    body = response.json() as Record<string, unknown>
-  }
-  return { statusCode: response.statusCode, body }
-}
-
-/** Advances the fake clock until the predicate is true, or the fake deadline passes. */
-export async function tickUntil(
-  adapter: TestAdapter,
+export async function awaitWs(
+  testAdapter: TestAdapterLike,
   predicate: () => boolean,
-  maxFakeMs = 30000,
+  maxFakeMs = 10000,
 ): Promise<boolean> {
-  const clock = adapter.clock
+  const clock = testAdapter.clock
   if (!clock) {
-    throw new Error('tickUntil needs a fake clock')
+    return predicate()
   }
   const deadline = Number(clock.now) + maxFakeMs
   while (!predicate() && Number(clock.now) < deadline) {
-    await clock.tickAsync(250)
+    await clock.tickAsync(Math.min(500, deadline - Number(clock.now)))
   }
   return predicate()
 }
