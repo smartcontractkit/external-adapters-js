@@ -138,4 +138,17 @@ describe('adapter surface and REST price fallback', () => {
     expect(response.statusCode).toBe(502)
     expect(json(response)).toMatchSnapshot()
   })
+
+  it.each([
+    ['null', null],
+    ['zero', 0],
+    ['negative', -1],
+  ])('rejects a REST Trade reply with a %s price as a 502', async (name, price) => {
+    const base = `REST_INVALID_PRICE_${name.toUpperCase()}`
+    mockEventsReply({ trade: { [base]: price } }, [base])
+    const response = await request({ endpoint: 'price', base })
+    expect(response.statusCode).toBe(502)
+    expect(json(response).errorMessage).toBe('Price is invalid.')
+    expect(json(response)).toMatchSnapshot()
+  })
 })

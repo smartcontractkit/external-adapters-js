@@ -8,7 +8,7 @@ exports[`dxLink websocket endpoints accepts an absent provider time and leaves t
   "result": 100.25,
   "statusCode": 200,
   "timestamps": {
-    "providerDataReceivedUnixMs": 1767225628300,
+    "providerDataReceivedUnixMs": 1767225630320,
     "providerDataStreamEstablishedUnixMs": 1767225602020,
   },
 }
@@ -27,7 +27,7 @@ exports[`dxLink websocket endpoints keeps a real zero size and carries a big int
   "result": null,
   "statusCode": 200,
   "timestamps": {
-    "providerDataReceivedUnixMs": 1767225621230,
+    "providerDataReceivedUnixMs": 1767225622240,
     "providerDataStreamEstablishedUnixMs": 1767225601010,
     "providerIndicatedTimeUnixMs": 1760000002000,
   },
@@ -47,7 +47,7 @@ exports[`dxLink websocket endpoints keeps a real zero size and carries a big int
   "result": null,
   "statusCode": 200,
   "timestamps": {
-    "providerDataReceivedUnixMs": 1767225622240,
+    "providerDataReceivedUnixMs": 1767225623250,
     "providerDataStreamEstablishedUnixMs": 1767225601010,
     "providerIndicatedTimeUnixMs": 1760000002000,
   },
@@ -76,7 +76,7 @@ exports[`dxLink websocket endpoints publishes null volumes by default and reject
 
 exports[`dxLink websocket endpoints publishes null volumes by default and rejects them with requireVolume 2`] = `
 {
-  "errorMessage": "Bid volume: NaN or Ask volume: NaN for MISSING_VOLUME is invalid.",
+  "errorMessage": "Bid or Ask volume is invalid.",
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 1767225620220,
@@ -85,9 +85,20 @@ exports[`dxLink websocket endpoints publishes null volumes by default and reject
 }
 `;
 
-exports[`dxLink websocket endpoints rejects a present but invalid provider time with 502 1`] = `
+exports[`dxLink websocket endpoints rejects a present but invalid price time with 502 1`] = `
 {
-  "errorMessage": "Time: 0 for PRICE_TIME_ZERO is invalid.",
+  "errorMessage": "Time is invalid.",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1767225628300,
+    "providerDataStreamEstablishedUnixMs": 1767225602020,
+  },
+}
+`;
+
+exports[`dxLink websocket endpoints rejects a price-positive violation (PRICE_NAN) with 502 1`] = `
+{
+  "errorMessage": "Price is invalid.",
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 1767225627290,
@@ -96,31 +107,9 @@ exports[`dxLink websocket endpoints rejects a present but invalid provider time 
 }
 `;
 
-exports[`dxLink websocket endpoints rejects a price-positive violation (PRICE_NAN) with 502 1`] = `
-{
-  "errorMessage": "Price: NaN for PRICE_NAN is invalid.",
-  "statusCode": 502,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1767225626280,
-    "providerDataStreamEstablishedUnixMs": 1767225602020,
-  },
-}
-`;
-
 exports[`dxLink websocket endpoints rejects a price-positive violation (PRICE_NEG) with 502 1`] = `
 {
-  "errorMessage": "Price: -1 for PRICE_NEG is invalid.",
-  "statusCode": 502,
-  "timestamps": {
-    "providerDataReceivedUnixMs": 1767225624260,
-    "providerDataStreamEstablishedUnixMs": 1767225602020,
-  },
-}
-`;
-
-exports[`dxLink websocket endpoints rejects a price-positive violation (PRICE_NULL) with 502 1`] = `
-{
-  "errorMessage": "Price: null for PRICE_NULL is invalid.",
+  "errorMessage": "Price is invalid.",
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 1767225625270,
@@ -129,20 +118,53 @@ exports[`dxLink websocket endpoints rejects a price-positive violation (PRICE_NU
 }
 `;
 
-exports[`dxLink websocket endpoints rejects a price-positive violation (PRICE_ZERO) with 502 1`] = `
+exports[`dxLink websocket endpoints rejects a price-positive violation (PRICE_NULL) with 502 1`] = `
 {
-  "errorMessage": "Price: 0 for PRICE_ZERO is invalid.",
+  "errorMessage": "Price is invalid.",
   "statusCode": 502,
   "timestamps": {
-    "providerDataReceivedUnixMs": 1767225623250,
+    "providerDataReceivedUnixMs": 1767225626280,
     "providerDataStreamEstablishedUnixMs": 1767225602020,
+  },
+}
+`;
+
+exports[`dxLink websocket endpoints rejects a price-positive violation (PRICE_ZERO) with 502 1`] = `
+{
+  "errorMessage": "Price is invalid.",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1767225624260,
+    "providerDataStreamEstablishedUnixMs": 1767225602020,
+  },
+}
+`;
+
+exports[`dxLink websocket endpoints rejects a quote whose mid overflows the double range with 502 1`] = `
+{
+  "errorMessage": "Mid price is invalid.",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1767225621230,
+    "providerDataStreamEstablishedUnixMs": 1767225601010,
+  },
+}
+`;
+
+exports[`dxLink websocket endpoints rejects a quote with an invalid provider time with 502 1`] = `
+{
+  "errorMessage": "Timestamps are invalid.",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1767225629310,
+    "providerDataStreamEstablishedUnixMs": 1767225601010,
   },
 }
 `;
 
 exports[`dxLink websocket endpoints rejects a quote-positive violation (CROSS) with 502 1`] = `
 {
-  "errorMessage": "Bid price: 191 is greater than Ask price: 190 for CROSS.",
+  "errorMessage": "Bid price is greater than Ask price.",
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 1767225618200,
@@ -153,7 +175,7 @@ exports[`dxLink websocket endpoints rejects a quote-positive violation (CROSS) w
 
 exports[`dxLink websocket endpoints rejects a quote-positive violation (NAN) with 502 1`] = `
 {
-  "errorMessage": "Bid price: NaN or Ask price: 190 for NAN is invalid.",
+  "errorMessage": "Bid or Ask price is invalid.",
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 1767225619210,
@@ -164,7 +186,7 @@ exports[`dxLink websocket endpoints rejects a quote-positive violation (NAN) wit
 
 exports[`dxLink websocket endpoints rejects a quote-positive violation (NEG) with 502 1`] = `
 {
-  "errorMessage": "Bid price: -1 or Ask price: 190 for NEG is invalid.",
+  "errorMessage": "Bid or Ask price is invalid.",
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 1767225616180,
@@ -175,7 +197,7 @@ exports[`dxLink websocket endpoints rejects a quote-positive violation (NEG) wit
 
 exports[`dxLink websocket endpoints rejects a quote-positive violation (ONESIDED) with 502 1`] = `
 {
-  "errorMessage": "Bid price: null or Ask price: 190 for ONESIDED is invalid.",
+  "errorMessage": "Bid or Ask price is invalid.",
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 1767225617190,
@@ -186,7 +208,7 @@ exports[`dxLink websocket endpoints rejects a quote-positive violation (ONESIDED
 
 exports[`dxLink websocket endpoints rejects a quote-positive violation (ZERO) with 502 1`] = `
 {
-  "errorMessage": "Bid price: 0 or Ask price: 190 for ZERO is invalid.",
+  "errorMessage": "Bid or Ask price is invalid.",
   "statusCode": 502,
   "timestamps": {
     "providerDataReceivedUnixMs": 1767225615170,

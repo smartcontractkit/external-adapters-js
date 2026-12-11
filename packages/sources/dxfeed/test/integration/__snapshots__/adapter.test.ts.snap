@@ -28,6 +28,39 @@ exports[`adapter surface and REST price fallback reads Quote.bidPrice for a quot
 }
 `;
 
+exports[`adapter surface and REST price fallback rejects a REST Trade reply with a negative price as a 502 1`] = `
+{
+  "errorMessage": "Price is invalid.",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1700000000000,
+    "providerDataRequestedUnixMs": 1700000000000,
+  },
+}
+`;
+
+exports[`adapter surface and REST price fallback rejects a REST Trade reply with a null price as a 502 1`] = `
+{
+  "errorMessage": "Price is invalid.",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1700000000000,
+    "providerDataRequestedUnixMs": 1700000000000,
+  },
+}
+`;
+
+exports[`adapter surface and REST price fallback rejects a REST Trade reply with a zero price as a 502 1`] = `
+{
+  "errorMessage": "Price is invalid.",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1700000000000,
+    "providerDataRequestedUnixMs": 1700000000000,
+  },
+}
+`;
+
 exports[`adapter surface and REST price fallback rejects a price ws request without WS_API_ENDPOINT with a 400 1`] = `
 {
   "error": {

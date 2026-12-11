@@ -159,11 +159,11 @@ describe('dxLink websocket endpoints', () => {
   })
 
   it.each([
-    ['ZERO', 'Bid price: 0 or Ask price: 190 for ZERO is invalid.'],
-    ['NEG', 'Bid price: -1 or Ask price: 190 for NEG is invalid.'],
-    ['ONESIDED', 'Bid price: null or Ask price: 190 for ONESIDED is invalid.'],
-    ['CROSS', 'Bid price: 191 is greater than Ask price: 190 for CROSS.'],
-    ['NAN', 'Bid price: NaN or Ask price: 190 for NAN is invalid.'],
+    ['ZERO', 'Bid or Ask price is invalid.'],
+    ['NEG', 'Bid or Ask price is invalid.'],
+    ['ONESIDED', 'Bid or Ask price is invalid.'],
+    ['CROSS', 'Bid price is greater than Ask price.'],
+    ['NAN', 'Bid or Ask price is invalid.'],
   ])('rejects a quote-positive violation (%s) with 502', async (base, errorMessage) => {
     const response = await testAdapter.request(quote(base))
     expect(response.statusCode).toBe(502)
@@ -179,9 +179,15 @@ describe('dxLink websocket endpoints', () => {
 
     const response = await testAdapter.request(quote('MISSING_VOLUME', { requireVolume: true }))
     expect(response.statusCode).toBe(502)
-    expect(response.json().errorMessage).toBe(
-      'Bid volume: NaN or Ask volume: NaN for MISSING_VOLUME is invalid.',
-    )
+    expect(response.json().errorMessage).toBe('Bid or Ask volume is invalid.')
+    expect(response.json()).toMatchSnapshot()
+  })
+
+  it('rejects a quote whose mid overflows the double range with 502', async () => {
+    setQuote('MID_OVERFLOW', Number.MAX_VALUE, Number.MAX_VALUE, 10, 20)
+    const response = await testAdapter.request(quote('MID_OVERFLOW'))
+    expect(response.statusCode).toBe(502)
+    expect(response.json().errorMessage).toBe('Mid price is invalid.')
     expect(response.json()).toMatchSnapshot()
   })
 
@@ -213,10 +219,18 @@ describe('dxLink websocket endpoints', () => {
     },
   )
 
-  it('rejects a present but invalid provider time with 502', async () => {
+  it('rejects a present but invalid price time with 502', async () => {
     const response = await testAdapter.request(price('PRICE_TIME_ZERO'))
     expect(response.statusCode).toBe(502)
-    expect(response.json().errorMessage).toBe('Time: 0 for PRICE_TIME_ZERO is invalid.')
+    expect(response.json().errorMessage).toBe('Time is invalid.')
+    expect(response.json()).toMatchSnapshot()
+  })
+
+  it('rejects a quote with an invalid provider time with 502', async () => {
+    setQuote('QUOTE_TIME_ZERO', 100.5, 101.5, 10, 20, 0, 0)
+    const response = await testAdapter.request(quote('QUOTE_TIME_ZERO'))
+    expect(response.statusCode).toBe(502)
+    expect(response.json().errorMessage).toBe('Timestamps are invalid.')
     expect(response.json()).toMatchSnapshot()
   })
 

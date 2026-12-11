@@ -2,6 +2,7 @@
  * dxLink transport tests: staged handshake, subscription framing, COMPACT
  * decoding, heartbeat, provider errors, reconnect, and numeric normalisation.
  */
+import { metrics } from '@chainlink/external-adapter-framework/metrics'
 import { WebSocketClassProvider } from '@chainlink/external-adapter-framework/transports'
 import {
   mockWebSocketProvider,
@@ -127,13 +128,26 @@ describe('dxLink websocket transport', () => {
     })
 
     const stock = connectionOf('Quote')
-    expect(
-      server
-        .messagesFor(stock)
-        .slice(0, 3)
-        .map((message) => message.type),
-    ).toEqual(['SETUP', 'CHANNEL_REQUEST', 'FEED_SETUP'])
-    const stockSetup = server.messagesFor(stock).find((message) => message.type === 'FEED_SETUP')
+    const stockMessages = server.messagesFor(stock)
+    expect(stockMessages.slice(0, 3).map((message) => message.type)).toEqual([
+      'SETUP',
+      'CHANNEL_REQUEST',
+      'FEED_SETUP',
+    ])
+    expect(stockMessages[0]).toMatchObject({
+      type: 'SETUP',
+      channel: 0,
+      keepaliveTimeout: 60,
+      acceptKeepaliveTimeout: 60,
+      version: '0.1-js/1.0.0',
+    })
+    expect(stockMessages[1]).toMatchObject({
+      type: 'CHANNEL_REQUEST',
+      channel: 1,
+      service: 'FEED',
+      parameters: { contract: 'AUTO' },
+    })
+    const stockSetup = stockMessages.find((message) => message.type === 'FEED_SETUP')
     expect(stockSetup).toMatchObject({
       channel: 1,
       acceptAggregationPeriod: 1,
@@ -203,6 +217,30 @@ describe('dxLink websocket transport', () => {
     )
   })
 
+  it('removes a stale cache key of a symbol only when its last key expires', async () => {
+    const base = 'S:TWO_KEYS'
+    server.setFeedData('Quote', base, [
+      feedDataFrame('Quote', quoteRow(base, SIDE_TIME, SIDE_TIME + 100, 100.5, 101.5, 10, 20)),
+    ])
+    const quoteForKey = (extra: Record<string, unknown> = {}) => ({
+      endpoint: 'stock_quotes',
+      base,
+      quote: 'USD',
+      ...extra,
+    })
+
+    await requestJson(quoteForKey())
+    await flushFrames(testAdapter, 55000)
+    await requestJson(quoteForKey({ requireVolume: true }))
+    // The first key expires at t=60s while the second key is still desired.
+    await flushFrames(testAdapter, 6000)
+    expect(server.removed()).not.toContainEqual({ symbol: base, type: 'Quote' })
+
+    // The second key expires at t=115s; the symbol now has no consumer.
+    await flushFrames(testAdapter, 60000)
+    expect(server.removed()).toContainEqual({ symbol: base, type: 'Quote' })
+  })
+
   it('sends KEEPALIVE on channel 0 at the configured interval', async () => {
     const count = () => server.clientMessages.filter((m) => m.type === 'KEEPALIVE').length
     const before = count()
@@ -213,14 +251,47 @@ describe('dxLink websocket transport', () => {
       .forEach((m) => expect(m.channel).toBe(0))
   })
 
-  it('reconnects on TIMEOUT but not on informational ERROR frames', async () => {
+  it('counts every provider ERROR type, reconnecting on TIMEOUT only', async () => {
+    const symbol = 'ERRORS:USLF24'
+    server.setFeedData('Trade', symbol, [
+      feedDataFrame('Trade', tradeRow('Trade', symbol, SIDE_TIME + 6000, 100.25)),
+    ])
+    await requestJson({ endpoint: 'stock', from: symbol, to: 'USD', transport: 'ws' })
+    const connection = connectionOf('Trade')
+
+    type CounterSnapshot = {
+      values: { labels: { message?: string }; value: number }[]
+    }
+    const errorCount = async (message: string): Promise<number> => {
+      const counter = metrics.get('wsConnectionErrors') as unknown as {
+        get: () => Promise<CounterSnapshot>
+      }
+      const snapshot = await counter.get()
+      return snapshot.values
+        .filter((value) => value.labels.message === message)
+        .reduce((sum, value) => sum + value.value, 0)
+    }
+
     const setupsBefore = server.countByType('SETUP')
-    server.push({ type: 'ERROR', channel: 0, error: 'UNAUTHORIZED', message: 'test' })
-    await flushFrames(testAdapter, 2000)
+    const informational = [
+      'UNSUPPORTED_PROTOCOL',
+      'UNAUTHORIZED',
+      'INVALID_MESSAGE',
+      'BAD_ACTION',
+      'UNKNOWN',
+    ]
+    for (const error of informational) {
+      const before = await errorCount(error)
+      server.pushTo(connection, { type: 'ERROR', channel: 0, error, message: 'test' })
+      await flushFrames(testAdapter, 1500)
+      expect(await errorCount(error)).toBe(before + 1)
+    }
     expect(server.countByType('SETUP')).toBe(setupsBefore)
 
-    server.push({ type: 'ERROR', channel: 0, error: 'TIMEOUT', message: 'test' })
+    const timeoutBefore = await errorCount('TIMEOUT')
+    server.pushTo(connection, { type: 'ERROR', channel: 0, error: 'TIMEOUT', message: 'test' })
     expect(await awaitWs(testAdapter, () => server.countByType('SETUP') > setupsBefore)).toBe(true)
+    expect(await errorCount('TIMEOUT')).toBe(timeoutBefore + 1)
   })
 
   it('re-handshakes and resubscribes after CHANNEL_CLOSED', async () => {
@@ -289,7 +360,7 @@ describe('dxLink websocket transport', () => {
       transport: 'ws',
     })
     expect(response.statusCode).toBe(502)
-    expect(response.json().errorMessage).toBe(`Price: ${price} for ${symbol} is invalid.`)
+    expect(response.json().errorMessage).toBe('Price is invalid.')
   })
 
   it('treats null, empty and whitespace sizes as null and invalid text as null', async () => {
