@@ -137,6 +137,16 @@ describe('websocket', () => {
       expect(response.statusCode).toBe(400)
     })
 
+    it('should accept a plain symbol that an override maps to the lo-tech spot symbol', async () => {
+      const response = await testAdapter.request({
+        ...dataMarkPriceSpot,
+        base: 'BTCUSDT',
+        overrides: { 'lo-tech': { BTCUSDT: 'BTC-USDT:SPOT' } },
+      })
+      expect(response.statusCode).toBe(200)
+      expect(response.json().data).toEqual({ mid: 100, bid: 99, ask: 101 })
+    })
+
     it('should reject a spot symbol requested without the spot type', async () => {
       const response = await testAdapter.request({
         exchange: 'binance',

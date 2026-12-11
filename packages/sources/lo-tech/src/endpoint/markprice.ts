@@ -94,18 +94,7 @@ export const endpoint = new MarkPriceEndpoint({
         message: 'FUTURES_API_KEY must be set in the environment to use the `markprice` endpoint',
       })
     }
-    const { base, type, quote_normalisation } = req.requestContext.data
-    // `type` decides how the topic is subscribed (quote currency) and how responses are keyed, so it
-    // has to agree with the symbol. Spot symbols are lo:tech's own form (BTC-USDT:SPOT), passed as is.
-    if ((type === 'top_of_book_spot') !== isSpotSymbol(base)) {
-      throw new AdapterError({
-        statusCode: 400,
-        message:
-          type === 'top_of_book_spot'
-            ? `'${base}' is not a lo:tech spot symbol, expected the form BASE-QUOTE:SPOT (e.g. BTC-USDT:SPOT)`
-            : `'${base}' is a spot symbol, set type to top_of_book_spot`,
-      })
-    }
+    const { type, quote_normalisation } = req.requestContext.data
     if (type === 'top_of_book_spot' && quote_normalisation !== false) {
       throw new AdapterError({
         statusCode: 400,
@@ -118,6 +107,22 @@ export const endpoint = new MarkPriceEndpoint({
     (req) => {
       req.requestContext.data.exchange = req.requestContext.data.exchange.toLowerCase()
       req.requestContext.data.base = req.requestContext.data.base.toUpperCase()
+    },
+    // Runs after the symbol overrider (which runs first), so `base` is the symbol that will be
+    // subscribed. `type` decides how the topic is subscribed (quote currency) and how responses are
+    // keyed, so it has to agree with the symbol. Spot symbols are lo:tech's own form
+    // (BTC-USDT:SPOT), passed as is, either directly or through an `overrides` entry.
+    (req) => {
+      const { base, type } = req.requestContext.data
+      if ((type === 'top_of_book_spot') !== isSpotSymbol(base)) {
+        throw new AdapterError({
+          statusCode: 400,
+          message:
+            type === 'top_of_book_spot'
+              ? `'${base}' is not a lo:tech spot symbol, expected the form BASE-QUOTE:SPOT (e.g. BTC-USDT:SPOT)`
+              : `'${base}' is a spot symbol, set type to top_of_book_spot`,
+        })
+      }
     },
   ],
 })
