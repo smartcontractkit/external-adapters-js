@@ -1,6 +1,6 @@
 # TICKERLAYER
 
-![1.4.0](https://img.shields.io/github/package-json/v/smartcontractkit/external-adapters-js?filename=packages/sources/tickerlayer/package.json) ![v3](https://img.shields.io/badge/framework%20version-v3-blueviolet)
+![1.5.0](https://img.shields.io/github/package-json/v/smartcontractkit/external-adapters-js?filename=packages/sources/tickerlayer/package.json) ![v3](https://img.shields.io/badge/framework%20version-v3-blueviolet)
 
 This document was generated automatically. Please see [README Generator](../../scripts#readme-generator) for more info.
 
@@ -89,11 +89,12 @@ Request:
 
 ### Input Params
 
-| Required? |   Name   | Aliases  |                 Description                  |  Type  |                           Options                            | Default | Depends On | Not Valid With |
-| :-------: | :------: | :------: | :------------------------------------------: | :----: | :----------------------------------------------------------: | :-----: | :--------: | :------------: |
-|    ✅     | exchange |          | The exchange to obtain the market price from | string | `aster`, `binance`, `bybit`, `hyperliquid`, `lighter`, `okx` |         |            |                |
-|    ✅     |   base   | `symbol` |   The symbol of the base quote asset pair    | string |                                                              |         |            |                |
-|    ✅     |   type   |          |       The type of the price to obtain        | string |              `mark_price`, `top_of_book_perps`               |         |            |                |
+| Required? |        Name         | Aliases  |                                                                                                                     Description                                                                                                                     |  Type   |                           Options                            | Default | Depends On | Not Valid With |
+| :-------: | :-----------------: | :------: | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :-----: | :----------------------------------------------------------: | :-----: | :--------: | :------------: |
+|    ✅     |      exchange       |          |                                                                                                    The exchange to obtain the market price from                                                                                                     | string  | `aster`, `binance`, `bybit`, `hyperliquid`, `lighter`, `okx` |         |            |                |
+|    ✅     |        base         | `symbol` |                                                                                                       The symbol of the base quote asset pair                                                                                                       | string  |                                                              |         |            |                |
+|    ✅     |        type         |          |                                                                          The type of the price to obtain. `top_of_book_spot` is only available for the `binance` exchange                                                                           | string  |    `mark_price`, `top_of_book_perps`, `top_of_book_spot`     |         |            |                |
+|           | quote_normalisation |          | Whether the provider converts books to USD. `false` serves the venue books in their own currency (e.g. USDT). `top_of_book_spot` is only available native, so it requires `false`; `mark_price` is only available normalized, so it requires `true` | boolean |                                                              | `true`  |            |                |
 
 ### Example
 
@@ -105,7 +106,8 @@ Request:
     "endpoint": "markprice",
     "exchange": "binance",
     "base": "BTCUSDT",
-    "type": "mark_price"
+    "type": "mark_price",
+    "quote_normalisation": true
   }
 }
 ```

@@ -1,6 +1,6 @@
 {
   "name": "@chainlink/external-adapters-js",
-  "version": "1.457.0",
+  "version": "1.458.0",
   "license": "MIT",
   "private": true,
   "workspaces": [
