@@ -17,6 +17,7 @@ describe('websocket', () => {
   let mockWsServerUs: MockWebsocketServer | undefined
   let mockWsServerFutures: MockWebsocketServer | undefined
   let mockWsServerMarkPrice: MockWebsocketServer | undefined
+  const markPriceTopics: { connection: number; topic: Record<string, unknown> }[] = []
   let testAdapter: TestAdapter
   const wsEndpoint = 'ws://localhost:9090'
   const wsEndpointAsia = 'ws://localhost:9090/asia'
@@ -50,6 +51,14 @@ describe('websocket', () => {
     endpoint: 'markprice',
   }
 
+  const dataMarkPriceSpot = {
+    exchange: 'binance',
+    base: 'BTC-USDT:SPOT',
+    type: 'top_of_book_spot',
+    quote_normalisation: false,
+    endpoint: 'markprice',
+  }
+
   beforeAll(async () => {
     oldEnv = JSON.parse(JSON.stringify(process.env))
     process.env['ASIA_WS_API_ENDPOINT'] = wsEndpointAsia
@@ -63,7 +72,7 @@ describe('websocket', () => {
     mockWsServerAsia = mockWebsocketServer(wsEndpointAsia, symbolAsia)
     mockWsServerUs = mockWebsocketServer(wsEndpointUs, symbolUs)
     mockWsServerFutures = mockFuturesWebsocketServer(wsEndpointFutures)
-    mockWsServerMarkPrice = mockMarkPriceWebsocketServer(wsEndpointMarkPrice, symbolMarkPrice)
+    mockWsServerMarkPrice = mockMarkPriceWebsocketServer(wsEndpointMarkPrice, markPriceTopics)
 
     const adapter = (await import('./../../src')).adapter
     testAdapter = await TestAdapter.startWithMockedCache(adapter, {
@@ -77,7 +86,8 @@ describe('websocket', () => {
     await testAdapter.request(dataStockQuotesUs)
     await testAdapter.request(dataCmeFutures)
     await testAdapter.request(dataMarkPrice)
-    await testAdapter.waitForCache(4)
+    await testAdapter.request(dataMarkPriceSpot)
+    await testAdapter.waitForCache(5)
   })
 
   afterAll(async () => {
@@ -114,6 +124,52 @@ describe('websocket', () => {
       const response = await testAdapter.request(dataMarkPrice)
       expect(response.statusCode).toBe(200)
       expect(response.json()).toMatchSnapshot()
+    })
+
+    it('should return the spot top of book mid price for a lo-tech spot symbol', async () => {
+      const response = await testAdapter.request(dataMarkPriceSpot)
+      expect(response.statusCode).toBe(200)
+      expect(response.json()).toMatchSnapshot()
+    })
+
+    it('should reject a spot request that is not in the lo-tech symbol format', async () => {
+      const response = await testAdapter.request({ ...dataMarkPriceSpot, base: 'BTCUSDT' })
+      expect(response.statusCode).toBe(400)
+    })
+
+    it('should reject a spot symbol requested without the spot type', async () => {
+      const response = await testAdapter.request({
+        exchange: 'binance',
+        base: 'BTC-USDT:SPOT',
+        endpoint: 'markprice',
+      })
+      expect(response.statusCode).toBe(400)
+    })
+
+    it('should keep native and normalized perpetuals of a symbol on separate connections', async () => {
+      const native = { ...dataMarkPrice, quote_normalisation: false }
+      await testAdapter.request(native)
+      await testAdapter.waitForCache(6)
+
+      const forSymbol = (usd: boolean) =>
+        markPriceTopics.filter(
+          (t) => t.topic['symbol'] === symbolMarkPrice && (t.topic['quote'] === 'USD') === usd,
+        )
+      expect(forSymbol(true)).toHaveLength(1)
+      expect(forSymbol(false)).toHaveLength(1)
+      expect(forSymbol(true)[0].connection).not.toBe(forSymbol(false)[0].connection)
+
+      const response = await testAdapter.request(native)
+      expect(response.statusCode).toBe(200)
+      expect(response.json().data).toEqual({ mid: 100, bid: 99, ask: 101 })
+    })
+
+    it.each([
+      ['true', true],
+      ['unset (defaults to true)', undefined],
+    ])('should reject spot with quote_normalisation %s', async (_label, quote_normalisation) => {
+      const response = await testAdapter.request({ ...dataMarkPriceSpot, quote_normalisation })
+      expect(response.statusCode).toBe(400)
     })
 
     it('should return an error when the exchange does not match a configured venue', async () => {

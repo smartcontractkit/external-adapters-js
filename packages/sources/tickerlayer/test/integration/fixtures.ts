@@ -142,3 +142,50 @@ export const mockStockQuotesWebsocketServer = (URL: string): MockWebsocketServer
 
   return mockWsServer
 }
+
+// Source-level frame for the Binance spot reference book (pv_07)
+export const mockSpotQuoteWebsocketServer = (
+  URL: string,
+  // every subscribe message received, with the index of the connection it arrived on
+  received: { connection: number; message: Record<string, unknown> }[] = [],
+): MockWebsocketServer => {
+  const mockWsServer = new MockWebsocketServer(URL, { mock: false })
+  let connections = 0
+  mockWsServer.on('connection', (socket) => {
+    const connection = connections++
+    socket.on('message', (raw) => {
+      received.push({ connection, message: JSON.parse(String(raw)) })
+      // a perpetual source row and a composite row for the same symbol must be ignored
+      socket.send(
+        JSON.stringify({
+          type: 'venue_quote',
+          channel: 'perpetuals.quotes',
+          asset: 'perpetuals',
+          symbol: 'BTCUSDT',
+          source_id: 'pv_01',
+          market_type: 'perpetual',
+          bid: '1',
+          ask: '3',
+          ts: 1999999,
+        }),
+      )
+      socket.send(
+        JSON.stringify({
+          type: 'venue_quote',
+          channel: 'perpetuals.quotes',
+          asset: 'perpetuals',
+          symbol: 'BTCUSDT',
+          source_id: 'pv_07',
+          venue_symbol: 'BTCUSDT',
+          native_currency: 'USDT',
+          market_type: 'spot',
+          bid: '4999',
+          ask: '5001',
+          ts: 1999999,
+        }),
+      )
+    })
+  })
+
+  return mockWsServer
+}

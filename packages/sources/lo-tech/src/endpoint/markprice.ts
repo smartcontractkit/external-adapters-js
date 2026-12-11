@@ -3,7 +3,9 @@ import { TransportRoutes } from '@chainlink/external-adapter-framework/transport
 import { InputParameters } from '@chainlink/external-adapter-framework/validation'
 import { AdapterError } from '@chainlink/external-adapter-framework/validation/error'
 import { config, getVenues } from '../config'
-import { MarkPriceSocketTransport } from '../transport/markprice'
+import { isNativeMode, isSpotSymbol, MarkPriceSocketTransport } from '../transport/markprice'
+
+const topOfBookTypes = ['top_of_book_perps', 'top_of_book_spot']
 
 export const inputParameters = new InputParameters(
   {
@@ -18,11 +20,34 @@ export const inputParameters = new InputParameters(
       required: true,
       type: 'string',
     },
+    type: {
+      description:
+        'The type of the price to obtain. `top_of_book_spot` requires `base` in the lo:tech spot format, e.g. BTC-USDT:SPOT',
+      required: false,
+      type: 'string',
+      default: 'top_of_book_perps',
+      options: topOfBookTypes,
+    },
+    quote_normalisation: {
+      description:
+        'Whether the provider converts perpetual books to USD. `false` serves them in the venue currency (e.g. USDT). Spot is only available native, so it requires `false`',
+      required: false,
+      type: 'boolean',
+      default: true,
+    },
   },
   [
     {
       exchange: 'binance',
       base: 'S|NVDA-USDT:PERP:LINEAR',
+      type: 'top_of_book_perps',
+      quote_normalisation: true,
+    },
+    {
+      exchange: 'binance',
+      base: 'BTC-USDT:SPOT',
+      type: 'top_of_book_spot',
+      quote_normalisation: false,
     },
   ],
 )
@@ -47,23 +72,44 @@ class MarkPriceEndpoint extends AdapterEndpoint<BaseEndpointTypes> {
     adapterSettings: BaseEndpointTypes['Settings'],
   ): Promise<void> {
     getVenues(adapterSettings.PERPETUALS_VENUE).forEach((venue) => {
-      this.transportRoutes.register(venue, new MarkPriceSocketTransport(venue))
+      this.transportRoutes.register(venue, new MarkPriceSocketTransport(venue, false))
+      this.transportRoutes.register(`${venue}native`, new MarkPriceSocketTransport(venue, true))
     })
     await super.initialize(adapterName, dependencies, adapterSettings)
   }
 }
 
-// Currently only supports TOP_OF_BOOK
+// Only supports TOP_OF_BOOK, for perpetuals and spot. Each venue has a websocket per quote mode
+// (transport names can only be lowercase letters, hence `<venue>native`)
 export const endpoint = new MarkPriceEndpoint({
   name: 'markprice',
   transportRoutes: new TransportRoutes<BaseEndpointTypes>(),
-  customRouter: (req) => req.requestContext.data.exchange.toLowerCase(),
+  customRouter: ({ requestContext: { data } }) =>
+    `${data.exchange.toLowerCase()}${isNativeMode(data) ? 'native' : ''}`,
   inputParameters,
-  customInputValidation: (_, settings): undefined => {
+  customInputValidation: (req, settings): undefined => {
     if (!settings.FUTURES_API_KEY) {
       throw new AdapterError({
         statusCode: 500,
         message: 'FUTURES_API_KEY must be set in the environment to use the `markprice` endpoint',
+      })
+    }
+    const { base, type, quote_normalisation } = req.requestContext.data
+    // `type` decides how the topic is subscribed (quote currency) and how responses are keyed, so it
+    // has to agree with the symbol. Spot symbols are lo:tech's own form (BTC-USDT:SPOT), passed as is.
+    if ((type === 'top_of_book_spot') !== isSpotSymbol(base)) {
+      throw new AdapterError({
+        statusCode: 400,
+        message:
+          type === 'top_of_book_spot'
+            ? `'${base}' is not a lo:tech spot symbol, expected the form BASE-QUOTE:SPOT (e.g. BTC-USDT:SPOT)`
+            : `'${base}' is a spot symbol, set type to top_of_book_spot`,
+      })
+    }
+    if (type === 'top_of_book_spot' && quote_normalisation !== false) {
+      throw new AdapterError({
+        statusCode: 400,
+        message: 'top_of_book_spot is only available native, set quote_normalisation to false',
       })
     }
     return
