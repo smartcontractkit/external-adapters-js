@@ -22,17 +22,18 @@ export const settingsDefinition = {
     default: 1,
     sensitive: false,
   },
-  BASE_RPC_URL: {
-    description: 'RPC URL of a Mainnet Base node',
+  BASE_NETWORK_RPC_URL: {
+    description: 'RPC URL of a Base node. ${NETWORK} should be "mainnet" or "testnet".',
     type: 'string',
-    default: '',
+    required: true,
+    variablePlaceholder: 'NETWORK',
     sensitive: true,
   },
-  BASE_RPC_CHAIN_ID: {
-    description: 'The chain id to connect to',
+  BASE_NETWORK_CHAIN_ID: {
+    description: 'The chain id to connect to. ${NETWORK} should be "mainnet" or "testnet".',
     type: 'number',
-    default: 8453,
-    sensitive: false,
+    required: true,
+    variablePlaceholder: 'NETWORK',
   },
   ROBINHOOD_NETWORK_RPC_URL: {
     description:
