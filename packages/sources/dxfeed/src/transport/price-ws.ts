@@ -1,6 +1,6 @@
 import { BaseEndpointTypes } from '../endpoint/price'
-import { DxLinkEvent, DxLinkEventType, DxLinkTransport, eventTimeOf } from './dxlink'
-import { toNumber } from './utils'
+import { DxLinkEvent, DxLinkEventType, DxLinkTransport } from './dxlink'
+import { parseNumber } from './utils'
 
 // Session-agnostic by design: price has no session parameter, so the newest
 // provider time wins across Trade and TradeETH. After a restart a regular
@@ -20,8 +20,8 @@ export class PriceTransport extends DxLinkTransport<BaseEndpointTypes> {
 
   protected parseEvent(event: DxLinkEvent) {
     const base = event.eventSymbol
-    const price = toNumber(event.price)
-    if (price === null) {
+    const price = parseNumber(event.price)
+    if (price === null || !Number.isFinite(price) || price <= 0) {
       return [
         {
           params: { base },
@@ -33,13 +33,26 @@ export class PriceTransport extends DxLinkTransport<BaseEndpointTypes> {
       ]
     }
 
+    const time = parseNumber(event.time)
+    if (time !== null && !Number.isFinite(time)) {
+      return [
+        {
+          params: { base },
+          response: {
+            statusCode: 502,
+            errorMessage: `Time: ${event.time} for ${base} is invalid.`,
+          },
+        },
+      ]
+    }
+
     return [
       {
         params: { base },
         response: {
           result: price,
           data: { result: price },
-          timestamps: { providerIndicatedTimeUnixMs: eventTimeOf(event) ?? undefined },
+          timestamps: { providerIndicatedTimeUnixMs: time ?? undefined },
         },
       },
     ]

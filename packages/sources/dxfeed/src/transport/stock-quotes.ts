@@ -1,7 +1,7 @@
 import { ProviderResult } from '@chainlink/external-adapter-framework/util'
 import { BaseEndpointTypes } from '../endpoint/stock-quotes'
-import { DxLinkEvent, DxLinkTransport, DxLinkTransportTypes, eventTimeOf } from './dxlink'
-import { toNumber } from './utils'
+import { DxLinkEvent, DxLinkTransport, DxLinkTransportTypes } from './dxlink'
+import { parseNumber } from './utils'
 
 type ParsedResult = ProviderResult<DxLinkTransportTypes<BaseEndpointTypes>>
 type ParsedResponse = ParsedResult['response']
@@ -10,26 +10,54 @@ type PriceResult =
   | { kind: 'valid'; bid: number; ask: number }
   | { kind: 'invalid'; message: string }
 
+/** The Quote event has one time per side; the quote's time is the newer side. */
+const quoteTime = (event: DxLinkEvent): number | null => {
+  const bidTime = parseNumber(event.bidTime)
+  const askTime = parseNumber(event.askTime)
+  if (bidTime === null) {
+    return askTime
+  }
+  if (askTime === null) {
+    return bidTime
+  }
+  return Math.max(bidTime, askTime)
+}
+
+const emitQuoteVariants = (
+  base: string,
+  variants: boolean[],
+  normal: ParsedResponse,
+  requireVolume: ParsedResponse,
+): ParsedResult[] =>
+  variants.flatMap((isOvernight) => [
+    { params: { base, isOvernight, requireVolume: false }, response: normal },
+    { params: { base, isOvernight, requireVolume: true }, response: requireVolume },
+  ])
+
 export class StockQuotesTransport extends DxLinkTransport<BaseEndpointTypes> {
   constructor() {
     super(['Quote'])
+  }
+
+  protected eventTimeOf(event: DxLinkEvent): number | null {
+    return quoteTime(event)
   }
 
   protected parseEvent(event: DxLinkEvent) {
     const base = event.eventSymbol
     const overnight = event.bidExchangeCode === 'O' && event.askExchangeCode === 'O'
     const variants = overnight ? [false, true] : [false]
-    const emit = (normal: ParsedResponse, requireVolume: ParsedResponse): ParsedResult[] =>
-      variants.flatMap((isOvernight) => [
-        { params: { base, isOvernight, requireVolume: false }, response: normal },
-        { params: { base, isOvernight, requireVolume: true }, response: requireVolume },
-      ])
 
-    const time = eventTimeOf(event)
     const prices = parsePrices(event)
     if (prices.kind === 'invalid') {
       const error = { statusCode: 502, errorMessage: prices.message }
-      return emit(error, error)
+      return emitQuoteVariants(base, variants, error, error)
+    }
+
+    const time = quoteTime(event)
+    if (time !== null && !Number.isFinite(time)) {
+      const error = { statusCode: 502, errorMessage: `Timestamps for ${base} are invalid.` }
+      return emitQuoteVariants(base, variants, error, error)
     }
 
     const midPrice = (prices.bid + prices.ask) / 2
@@ -55,14 +83,21 @@ export class StockQuotesTransport extends DxLinkTransport<BaseEndpointTypes> {
           }
         : response
 
-    return emit(response, requireVolumeResponse)
+    return emitQuoteVariants(base, variants, response, requireVolumeResponse)
   }
 }
 
 const parsePrices = (event: DxLinkEvent): PriceResult => {
-  const bid = toNumber(event.bidPrice)
-  const ask = toNumber(event.askPrice)
-  if (bid === null || ask === null || bid <= 0 || ask <= 0) {
+  const bid = parseNumber(event.bidPrice)
+  const ask = parseNumber(event.askPrice)
+  if (
+    bid === null ||
+    ask === null ||
+    !Number.isFinite(bid) ||
+    !Number.isFinite(ask) ||
+    bid <= 0 ||
+    ask <= 0
+  ) {
     return {
       kind: 'invalid',
       message: `Bid price: ${event.bidPrice} or Ask price: ${event.askPrice} for ${event.eventSymbol} is invalid.`,
@@ -84,8 +119,11 @@ const parsePrices = (event: DxLinkEvent): PriceResult => {
 }
 
 const volumeOrNull = (value: unknown): number | null => {
-  const parsed = toNumber(value)
-  return parsed !== null && parsed >= 0 ? parsed : null
+  const parsed = parseNumber(value)
+  if (parsed === null || !Number.isFinite(parsed) || parsed < 0) {
+    return null
+  }
+  return parsed
 }
 
 export const transport = new StockQuotesTransport()

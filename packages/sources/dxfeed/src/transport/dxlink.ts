@@ -12,7 +12,7 @@ import {
 } from '@chainlink/external-adapter-framework/util'
 import { TypeFromDefinition } from '@chainlink/external-adapter-framework/validation/input-params'
 import type { config } from '../config'
-import { toNumber } from './utils'
+import { parseNumber } from './utils'
 
 const logger = makeLogger('DxLinkTransport')
 
@@ -36,11 +36,30 @@ const CHANNEL_REQUEST_MESSAGE = {
   parameters: { contract: 'AUTO' },
 }
 
+const TRADE_FIELDS = [
+  'eventType',
+  'eventSymbol',
+  'time',
+  'price',
+  'size',
+  'sequence',
+  'exchangeCode',
+  'change',
+  'dayVolume',
+  'dayTurnover',
+  'tickDirection',
+  'extendedTradingHours',
+]
+
+// The Quote event has no single time field; the provider publishes the two
+// sides' times instead.
 const EVENT_FIELDS = {
   Quote: [
     'eventType',
     'eventSymbol',
-    'time',
+    'eventTime',
+    'bidTime',
+    'askTime',
     'bidPrice',
     'askPrice',
     'bidSize',
@@ -48,8 +67,8 @@ const EVENT_FIELDS = {
     'bidExchangeCode',
     'askExchangeCode',
   ],
-  Trade: ['eventType', 'eventSymbol', 'time', 'price'],
-  TradeETH: ['eventType', 'eventSymbol', 'time', 'price'],
+  Trade: TRADE_FIELDS,
+  TradeETH: TRADE_FIELDS,
 }
 
 export type DxLinkEventType = keyof typeof EVENT_FIELDS
@@ -57,8 +76,6 @@ export type DxLinkEventType = keyof typeof EVENT_FIELDS
 export type DxLinkEvent = {
   eventType: DxLinkEventType
   eventSymbol: string
-  eventTime?: number
-  time?: number
   [field: string]: unknown
 }
 
@@ -101,20 +118,123 @@ const parseMessage = (data: WebSocket.Data): DxLinkMessage | undefined => {
   }
 }
 
-const compactFields = (
-  message: DxLinkMessage,
-  eventTypes: DxLinkEventType[],
-): Map<string, string[]> | undefined => {
-  if (message.dataFormat !== COMPACT) {
-    return undefined
-  }
-  const entries = Object.entries(message.eventFields ?? {}) as [string, string[]][]
-  const fields = new Map(entries.filter(([, value]) => Array.isArray(value) && value.length > 0))
-  return eventTypes.every((type) => fields.has(type)) ? fields : undefined
+/**
+ * The event layouts that a FEED_CONFIG announces. A type with an empty or
+ * non-list layout is not part of the map, so the previous layout for that type
+ * stays in force.
+ */
+const announcedFields = (message: DxLinkMessage): Map<string, string[]> => {
+  const fields = new Map<string, string[]>()
+  Object.entries(message.eventFields ?? {}).forEach(([eventType, list]) => {
+    if (Array.isArray(list) && list.length > 0) {
+      fields.set(eventType, list)
+    }
+  })
+  return fields
 }
 
-export const eventTimeOf = (event: DxLinkEvent): number | null =>
-  toNumber(event.time) ?? toNumber(event.eventTime)
+/**
+ * The dxLink handshake: SETUP, CHANNEL_REQUEST, FEED_SETUP, then the first
+ * COMPACT FEED_CONFIG marks the connection ready. The provider sends per-type
+ * FEED_CONFIGs after the subscriptions, so readiness does not wait for them.
+ */
+class HandshakeGate {
+  readonly done: Promise<Map<string, string[]>>
+  private stage: HandshakeStage = 'setup'
+  private settled = false
+  private timer?: NodeJS.Timeout
+  private resolveDone!: (fields: Map<string, string[]>) => void
+  private rejectDone!: (error: Error) => void
+  private readonly onClose = () => this.fail(new Error('dxLink connection closed during handshake'))
+  private readonly onMessage = (event: WebSocket.MessageEvent) => this.handleMessage(event)
+
+  constructor(
+    private readonly connection: WebSocket,
+    private readonly eventTypes: DxLinkEventType[],
+    timeoutMs: number,
+  ) {
+    this.done = new Promise<Map<string, string[]>>((resolve, reject) => {
+      this.resolveDone = resolve
+      this.rejectDone = reject
+    })
+    this.connection.addEventListener('message', this.onMessage)
+    this.connection.addEventListener('close', this.onClose)
+    this.timer = setTimeout(() => this.fail(new Error('dxLink handshake timed out')), timeoutMs)
+    this.send(SETUP_MESSAGE)
+  }
+
+  private handleMessage(event: WebSocket.MessageEvent): void {
+    const message = parseMessage(event.data)
+    if (!message) {
+      return
+    }
+    switch (message.type) {
+      case 'ERROR':
+        this.fail(new Error(`dxLink handshake failed: ${message.error} ${message.message}`))
+        return
+      case 'AUTH_STATE':
+        if (message.state === 'UNAUTHORIZED') {
+          this.fail(new Error('dxLink handshake unauthorized'))
+        }
+        return
+      case 'SETUP':
+        if (this.stage === 'setup') {
+          this.stage = 'channel'
+          this.send(CHANNEL_REQUEST_MESSAGE)
+        }
+        return
+      case 'CHANNEL_OPENED':
+        if (this.stage === 'channel' && message.channel === FEED_CHANNEL) {
+          this.stage = 'feed'
+          this.send(feedSetupMessage(this.eventTypes))
+        }
+        return
+      case 'FEED_CONFIG':
+        if (this.stage !== 'feed' || message.channel !== FEED_CHANNEL) {
+          return
+        }
+        if (message.dataFormat !== COMPACT) {
+          this.fail(new Error('dxLink FEED_CONFIG is not COMPACT'))
+          return
+        }
+        this.succeed(announcedFields(message))
+        return
+      case 'CHANNEL_CLOSED':
+        this.fail(new Error(`dxLink channel ${message.channel} closed during handshake`))
+    }
+  }
+
+  private succeed(fields: Map<string, string[]>): void {
+    if (this.settled) {
+      return
+    }
+    this.settled = true
+    this.stopListening()
+    this.resolveDone(fields)
+  }
+
+  private fail(error: Error): void {
+    if (this.settled) {
+      return
+    }
+    this.settled = true
+    this.stopListening()
+    this.connection.close(1000)
+    this.rejectDone(error)
+  }
+
+  private stopListening(): void {
+    if (this.timer) {
+      clearTimeout(this.timer)
+    }
+    this.connection.removeEventListener('message', this.onMessage)
+    this.connection.removeEventListener('close', this.onClose)
+  }
+
+  private send(message: object): void {
+    this.connection.send(JSON.stringify(message))
+  }
+}
 
 export abstract class DxLinkTransport<T extends BaseTransportTypes> extends WebSocketTransport<
   DxLinkTransportTypes<T>
@@ -149,84 +269,20 @@ export abstract class DxLinkTransport<T extends BaseTransportTypes> extends WebS
     })
   }
 
-  private handshake(connection: WebSocket, timeoutMs: number): Promise<void> {
-    return new Promise((resolve, reject) => {
-      let stage: HandshakeStage = 'setup'
-      let settled = false
+  /** The provider time of an event, or null when the reply has none. */
+  protected eventTimeOf(event: DxLinkEvent): number | null {
+    return parseNumber(event.time)
+  }
 
-      const settle = (error?: Error) => {
-        if (settled) {
-          return
-        }
-        settled = true
-        clearTimeout(timer)
-        connection.removeEventListener('message', onMessage)
-        connection.removeEventListener('close', onClose)
-        if (!error) {
-          resolve()
-          return
-        }
-        connection.close(1000)
-        reject(error)
-      }
+  private async handshake(connection: WebSocket, timeoutMs: number): Promise<void> {
+    // The field layouts belong to one connection; a reconnect re-learns them.
+    this.fieldsByEventType.clear()
+    const gate = new HandshakeGate(connection, this.eventTypes, timeoutMs)
+    this.mergeAnnouncedFields(await gate.done)
+  }
 
-      const send = (message: object) => connection.send(JSON.stringify(message))
-
-      const advance = (next: HandshakeStage, message: object) => {
-        stage = next
-        send(message)
-      }
-
-      const onClose = () => settle(new Error('dxLink connection closed during handshake'))
-
-      const onMessage = (event: WebSocket.MessageEvent) => {
-        const message = parseMessage(event.data)
-        if (!message) {
-          return
-        }
-        switch (message.type) {
-          case 'ERROR':
-            settle(new Error(`dxLink handshake failed: ${message.error} ${message.message}`))
-            return
-          case 'AUTH_STATE':
-            if (message.state === 'UNAUTHORIZED') {
-              settle(new Error('dxLink handshake unauthorized'))
-            }
-            return
-          case 'SETUP':
-            if (stage === 'setup') {
-              advance('channel', CHANNEL_REQUEST_MESSAGE)
-            }
-            return
-          case 'CHANNEL_OPENED':
-            if (stage === 'channel' && message.channel === FEED_CHANNEL) {
-              advance('feed', feedSetupMessage(this.eventTypes))
-            }
-            return
-          case 'FEED_CONFIG': {
-            if (stage !== 'feed' || message.channel !== FEED_CHANNEL) {
-              return
-            }
-            const fields = compactFields(message, this.eventTypes)
-            if (!fields) {
-              settle(new Error('dxLink FEED_CONFIG is not COMPACT or is missing event fields'))
-              return
-            }
-            this.fieldsByEventType = fields
-            settle()
-            return
-          }
-          case 'CHANNEL_CLOSED':
-            settle(new Error(`dxLink channel ${message.channel} closed during handshake`))
-        }
-      }
-
-      const timer = setTimeout(() => settle(new Error('dxLink handshake timed out')), timeoutMs)
-
-      connection.addEventListener('message', onMessage)
-      connection.addEventListener('close', onClose)
-      send(SETUP_MESSAGE)
-    })
+  private mergeAnnouncedFields(fields: Map<string, string[]>): void {
+    fields.forEach((list, eventType) => this.fieldsByEventType.set(eventType, list))
   }
 
   private handleMessage(message: DxLinkMessage): ProviderResult<DxLinkTransportTypes<T>>[] {
@@ -241,7 +297,10 @@ export abstract class DxLinkTransport<T extends BaseTransportTypes> extends WebS
       case 'CHANNEL_CLOSED':
         return this.reconnect(`dxLink closed channel ${message.channel}`)
       case 'AUTH_STATE':
-        return message.state === 'UNAUTHORIZED' ? this.reconnect('dxLink unauthorized') : []
+        if (message.state === 'UNAUTHORIZED') {
+          logger.warn('dxLink reported an unauthorized feed session')
+        }
+        return []
       case 'ERROR':
         return this.handleProviderError(message)
       default:
@@ -250,18 +309,18 @@ export abstract class DxLinkTransport<T extends BaseTransportTypes> extends WebS
   }
 
   private applyFeedConfig(message: DxLinkMessage): ProviderResult<DxLinkTransportTypes<T>>[] {
-    const fields = compactFields(message, this.eventTypes)
-    if (!fields) {
+    if (message.dataFormat !== COMPACT) {
       logger.warn('dxLink FEED_CONFIG changed to an unsupported format; reconnecting')
       this.wsConnection?.close(1000)
       return []
     }
-    this.fieldsByEventType = fields
+    this.mergeAnnouncedFields(announcedFields(message))
     return []
   }
 
   private handleProviderError(message: DxLinkMessage): ProviderResult<DxLinkTransportTypes<T>>[] {
     logger.warn(`dxLink error: ${message.error} ${message.message}`)
+    // The provider reports its own errors in ERROR frames; count each one.
     metrics
       .get('wsConnectionErrors')
       .labels({ message: message.error ?? 'unknown' })
@@ -279,8 +338,8 @@ export abstract class DxLinkTransport<T extends BaseTransportTypes> extends WebS
   }
 
   private isStale(event: DxLinkEvent): boolean {
-    const time = eventTimeOf(event)
-    if (time === null) {
+    const time = this.eventTimeOf(event)
+    if (time === null || !Number.isFinite(time)) {
       return false
     }
     const latest = this.latestEventTimes.get(event.eventSymbol)
@@ -297,6 +356,7 @@ export abstract class DxLinkTransport<T extends BaseTransportTypes> extends WebS
     desired,
   }: SubscriptionDeltas<TypeFromDefinition<T['Parameters']>>) {
     const desiredSymbols = toSymbols(desired)
+    this.pruneLatestEventTimes(desiredSymbols)
     const add = this.toSubscriptions([...toSymbols(added)])
     const remove = this.toSubscriptions(
       [...toSymbols(stale)].filter((symbol) => !desiredSymbols.has(symbol)),
@@ -312,6 +372,15 @@ export abstract class DxLinkTransport<T extends BaseTransportTypes> extends WebS
         ...(remove.length ? { remove } : {}),
       },
     ]
+  }
+
+  /** Keep the newest-time guard bounded by the symbols that are subscribed now. */
+  private pruneLatestEventTimes(symbols: Set<string>): void {
+    this.latestEventTimes.forEach((_time, symbol) => {
+      if (!symbols.has(symbol)) {
+        this.latestEventTimes.delete(symbol)
+      }
+    })
   }
 
   protected eventTypesForSymbol(symbol: string): DxLinkEventType[] {
@@ -338,7 +407,7 @@ export abstract class DxLinkTransport<T extends BaseTransportTypes> extends WebS
   private decodeRecords(eventType: unknown, values: unknown): DxLinkEvent[] {
     const fields = this.fieldsByEventType.get(eventType as string)
     if (!fields || !Array.isArray(values)) {
-      logger.warn(`Dropping ${eventType} data: field layout unknown`)
+      logger.warn(`Dropping ${String(eventType)} data: field layout unknown`)
       return []
     }
     return splitArrayIntoChunks(values, fields.length)
@@ -352,7 +421,7 @@ export abstract class DxLinkTransport<T extends BaseTransportTypes> extends WebS
       .filter((record) => this.hasSymbol(record))
   }
 
-  private hasSymbol(record: Record<string, unknown>): boolean {
+  private hasSymbol(record: DxLinkEvent): boolean {
     const valid = typeof record.eventSymbol === 'string' && record.eventSymbol.trim().length > 0
     if (!valid) {
       logger.warn(`Dropping ${String(record.eventType)} record without a symbol`)
@@ -362,7 +431,7 @@ export abstract class DxLinkTransport<T extends BaseTransportTypes> extends WebS
 }
 
 const toSymbols = (params: object[]): Set<string> =>
-  new Set(params.map((param) => (param as { base: string }).base.toUpperCase()))
+  new Set(params.map((param) => (param as { base: string }).base))
 
 const stripNul = (value: unknown) =>
   typeof value === 'string' ? value.split('\u0000').join('') : value
