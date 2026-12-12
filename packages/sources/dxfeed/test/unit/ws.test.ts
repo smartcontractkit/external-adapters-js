@@ -1,194 +1,279 @@
-import { LoggerFactoryProvider } from '@chainlink/external-adapter-framework/util'
-import { BaseEndpointTypes } from '../../src/endpoint/stock-quotes'
-import { transport as priceTransport } from '../../src/transport/price-ws'
-import { transport as stockQuotesTransport } from '../../src/transport/stock-quotes'
-import { buildWsTransport } from '../../src/transport/ws'
+/**
+ * dxLink transport tests: handshake, subscriptions, COMPACT decoding, provider
+ * number grammar, keepalive, and reconnect.
+ */
+import { WebSocketClassProvider } from '@chainlink/external-adapter-framework/transports'
+import {
+  mockWebSocketProvider,
+  setEnvVariables,
+  TestAdapter,
+} from '@chainlink/external-adapter-framework/util/testing-utils'
+import FakeTimers, { type InstalledClock } from '@sinonjs/fake-timers'
+import {
+  awaitWs,
+  feedConfigFrame,
+  feedDataFrame,
+  flushFrames,
+  quoteRow,
+  ScriptedDxLinkServer,
+  setDxLinkTestEnv,
+  TRADE_FIELDS,
+  tradeRow,
+} from './fixtures'
 
-// sendMessages logs via the framework logger, which needs a factory set before use.
-LoggerFactoryProvider.set()
+const WS_URL = 'ws://localhost:9092/dxlink'
+const CLOCK_NOW = Date.parse('2026-01-01T00:00:00Z')
+const SIDE_TIME = 1760000002000
+const DEAL_TIME = 1760000003000
 
-type SubMessage = {
-  channel: string
-  data: { add?: Record<string, string[]>; remove?: Record<string, string[]> }
-}
+describe('dxLink websocket transport', () => {
+  let oldEnv: NodeJS.ProcessEnv
+  let server: ScriptedDxLinkServer
+  let testAdapter: TestAdapter
+  let recordedSocketOptions: {
+    url: string
+    options?: { headers?: { Authorization?: string } }
+  }[]
 
-describe('DxFeed WebSocket Transport', () => {
-  let mockConnection: { send: jest.Mock }
-  let transport: ReturnType<typeof buildWsTransport<BaseEndpointTypes>>
+  const quoteRequest = { base: 'TSLA', quote: 'USD', endpoint: 'stock_quotes' }
+  const priceRequest = {
+    endpoint: 'stock',
+    from: 'AAPL',
+    to: 'USD',
+    transport: 'ws',
+    overrides: { dxfeed: { AAPL: 'AAPL:USLF24' } },
+  }
 
-  beforeEach(() => {
-    mockConnection = { send: jest.fn() }
+  const requestJson = async (request: object) => {
+    const response = await testAdapter.request(request)
+    expect(response.statusCode).toBe(200)
+    return response.json()
+  }
 
-    transport = buildWsTransport<BaseEndpointTypes>(
-      (params) => [{ Quote: [params.base.toUpperCase()] }],
-      () => [],
+  const connectionOf = (eventType: string): number => {
+    const connection = server.connectionForFeedSetup(eventType)
+    if (connection === undefined) {
+      throw new Error(`the adapter did not send a FEED_SETUP for ${eventType}`)
+    }
+    return connection
+  }
+
+  beforeAll(async () => {
+    oldEnv = JSON.parse(JSON.stringify(process.env))
+    setDxLinkTestEnv(WS_URL)
+
+    server = new ScriptedDxLinkServer(WS_URL)
+    server.setFeedData('Quote', 'TSLA', [
+      feedDataFrame('Quote', quoteRow('TSLA', SIDE_TIME, SIDE_TIME + 100, 100, 101, 1, 2)),
+    ])
+    server.setFeedData('Trade', 'AAPL:USLF24', [
+      feedDataFrame('Trade', tradeRow('Trade', 'AAPL:USLF24', SIDE_TIME - 2000, 189.98)),
+    ])
+    server.setFeedData('TradeETH', 'AAPL:USLF24', [
+      feedDataFrame('TradeETH', tradeRow('TradeETH', 'AAPL:USLF24', DEAL_TIME, 190.5)),
+    ])
+
+    mockWebSocketProvider(WebSocketClassProvider)
+    recordedSocketOptions = []
+    const MockedSocket = WebSocketClassProvider.get()
+    class RecordingSocket extends MockedSocket {
+      constructor(
+        url: string,
+        protocols?: string | string[],
+        options?: { headers?: { Authorization?: string } },
+      ) {
+        recordedSocketOptions.push({ url, options })
+        super(url, protocols)
+      }
+    }
+    WebSocketClassProvider.set(RecordingSocket)
+
+    const adapter = (await import('./../../src')).adapter
+    adapter.rateLimiting = undefined
+    testAdapter = await TestAdapter.startWithMockedCache(adapter, {
+      clock: FakeTimers.install({ now: CLOCK_NOW }),
+      testAdapter: {} as TestAdapter<never>,
+    })
+
+    await requestJson(quoteRequest)
+    await requestJson(priceRequest)
+    await testAdapter.waitForCache(2)
+  })
+
+  afterAll(async () => {
+    setEnvVariables(oldEnv)
+    server.server.close()
+    ;(testAdapter.clock as InstalledClock | undefined)?.uninstall()
+    await testAdapter.api.close()
+  })
+
+  it('handshakes with Basic auth, subscribes the exact symbols, and merges later layouts', async () => {
+    const expectedAuth = 'Basic ' + Buffer.from('fake-user:fake-pass').toString('base64')
+    recordedSocketOptions.forEach(({ url, options }) => {
+      expect(url).toBe(WS_URL)
+      expect(options?.headers?.Authorization).toBe(expectedAuth)
+    })
+
+    const stock = connectionOf('Quote')
+    expect(
+      server
+        .messagesFor(stock)
+        .slice(0, 3)
+        .map((message) => message.type),
+    ).toEqual(['SETUP', 'CHANNEL_REQUEST', 'FEED_SETUP'])
+
+    expect(server.added()).toEqual(
+      expect.arrayContaining([
+        { symbol: 'AAPL:USLF24', type: 'Trade' },
+        { symbol: 'AAPL:USLF24', type: 'TradeETH' },
+      ]),
     )
+    expect(server.invalidSubscriptionMessages).toEqual([])
+    const batched = server.clientMessages.find((message) =>
+      (message.add ?? []).some((entry) => entry.type === 'TradeETH'),
+    )
+    expect(batched?.add).toEqual(
+      expect.arrayContaining([
+        { symbol: 'AAPL:USLF24', type: 'Trade' },
+        { symbol: 'AAPL:USLF24', type: 'TradeETH' },
+      ]),
+    )
+
+    // A later config for one type must not erase the layout learned for another.
+    server.push(feedConfigFrame({ Trade: TRADE_FIELDS }))
+    server.push(
+      feedDataFrame('TradeETH', tradeRow('TradeETH', 'AAPL:USLF24', DEAL_TIME + 2000, 102.25)),
+    )
+    await flushFrames(testAdapter)
+    expect((await requestJson(priceRequest)).result).toBe(102.25)
   })
 
-  afterEach(() => {
-    jest.clearAllMocks()
+  it('re-handshakes and resubscribes after TIMEOUT or CHANNEL_CLOSED', async () => {
+    const setupsBefore = server.countByType('SETUP')
+    const addsBefore = server.added().length
+    server.push({ type: 'ERROR', channel: 0, error: 'TIMEOUT', message: 'test' })
+    expect(
+      await awaitWs(
+        testAdapter,
+        () => server.countByType('SETUP') > setupsBefore && server.added().length > addsBefore,
+        60000,
+      ),
+    ).toBe(true)
+
+    const setupsAfterTimeout = server.countByType('SETUP')
+    const addsAfterTimeout = server.added().length
+    server.push({ type: 'CHANNEL_CLOSED', channel: 1 })
+    expect(
+      await awaitWs(
+        testAdapter,
+        () =>
+          server.countByType('SETUP') > setupsAfterTimeout &&
+          server.added().length > addsAfterTimeout,
+        60000,
+      ),
+    ).toBe(true)
   })
 
-  describe('heartbeat handler', () => {
-    it('should send heartbeat message when called', () => {
-      ;(transport as any).connectionClientId = 'test-client-id'
-      ;(transport as any).config.handlers.heartbeat(mockConnection)
-
-      expect(mockConnection.send).toHaveBeenCalledWith(
-        '[{"id":1,"clientId":"test-client-id","channel":"/meta/connect","connectionType":"websocket"}]',
-      )
-    })
+  it('decodes COMPACT records in the announced order', async () => {
+    const partial = quoteRow('EDGE', SIDE_TIME + 2000, SIDE_TIME + 2100, 300, 301, 1, 2).slice(
+      0,
+      -1,
+    )
+    server.setFeedData('Quote', 'EDGE', [
+      feedDataFrame(
+        'Quote',
+        quoteRow('EDGE', SIDE_TIME + 1000, SIDE_TIME + 1100, 100, 101, 1, 2),
+        quoteRow('ED\u0000GE', SIDE_TIME + 3000, SIDE_TIME + 3100, 400, 401, 3, 4),
+        partial,
+      ),
+    ])
+    const body = await requestJson({ base: 'EDGE', quote: 'USD', endpoint: 'stock_quotes' })
+    expect(body.data).toMatchObject({ bid_price: 400, ask_price: 401 })
   })
 
-  describe('subscription set collapsing onto a single DP ticker', () => {
-    // The framework's subscription set tracks subscriptions by JSON.stringify-ing the *entire*
-    // validated params object (see StreamingTransport.backgroundHandler), so
-    // {base:'TSLA', requireVolume:false} and {base:'TSLA', requireVolume:true} are two distinct
-    // subscriptions from the framework's point of view. But stock-quotes' formatTicker only looks
-    // at `base`, so both collapse onto the same DxFeed ticker (`Quote: ['TSLA']`). If one of those
-    // params combos expires while the other is still desired, the framework will still ask this
-    // transport to unsubscribe from the shared ticker, killing the feed for the still-active one.
-    it('should not build an unsubscribe message for a ticker still required by another desired subscription', () => {
-      const stillDesired = { base: 'TSLA', requireVolume: false, isOvernight: false }
-      const nowStale = { base: 'TSLA', requireVolume: true, isOvernight: false }
-
-      const messages = stockQuotesTransport.subscriptionMessageBuilder?.({} as any, {
-        desired: [stillDesired],
-        new: [],
-        stale: [nowStale],
-      }) as { channel: string; data: { remove?: Record<string, string[]> } }[][]
-
-      // Each per-subscription builder call yields a batch (one DxFeed protocol frame per
-      // params entry), so flatten one level to inspect the individual sub/unsub operations.
-      const unsubscribesSharedTicker = messages
-        .flat()
-        .some((m) => JSON.stringify(m.data.remove) === JSON.stringify({ Quote: ['TSLA'] }))
-
-      // `stillDesired` (a different full params object, but the same DP ticker) is still in the
-      // desired set, so the shared ticker must not be unsubscribed.
-      expect(unsubscribesSharedTicker).toBe(false)
-    })
-
-    it('should build an unsubscribe message for a ticker that is truly stale (not desired by any params combo)', () => {
-      const nowStale = { base: 'TSLA', requireVolume: true, isOvernight: false }
-
-      const messages = stockQuotesTransport.subscriptionMessageBuilder?.({} as any, {
-        desired: [],
-        new: [],
-        stale: [nowStale],
-      }) as SubMessage[][]
-
-      const removed = messages.flat().filter((m) => m.data.remove)
-      expect(removed).toHaveLength(1)
-      expect(removed[0].data.remove).toEqual({ Quote: ['TSLA'] })
-    })
-
-    it('should build an add message for each new subscription, deduping entries that map to the same ticker', () => {
-      const newSubs = [
-        { base: 'TSLA', requireVolume: false, isOvernight: false },
-        { base: 'TSLA', requireVolume: true, isOvernight: false },
-      ]
-
-      const messages = stockQuotesTransport.subscriptionMessageBuilder?.({} as any, {
-        desired: newSubs,
-        new: newSubs,
-        stale: [],
-      }) as SubMessage[][]
-
-      const added = messages.flat().filter((m) => m.data.add)
-      // Both new params combos map to the same `Quote: ['TSLA']` ticker, so only one add message
-      // should be sent even though there are two new subscriptions.
-      expect(added).toHaveLength(1)
-      expect(added[0].data.add).toEqual({ Quote: ['TSLA'] })
-    })
-
-    it('should build both add and remove messages when a delta has new and stale entries in the same cycle', () => {
-      const newSub = { base: 'AAPL', requireVolume: false, isOvernight: false }
-      const staleSub = { base: 'TSLA', requireVolume: false, isOvernight: false }
-
-      const messages = stockQuotesTransport.subscriptionMessageBuilder?.({} as any, {
-        desired: [newSub],
-        new: [newSub],
-        stale: [staleSub],
-      }) as SubMessage[][]
-
-      const flattened = messages.flat()
-      const added = flattened.filter((m) => m.data.add)
-      const removed = flattened.filter((m) => m.data.remove)
-
-      expect(added).toHaveLength(1)
-      expect(added[0].data.add).toEqual({ Quote: ['AAPL'] })
-      expect(removed).toHaveLength(1)
-      expect(removed[0].data.remove).toEqual({ Quote: ['TSLA'] })
-    })
-
-    it('should return no messages when there are no new or stale subscriptions', () => {
-      const stillDesired = { base: 'TSLA', requireVolume: false, isOvernight: false }
-
-      const messages = stockQuotesTransport.subscriptionMessageBuilder?.({} as any, {
-        desired: [stillDesired],
-        new: [],
-        stale: [],
-      }) as SubMessage[][]
-
-      expect(messages).toHaveLength(0)
-    })
-
-    it('should build add messages for every ticker produced by a multi-ticker formatTicker (price-ws Trade + TradeETH)', () => {
-      const newSub = { base: 'ABNB:USLF24' }
-
-      const messages = priceTransport.subscriptionMessageBuilder?.(
-        {} as any,
-        {
-          desired: [newSub],
-          new: [newSub],
-          stale: [],
-        } as any,
-      ) as SubMessage[][]
-
-      const added = messages.flat().filter((m) => m.data.add)
-      expect(added).toHaveLength(2)
-      expect(added.map((m) => m.data.add)).toEqual(
-        expect.arrayContaining([{ Trade: ['ABNB:USLF24'] }, { TradeETH: ['ABNB:USLF24'] }]),
-      )
-    })
-  })
-
-  describe('sendMessages (WS frame serialization)', () => {
-    it('should serialize each batch produced by the custom builder as its own JSON array frame', async () => {
-      const newSub = { base: 'AAPL', requireVolume: false, isOvernight: false }
-      const staleSub = { base: 'TSLA', requireVolume: false, isOvernight: false }
-
-      ;(stockQuotesTransport as any).connectionClientId = 'test-client-id'
-      const messages = stockQuotesTransport.subscriptionMessageBuilder?.({} as any, {
-        desired: [newSub],
-        new: [newSub],
-        stale: [staleSub],
+  it('applies the provider number grammar to prices and sizes', async () => {
+    const valid: [string, unknown, number][] = [
+      ['GRAMMAR_DECIMAL', '101.25', 101.25],
+      ['GRAMMAR_EXPONENT', '1.5e2', 150],
+      ['GRAMMAR_NUMBER', 101.25, 101.25],
+    ]
+    for (const [symbol, price, expected] of valid) {
+      server.setFeedData('Trade', symbol, [
+        feedDataFrame('Trade', tradeRow('Trade', symbol, SIDE_TIME + 4000, price)),
+      ])
+      const body = await requestJson({
+        endpoint: 'stock',
+        from: symbol,
+        to: 'USD',
+        transport: 'ws',
       })
+      expect(body.result).toBe(expected)
+    }
 
-      ;(stockQuotesTransport as any).wsConnection = mockConnection
+    const invalid: [string, string][] = [
+      ['THOUSANDS', '1,234.5'],
+      ['HEX', '0x10'],
+      ['LEADING_PLUS', '+101.25'],
+    ]
+    for (const [symbol, price] of invalid) {
+      server.setFeedData('Trade', symbol, [
+        feedDataFrame('Trade', tradeRow('Trade', symbol, SIDE_TIME + 5000, price)),
+      ])
+      const response = await testAdapter.request({
+        endpoint: 'stock',
+        from: symbol,
+        to: 'USD',
+        transport: 'ws',
+      })
+      expect(response.statusCode).toBe(502)
+    }
 
-      await stockQuotesTransport.sendMessages({} as any, messages as unknown[])
+    server.setFeedData('Quote', 'SIZE_NULL', [
+      feedDataFrame('Quote', quoteRow('SIZE_NULL', SIDE_TIME, SIDE_TIME, 100.5, 101.5, null, ' ')),
+    ])
+    server.setFeedData('Quote', 'SIZE_TEXT', [
+      feedDataFrame(
+        'Quote',
+        quoteRow('SIZE_TEXT', SIDE_TIME, SIDE_TIME, 100.5, 101.5, 'abc', '1,234.5'),
+      ),
+    ])
+    const nulls = await requestJson({ base: 'SIZE_NULL', quote: 'USD', endpoint: 'stock_quotes' })
+    expect(nulls.data).toMatchObject({ bid_volume: null, ask_volume: null })
+    const text = await requestJson({ base: 'SIZE_TEXT', quote: 'USD', endpoint: 'stock_quotes' })
+    expect(text.data).toMatchObject({ bid_volume: null, ask_volume: null })
+  })
 
-      expect(mockConnection.send).toHaveBeenCalledTimes(2)
-      expect(mockConnection.send).toHaveBeenCalledWith(
-        JSON.stringify([
-          {
-            channel: '/service/sub',
-            data: { remove: { Quote: ['TSLA'] } },
-            clientId: 'test-client-id',
-          },
-        ]),
-      )
-      expect(mockConnection.send).toHaveBeenCalledWith(
-        JSON.stringify([
-          {
-            channel: '/service/sub',
-            data: { add: { Quote: ['AAPL'] } },
-            clientId: 'test-client-id',
-          },
-        ]),
-      )
+  it('removes a stale cache key only when its last key expires', async () => {
+    const base = 'S:TWO_KEYS'
+    server.setFeedData('Quote', base, [
+      feedDataFrame('Quote', quoteRow(base, SIDE_TIME, SIDE_TIME + 100, 100.5, 101.5, 10, 20)),
+    ])
+    const quoteForKey = (extra: Record<string, unknown> = {}) => ({
+      endpoint: 'stock_quotes',
+      base,
+      quote: 'USD',
+      ...extra,
     })
+
+    await requestJson(quoteForKey())
+    await flushFrames(testAdapter, 55000)
+    await requestJson(quoteForKey({ requireVolume: true }))
+    // The first key expires at t=60s while the second key is still desired.
+    await flushFrames(testAdapter, 6000)
+    expect(server.removed()).not.toContainEqual({ symbol: base, type: 'Quote' })
+
+    // The second key expires at t=115s; the symbol now has no consumer.
+    await flushFrames(testAdapter, 60000)
+    expect(server.removed()).toContainEqual({ symbol: base, type: 'Quote' })
+  })
+
+  it('sends KEEPALIVE on channel 0', async () => {
+    const count = () => server.clientMessages.filter((m) => m.type === 'KEEPALIVE').length
+    const before = count()
+    await testAdapter.clock?.tickAsync?.(4 * 5000 + 1000)
+    expect(count() - before).toBeGreaterThanOrEqual(3)
+    server.clientMessages
+      .filter((m) => m.type === 'KEEPALIVE')
+      .forEach((m) => expect(m.channel).toBe(0))
   })
 })

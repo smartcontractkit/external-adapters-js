@@ -1,45 +1,74 @@
 import { BaseEndpointTypes } from '../endpoint/price'
-import { buildWsTransport } from './ws'
+import { DxLinkEvent, DxLinkEventType, DxLinkTransport } from './dxlink'
+import { checkProviderTime, parseNumber } from './utils'
 
-// ["eventSymbol","eventTime","time","timeNanoPart","sequence","exchangeCode","price",
-//  "change","size","dayId","dayVolume","dayTurnover","tickDirection","extendedTradingHours"]
-const eventSymbolIndex = 0
-const timeIndex = 2
-const priceIndex = 6
+type CheckedPriceEvent =
+  | { kind: 'invalid-price' }
+  | { kind: 'invalid-time' }
+  | { kind: 'valid'; price: number; time: ReturnType<typeof checkProviderTime> }
 
-const updatedTime: Record<string, number> = {}
+/**
+ * The price and time checks that decide whether a Trade or TradeETH record is
+ * served. The newest-time guard and the response parser both use this result,
+ * so a record that the parser rejects never advances the guard.
+ */
+const checkPriceEvent = (event: DxLinkEvent): CheckedPriceEvent => {
+  const price = parseNumber(event.price)
+  if (price === null || !Number.isFinite(price) || price <= 0) {
+    return { kind: 'invalid-price' }
+  }
+  const time = checkProviderTime(parseNumber(event.time))
+  if (time.kind === 'invalid') {
+    return { kind: 'invalid-time' }
+  }
+  return { kind: 'valid', price, time }
+}
 
-export const transport = buildWsTransport<BaseEndpointTypes>(
-  (params): Record<string, string[]>[] => {
-    const ticker = params.base.toUpperCase()
+// Session-agnostic by design: price has no session parameter, so the newest
+// provider time wins across Trade and TradeETH. After a restart a regular
+// Trade can be served to an extended/overnight stream until the newer TradeETH
+// replay arrives; the reconnect snapshot burst closes that window. This is
+// incumbent behaviour, not a regression.
+class PriceTransport extends DxLinkTransport<BaseEndpointTypes> {
+  constructor() {
+    // Negotiate both field sets; eventTypesForSymbol gates the subscriptions.
+    super(['Trade', 'TradeETH'])
+  }
 
-    return ticker.includes(':USLF24')
-      ? [{ Trade: [ticker] }, { TradeETH: [ticker] }]
-      : [{ Trade: [ticker] }]
-  },
-  (message) => {
-    const protocol = Array.isArray(message[0].data[0]) ? message[0].data[0][0] : message[0].data[0]
-    if (!['Trade', 'TradeETH'].includes(protocol)) {
-      return []
-    }
+  protected eventTypesForSymbol(symbol: string): DxLinkEventType[] {
+    // Match the incumbent: :USLF24 gets Trade + TradeETH; bare tickers get Trade.
+    return symbol.toUpperCase().includes(':USLF24') ? ['Trade', 'TradeETH'] : ['Trade']
+  }
 
-    const base = message[0].data[1][eventSymbolIndex].toString()
-    const price = Number(message[0].data[1][priceIndex])
-    const time = Number(message[0].data[1][timeIndex])
+  protected eventTimeOf(event: DxLinkEvent): number | null {
+    // Only a record that is served may define the symbol's newest time. A
+    // rejected record must not hide the next valid record that arrives.
+    const checked = checkPriceEvent(event)
+    return checked.kind === 'valid' && checked.time.kind === 'valid' ? checked.time.value : null
+  }
 
-    // Ignore old messages
-    if (updatedTime[base] && updatedTime[base] > time) {
-      return []
-    }
-    updatedTime[base] = time
-
-    if (Number.isNaN(price)) {
+  protected parseEvent(event: DxLinkEvent) {
+    const base = event.eventSymbol
+    const checked = checkPriceEvent(event)
+    if (checked.kind === 'invalid-price') {
       return [
         {
           params: { base },
           response: {
             statusCode: 502,
-            errorMessage: `Price: ${price} for ${base} is invalid.`,
+            errorMessage: `Price is invalid.`,
+          },
+        },
+      ]
+    }
+
+    if (checked.kind === 'invalid-time') {
+      return [
+        {
+          params: { base },
+          response: {
+            statusCode: 502,
+            errorMessage: `Time is invalid.`,
           },
         },
       ]
@@ -49,15 +78,16 @@ export const transport = buildWsTransport<BaseEndpointTypes>(
       {
         params: { base },
         response: {
-          result: price,
-          data: {
-            result: price,
-          },
+          result: checked.price,
+          data: { result: checked.price },
           timestamps: {
-            providerIndicatedTimeUnixMs: time,
+            providerIndicatedTimeUnixMs:
+              checked.time.kind === 'valid' ? checked.time.value : undefined,
           },
         },
       },
     ]
-  },
-)
+  }
+}
+
+export const transport = new PriceTransport()
