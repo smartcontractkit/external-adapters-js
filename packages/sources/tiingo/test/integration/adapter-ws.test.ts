@@ -16,6 +16,8 @@ import {
   mockStockQuotesWebSocketServer,
 } from './fixtures'
 
+jest.setTimeout(20000)
+
 describe('websocket', () => {
   let mockWsServerCrypto: MockWebsocketServer | undefined
   let mockWsServerCryptoLwba: MockWebsocketServer | undefined
@@ -90,8 +92,11 @@ describe('websocket', () => {
     await testAdapter.request(spreadData)
     await testAdapter.request(priceDataAapl)
     await testAdapter.request(stockQuotesDataAapl)
-    await testAdapter.request(priceDataForex)
-    await testAdapter.waitForCache(5)
+    await Promise.all([
+      testAdapter.request(priceDataForex),
+      testAdapter.request({ ...priceDataForex, bidAsk: true }),
+    ])
+    await testAdapter.waitForCache(6)
   })
 
   afterAll(async () => {
@@ -148,6 +153,17 @@ describe('websocket', () => {
     it('should return success', async () => {
       const response = await testAdapter.request(priceDataForex)
       expect(response.json()).toMatchSnapshot()
+    })
+
+    it('should return bid/ask/mid when bidAsk is requested', async () => {
+      const response = await testAdapter.request({ ...priceDataForex, bidAsk: true })
+      expect(response.statusCode).toBe(200)
+      expect(response.json().data).toEqual({
+        result: 1.08272,
+        bid: 1.08267,
+        mid: 1.08272,
+        ask: 1.08277,
+      })
     })
   })
 
