@@ -164,8 +164,8 @@ export const getMarketSources = (
     }
     case '24/5':
       return {
-        primary: 'TRADINGHOURS',
-        secondary: 'STATIC_NYSE_245',
+        primary: 'STATIC_NYSE_245',
+        secondary: 'TRADINGHOURS',
       } as const
   }
 }
