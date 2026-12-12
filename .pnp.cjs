@@ -5740,7 +5740,7 @@ const RAW_RUNTIME_STATE =
       ["workspace:packages/sources/icap", {\
         "packageLocation": "./packages/sources/icap/",\
         "packageDependencies": [\
-          ["@chainlink/external-adapter-framework", "npm:2.17.1"],\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
           ["@chainlink/icap-adapter", "workspace:packages/sources/icap"],\
           ["@chainlink/tp-adapter", "workspace:packages/sources/tp"],\
           ["@types/jest", "npm:29.5.14"],\
@@ -6755,7 +6755,7 @@ const RAW_RUNTIME_STATE =
       ["workspace:packages/sources/tiingo", {\
         "packageLocation": "./packages/sources/tiingo/",\
         "packageDependencies": [\
-          ["@chainlink/external-adapter-framework", "npm:2.17.1"],\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
           ["@chainlink/tiingo-adapter", "workspace:packages/sources/tiingo"],\
           ["@sinonjs/fake-timers", "npm:9.1.2"],\
           ["@types/jest", "npm:29.5.14"],\
@@ -6876,7 +6876,7 @@ const RAW_RUNTIME_STATE =
       ["workspace:packages/sources/tp", {\
         "packageLocation": "./packages/sources/tp/",\
         "packageDependencies": [\
-          ["@chainlink/external-adapter-framework", "npm:2.17.1"],\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
           ["@chainlink/tp-adapter", "workspace:packages/sources/tp"],\
           ["@sinonjs/fake-timers", "npm:9.1.2"],\
           ["@types/jest", "npm:29.5.14"],\
