@@ -1,0 +1,80 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`compute endpoint should return 502 when provider returns 500 1`] = `
+{
+  "errorMessage": "Provider request failed with status 500: {"error":"failed to compute"}",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 978347471111,
+    "providerDataRequestedUnixMs": 978347471111,
+  },
+}
+`;
+
+exports[`compute endpoint should return 502 when provider returns 503 insufficient data 1`] = `
+{
+  "errorMessage": "Provider request failed with status 503: {"error":"insufficient report data to compute a reliable result for this window"}",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 978347471111,
+    "providerDataRequestedUnixMs": 978347471111,
+  },
+}
+`;
+
+exports[`compute endpoint should return 502 when provider returns incomplete response 1`] = `
+{
+  "errorMessage": "The data provider returned an incomplete response for feedId 0x0005",
+  "statusCode": 502,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 978347471111,
+    "providerDataRequestedUnixMs": 978347471111,
+  },
+}
+`;
+
+exports[`compute endpoint should return the trimmed mean without sending params or endTs when omitted 1`] = `
+{
+  "data": {
+    "decimals": 18,
+    "feedId": "0x000362205e10b3a147d02792eccee483dca6c7b44ecce7012cb8c6e0b68b3ae9",
+    "method": "trimmed_mean",
+    "params": {
+      "trimPct": 20,
+    },
+    "result": "64640960000000000000000",
+    "windowEndTs": 978347470,
+    "windowStartTs": 978347410,
+  },
+  "result": "64640960000000000000000",
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 978347471111,
+    "providerDataRequestedUnixMs": 978347471111,
+    "providerIndicatedTimeUnixMs": 978347470000,
+  },
+}
+`;
+
+exports[`compute endpoint should send params and endTs when provided 1`] = `
+{
+  "data": {
+    "decimals": 18,
+    "feedId": "0x000362205e10b3a147d02792eccee483dca6c7b44ecce7012cb8c6e0b68b3ae9",
+    "method": "trimmed_mean",
+    "params": {
+      "trimPct": 10,
+    },
+    "result": "64640960000000000000000",
+    "windowEndTs": 1730000060,
+    "windowStartTs": 1730000000,
+  },
+  "result": "64640960000000000000000",
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 978347471111,
+    "providerDataRequestedUnixMs": 978347471111,
+    "providerIndicatedTimeUnixMs": 1730000060000,
+  },
+}
+`;
