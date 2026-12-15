@@ -1,6 +1,6 @@
 import { AdapterEndpoint } from '@chainlink/external-adapter-framework/adapter'
-import { InputParameters } from '@chainlink/external-adapter-framework/validation'
 import { SingleNumberResultResponse } from '@chainlink/external-adapter-framework/util'
+import { InputParameters } from '@chainlink/external-adapter-framework/validation'
 import { config } from '../config'
 import { httpTransport } from '../transport/rate'
 
@@ -11,10 +11,17 @@ export const inputParameters = new InputParameters(
       type: 'string',
       description: 'Symbol of the rate you are looking for',
     },
+    resultField: {
+      required: false,
+      type: 'string',
+      default: 'percentRate',
+      description: 'Field of the matching refRates entry to return as the result',
+    },
   },
   [
     {
       symbol: 'SOFR',
+      resultField: 'percentRate',
     },
   ],
 )

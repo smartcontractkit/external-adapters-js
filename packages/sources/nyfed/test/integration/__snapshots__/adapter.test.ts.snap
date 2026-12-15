@@ -14,3 +14,18 @@ exports[`execute rate endpoint should return success 1`] = `
   },
 }
 `;
+
+exports[`execute rate endpoint should return the requested result field 1`] = `
+{
+  "data": {
+    "result": 3.96913,
+  },
+  "result": 3.96913,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 978347471111,
+    "providerDataRequestedUnixMs": 978347471111,
+    "providerIndicatedTimeUnixMs": 1733356800000,
+  },
+}
+`;
