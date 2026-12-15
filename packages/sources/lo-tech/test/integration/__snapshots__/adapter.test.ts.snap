@@ -34,11 +34,28 @@ exports[`websocket cme_futures endpoint should return success 1`] = `
 exports[`websocket markprice endpoint should return an error when the exchange does not match a configured venue 1`] = `
 {
   "error": {
-    "message": "No transport found for key "unknown-exchange", must be one of ["binance","bybit","okx","hyperliquid","tradexyz","lighter"]",
+    "message": "No transport found for key "unknown-exchange", must be one of ["binance","binancenative","bybit","bybitnative","okx","okxnative","hyperliquid","hyperliquidnative","tradexyz","tradexyznative","lighter","lighternative"]",
     "name": "AdapterError",
   },
   "status": "errored",
   "statusCode": 400,
+}
+`;
+
+exports[`websocket markprice endpoint should return the spot top of book mid price for a lo-tech spot symbol 1`] = `
+{
+  "data": {
+    "ask": 101,
+    "bid": 99,
+    "mid": 100,
+  },
+  "result": null,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 5058,
+    "providerDataStreamEstablishedUnixMs": 5050,
+    "providerIndicatedTimeUnixMs": 5058,
+  },
 }
 `;
 

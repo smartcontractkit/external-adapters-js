@@ -283,6 +283,10 @@ const RAW_RUNTIME_STATE =
       "reference": "workspace:packages/sources/expand-network"\
     },\
     {\
+      "name": "@chainlink/figure-abs-adapter",\
+      "reference": "workspace:packages/sources/figure-abs"\
+    },\
+    {\
       "name": "@chainlink/finage-adapter",\
       "reference": "workspace:packages/sources/finage"\
     },\
@@ -495,10 +499,6 @@ const RAW_RUNTIME_STATE =
       "reference": "workspace:packages/sources/stader-labs"\
     },\
     {\
-      "name": "@chainlink/starknet-gas-price-adapter",\
-      "reference": "workspace:packages/sources/starknet-gas-price"\
-    },\
-    {\
       "name": "@chainlink/static-market-hours-adapter",\
       "reference": "workspace:packages/sources/static-market-hours"\
     },\
@@ -575,10 +575,6 @@ const RAW_RUNTIME_STATE =
       "reference": "workspace:packages/sources/view-function-multi-chain"\
     },\
     {\
-      "name": "@chainlink/view-starknet-latest-answer-adapter",\
-      "reference": "workspace:packages/sources/view-starknet-latest-answer"\
-    },\
-    {\
       "name": "@chainlink/wbtc-address-set-adapter",\
       "reference": "workspace:packages/sources/wbtc-address-set"\
     },\
@@ -641,6 +637,7 @@ const RAW_RUNTIME_STATE =
     ["@chainlink/exchange-copter-adapter", ["workspace:packages/sources/exchange-copter"]],\
     ["@chainlink/expand-network-adapter", ["workspace:packages/sources/expand-network"]],\
     ["@chainlink/external-adapters-js", ["workspace:."]],\
+    ["@chainlink/figure-abs-adapter", ["workspace:packages/sources/figure-abs"]],\
     ["@chainlink/finage-adapter", ["workspace:packages/sources/finage"]],\
     ["@chainlink/finalto-adapter", ["workspace:packages/sources/finalto"]],\
     ["@chainlink/finnhub-adapter", ["workspace:packages/sources/finnhub"]],\
@@ -708,7 +705,6 @@ const RAW_RUNTIME_STATE =
     ["@chainlink/spglobal-adapter", ["workspace:packages/sources/spglobal"]],\
     ["@chainlink/spiro-adapter", ["workspace:packages/sources/spiro"]],\
     ["@chainlink/stader-labs-adapter", ["workspace:packages/sources/stader-labs"]],\
-    ["@chainlink/starknet-gas-price-adapter", ["workspace:packages/sources/starknet-gas-price"]],\
     ["@chainlink/static-market-hours-adapter", ["workspace:packages/sources/static-market-hours"]],\
     ["@chainlink/streamex-adapter", ["workspace:packages/sources/streamex"]],\
     ["@chainlink/superstate-adapter", ["workspace:packages/sources/superstate"]],\
@@ -731,7 +727,6 @@ const RAW_RUNTIME_STATE =
     ["@chainlink/twelvedata-adapter", ["workspace:packages/sources/twelvedata"]],\
     ["@chainlink/view-function-adapter", ["workspace:packages/sources/view-function"]],\
     ["@chainlink/view-function-multi-chain-adapter", ["workspace:packages/sources/view-function-multi-chain"]],\
-    ["@chainlink/view-starknet-latest-answer-adapter", ["workspace:packages/sources/view-starknet-latest-answer"]],\
     ["@chainlink/wbtc-address-set-adapter", ["workspace:packages/sources/wbtc-address-set"]],\
     ["@chainlink/wisdomtree-adapter", ["workspace:packages/sources/wisdomtree"]],\
     ["@chainlink/xsushi-price-adapter", ["workspace:packages/composites/xsushi-price"]]\
@@ -5428,6 +5423,21 @@ const RAW_RUNTIME_STATE =
         "linkType": "SOFT"\
       }]\
     ]],\
+    ["@chainlink/figure-abs-adapter", [\
+      ["workspace:packages/sources/figure-abs", {\
+        "packageLocation": "./packages/sources/figure-abs/",\
+        "packageDependencies": [\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
+          ["@chainlink/figure-abs-adapter", "workspace:packages/sources/figure-abs"],\
+          ["@types/jest", "npm:29.5.14"],\
+          ["@types/node", "npm:22.14.1"],\
+          ["nock", "npm:13.5.6"],\
+          ["tslib", "npm:2.4.1"],\
+          ["typescript", "patch:typescript@npm%3A5.8.3#optional!builtin<compat/typescript>::version=5.8.3&hash=5786d5"]\
+        ],\
+        "linkType": "SOFT"\
+      }]\
+    ]],\
     ["@chainlink/finage-adapter", [\
       ["workspace:packages/sources/finage", {\
         "packageLocation": "./packages/sources/finage/",\
@@ -6584,22 +6594,6 @@ const RAW_RUNTIME_STATE =
         "linkType": "SOFT"\
       }]\
     ]],\
-    ["@chainlink/starknet-gas-price-adapter", [\
-      ["workspace:packages/sources/starknet-gas-price", {\
-        "packageLocation": "./packages/sources/starknet-gas-price/",\
-        "packageDependencies": [\
-          ["@chainlink/external-adapter-framework", "npm:2.16.1"],\
-          ["@chainlink/starknet-gas-price-adapter", "workspace:packages/sources/starknet-gas-price"],\
-          ["@types/jest", "npm:29.5.14"],\
-          ["@types/node", "npm:22.14.1"],\
-          ["nock", "npm:14.0.6"],\
-          ["starknet", "npm:6.9.0"],\
-          ["tslib", "npm:2.4.1"],\
-          ["typescript", "patch:typescript@npm%3A5.8.3#optional!builtin<compat/typescript>::version=5.8.3&hash=5786d5"]\
-        ],\
-        "linkType": "SOFT"\
-      }]\
-    ]],\
     ["@chainlink/static-market-hours-adapter", [\
       ["workspace:packages/sources/static-market-hours", {\
         "packageLocation": "./packages/sources/static-market-hours/",\
@@ -6845,10 +6839,10 @@ const RAW_RUNTIME_STATE =
       ["workspace:packages/sources/token-balance", {\
         "packageLocation": "./packages/sources/token-balance/",\
         "packageDependencies": [\
-          ["@chainlink/external-adapter-framework", "npm:2.19.1"],\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
           ["@chainlink/token-balance-adapter", "workspace:packages/sources/token-balance"],\
           ["@solana/web3.js", "npm:1.98.4"],\
-          ["@stellar/stellar-sdk", "npm:14.3.3"],\
+          ["@stellar/stellar-sdk", "npm:17.4.0"],\
           ["@types/jest", "npm:29.5.14"],\
           ["@types/node", "npm:22.14.1"],\
           ["decimal.js", "npm:10.5.0"],\
@@ -6995,22 +6989,6 @@ const RAW_RUNTIME_STATE =
           ["@types/node", "npm:22.14.1"],\
           ["ethers", "npm:6.15.0"],\
           ["nock", "npm:13.5.6"],\
-          ["tslib", "npm:2.4.1"],\
-          ["typescript", "patch:typescript@npm%3A5.8.3#optional!builtin<compat/typescript>::version=5.8.3&hash=5786d5"]\
-        ],\
-        "linkType": "SOFT"\
-      }]\
-    ]],\
-    ["@chainlink/view-starknet-latest-answer-adapter", [\
-      ["workspace:packages/sources/view-starknet-latest-answer", {\
-        "packageLocation": "./packages/sources/view-starknet-latest-answer/",\
-        "packageDependencies": [\
-          ["@chainlink/external-adapter-framework", "npm:2.16.1"],\
-          ["@chainlink/view-starknet-latest-answer-adapter", "workspace:packages/sources/view-starknet-latest-answer"],\
-          ["@types/jest", "npm:29.5.14"],\
-          ["@types/node", "npm:22.14.1"],\
-          ["nock", "npm:14.0.6"],\
-          ["starknet", "npm:6.9.0"],\
           ["tslib", "npm:2.4.1"],\
           ["typescript", "patch:typescript@npm%3A5.8.3#optional!builtin<compat/typescript>::version=5.8.3&hash=5786d5"]\
         ],\
@@ -7987,6 +7965,28 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
+    ["@exodus/bytes", [\
+      ["npm:1.16.0", {\
+        "packageLocation": "./.yarn/cache/@exodus-bytes-npm-1.16.0-4019793ac6-6106d0ae52.zip/node_modules/@exodus/bytes/",\
+        "packageDependencies": [\
+          ["@exodus/bytes", "npm:1.16.0"]\
+        ],\
+        "linkType": "SOFT"\
+      }],\
+      ["virtual:62498642b596dc14a21ea650dcaae9afed8fe4ec1c1d1572b9394dd3a944fd4a59eb3ae79523d6b387abadc54eb02a72fd2d59b8cda9b501ab02366fdc7210d9#npm:1.16.0", {\
+        "packageLocation": "./.yarn/__virtual__/@exodus-bytes-virtual-9a5a7d201b/0/cache/@exodus-bytes-npm-1.16.0-4019793ac6-6106d0ae52.zip/node_modules/@exodus/bytes/",\
+        "packageDependencies": [\
+          ["@exodus/bytes", "virtual:62498642b596dc14a21ea650dcaae9afed8fe4ec1c1d1572b9394dd3a944fd4a59eb3ae79523d6b387abadc54eb02a72fd2d59b8cda9b501ab02366fdc7210d9#npm:1.16.0"],\
+          ["@noble/hashes", "npm:2.4.0"],\
+          ["@types/noble__hashes", null]\
+        ],\
+        "packagePeers": [\
+          "@noble/hashes",\
+          "@types/noble__hashes"\
+        ],\
+        "linkType": "HARD"\
+      }]\
+    ]],\
     ["@fastify/ajv-compiler", [\
       ["npm:4.0.5", {\
         "packageLocation": "./.yarn/cache/@fastify-ajv-compiler-npm-4.0.5-42f2ffad24-ee6a338831.zip/node_modules/@fastify/ajv-compiler/",\
@@ -8649,21 +8649,6 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["@mswjs/interceptors", [\
-      ["npm:0.39.3", {\
-        "packageLocation": "./.yarn/cache/@mswjs-interceptors-npm-0.39.3-168e8b29cd-f5fbf0a408.zip/node_modules/@mswjs/interceptors/",\
-        "packageDependencies": [\
-          ["@mswjs/interceptors", "npm:0.39.3"],\
-          ["@open-draft/deferred-promise", "npm:2.2.0"],\
-          ["@open-draft/logger", "npm:0.3.0"],\
-          ["@open-draft/until", "npm:2.1.0"],\
-          ["is-node-process", "npm:1.2.0"],\
-          ["outvariant", "npm:1.4.3"],\
-          ["strict-event-emitter", "npm:0.5.1"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
     ["@noble/curves", [\
       ["npm:1.2.0", {\
         "packageLocation": "./.yarn/cache/@noble-curves-npm-1.2.0-9b40ee1239-94e02e9571.zip/node_modules/@noble/curves/",\
@@ -8694,6 +8679,15 @@ const RAW_RUNTIME_STATE =
         "packageDependencies": [\
           ["@noble/curves", "npm:1.9.7"],\
           ["@noble/hashes", "npm:1.8.0"]\
+        ],\
+        "linkType": "HARD"\
+      }]\
+    ]],\
+    ["@noble/ed25519", [\
+      ["npm:3.2.0", {\
+        "packageLocation": "./.yarn/cache/@noble-ed25519-npm-3.2.0-305a26ff2d-9a40f41e11.zip/node_modules/@noble/ed25519/",\
+        "packageDependencies": [\
+          ["@noble/ed25519", "npm:3.2.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -8745,6 +8739,13 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/@noble-hashes-npm-1.8.0-a397449e64-474b7f56bc.zip/node_modules/@noble/hashes/",\
         "packageDependencies": [\
           ["@noble/hashes", "npm:1.8.0"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:2.4.0", {\
+        "packageLocation": "./.yarn/cache/@noble-hashes-npm-2.4.0-151495114c-88d4cdd6ce.zip/node_modules/@noble/hashes/",\
+        "packageDependencies": [\
+          ["@noble/hashes", "npm:2.4.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -9061,35 +9062,6 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/@npmcli-redact-npm-4.0.0-b3e2eeb8d8-5d52df2b52.zip/node_modules/@npmcli/redact/",\
         "packageDependencies": [\
           ["@npmcli/redact", "npm:4.0.0"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["@open-draft/deferred-promise", [\
-      ["npm:2.2.0", {\
-        "packageLocation": "./.yarn/cache/@open-draft-deferred-promise-npm-2.2.0-adf396dc9f-bc3bb1668a.zip/node_modules/@open-draft/deferred-promise/",\
-        "packageDependencies": [\
-          ["@open-draft/deferred-promise", "npm:2.2.0"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["@open-draft/logger", [\
-      ["npm:0.3.0", {\
-        "packageLocation": "./.yarn/cache/@open-draft-logger-npm-0.3.0-12b03e55aa-7a280f170b.zip/node_modules/@open-draft/logger/",\
-        "packageDependencies": [\
-          ["@open-draft/logger", "npm:0.3.0"],\
-          ["is-node-process", "npm:1.2.0"],\
-          ["outvariant", "npm:1.4.3"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["@open-draft/until", [\
-      ["npm:2.1.0", {\
-        "packageLocation": "./.yarn/cache/@open-draft-until-npm-2.1.0-e27da33c52-622be42950.zip/node_modules/@open-draft/until/",\
-        "packageDependencies": [\
-          ["@open-draft/until", "npm:2.1.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -16815,42 +16787,31 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["@stellar/js-xdr", [\
-      ["npm:3.1.2", {\
-        "packageLocation": "./.yarn/cache/@stellar-js-xdr-npm-3.1.2-acc3d57a3b-96b5c52088.zip/node_modules/@stellar/js-xdr/",\
+      ["npm:5.0.0", {\
+        "packageLocation": "./.yarn/cache/@stellar-js-xdr-npm-5.0.0-3e335ab5ed-90dcb6b98f.zip/node_modules/@stellar/js-xdr/",\
         "packageDependencies": [\
-          ["@stellar/js-xdr", "npm:3.1.2"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["@stellar/stellar-base", [\
-      ["npm:14.0.2", {\
-        "packageLocation": "./.yarn/cache/@stellar-stellar-base-npm-14.0.2-cae2b70a75-7446ffdbe5.zip/node_modules/@stellar/stellar-base/",\
-        "packageDependencies": [\
-          ["@noble/curves", "npm:1.9.7"],\
-          ["@stellar/js-xdr", "npm:3.1.2"],\
-          ["@stellar/stellar-base", "npm:14.0.2"],\
-          ["base32.js", "npm:0.1.0"],\
-          ["bignumber.js", "npm:9.3.1"],\
-          ["buffer", "npm:6.0.3"],\
-          ["sha.js", "npm:2.4.12"]\
+          ["@stellar/js-xdr", "npm:5.0.0"]\
         ],\
         "linkType": "HARD"\
       }]\
     ]],\
     ["@stellar/stellar-sdk", [\
-      ["npm:14.3.3", {\
-        "packageLocation": "./.yarn/cache/@stellar-stellar-sdk-npm-14.3.3-47d8432056-e161552210.zip/node_modules/@stellar/stellar-sdk/",\
+      ["npm:17.4.0", {\
+        "packageLocation": "./.yarn/cache/@stellar-stellar-sdk-npm-17.4.0-62498642b5-a223873700.zip/node_modules/@stellar/stellar-sdk/",\
         "packageDependencies": [\
-          ["@stellar/stellar-base", "npm:14.0.2"],\
-          ["@stellar/stellar-sdk", "npm:14.3.3"],\
-          ["axios", "npm:1.13.4"],\
-          ["bignumber.js", "npm:9.3.1"],\
-          ["eventsource", "npm:2.0.2"],\
+          ["@exodus/bytes", "virtual:62498642b596dc14a21ea650dcaae9afed8fe4ec1c1d1572b9394dd3a944fd4a59eb3ae79523d6b387abadc54eb02a72fd2d59b8cda9b501ab02366fdc7210d9#npm:1.16.0"],\
+          ["@noble/ed25519", "npm:3.2.0"],\
+          ["@noble/hashes", "npm:2.4.0"],\
+          ["@stellar/js-xdr", "npm:5.0.0"],\
+          ["@stellar/stellar-sdk", "npm:17.4.0"],\
+          ["@types/json-schema", "npm:7.0.15"],\
+          ["axios", "npm:1.20.0"],\
+          ["bignumber.js", "npm:11.1.5"],\
+          ["commander", "npm:14.0.3"],\
+          ["eventsource", "npm:4.1.1"],\
           ["feaxios", "npm:0.0.23"],\
-          ["randombytes", "npm:2.1.0"],\
-          ["toml", "npm:3.0.0"],\
-          ["urijs", "npm:1.19.11"]\
+          ["smol-toml", "npm:1.9.1"],\
+          ["uint8array-extras", "npm:1.6.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -18284,16 +18245,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["axios", [\
-      ["npm:1.13.4", {\
-        "packageLocation": "./.yarn/cache/axios-npm-1.13.4-7c78039beb-54b7ef71c6.zip/node_modules/axios/",\
-        "packageDependencies": [\
-          ["axios", "npm:1.13.4"],\
-          ["follow-redirects", "virtual:c946e2f9bd84d4a5b64d292492d645adda1b366acb53b9515731a2143f7bb8966747ccd47d4acf6f43b8bd014ccf849bbaf9566c37e813d458bf0b646917b18c#npm:1.16.0"],\
-          ["form-data", "npm:4.0.6"],\
-          ["proxy-from-env", "npm:1.1.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:1.16.1", {\
         "packageLocation": "./.yarn/cache/axios-npm-1.16.1-c946e2f9bd-9b6218cf96.zip/node_modules/axios/",\
         "packageDependencies": [\
@@ -18671,15 +18622,6 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
-    ["base32.js", [\
-      ["npm:0.1.0", {\
-        "packageLocation": "./.yarn/cache/base32.js-npm-0.1.0-d54b1afc81-7d7401a8f5.zip/node_modules/base32.js/",\
-        "packageDependencies": [\
-          ["base32.js", "npm:0.1.0"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
     ["base64-js", [\
       ["npm:1.5.1", {\
         "packageLocation": "./.yarn/cache/base64-js-npm-1.5.1-b2f7275641-669632eb37.zip/node_modules/base64-js/",\
@@ -18746,6 +18688,13 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["bignumber.js", [\
+      ["npm:11.1.5", {\
+        "packageLocation": "./.yarn/cache/bignumber.js-npm-11.1.5-908b5732b5-79a5ff40e2.zip/node_modules/bignumber.js/",\
+        "packageDependencies": [\
+          ["bignumber.js", "npm:11.1.5"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
       ["npm:9.1.2", {\
         "packageLocation": "./.yarn/cache/bignumber.js-npm-9.1.2-c2228c6a4a-d89b8800a9.zip/node_modules/bignumber.js/",\
         "packageDependencies": [\
@@ -20924,13 +20873,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["eventsource", [\
-      ["npm:2.0.2", {\
-        "packageLocation": "./.yarn/cache/eventsource-npm-2.0.2-e94c48aca3-e1c4c3664c.zip/node_modules/eventsource/",\
-        "packageDependencies": [\
-          ["eventsource", "npm:2.0.2"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:4.1.0", {\
         "packageLocation": "./.yarn/cache/eventsource-npm-4.1.0-25402cd95c-d23b1c2a56.zip/node_modules/eventsource/",\
         "packageDependencies": [\
@@ -22618,15 +22560,6 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/is-hex-prefixed-npm-1.0.0-676e6251c7-5ac58e6e52.zip/node_modules/is-hex-prefixed/",\
         "packageDependencies": [\
           ["is-hex-prefixed", "npm:1.0.0"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["is-node-process", [\
-      ["npm:1.2.0", {\
-        "packageLocation": "./.yarn/cache/is-node-process-npm-1.2.0-34f2abe8e1-930765cdc6.zip/node_modules/is-node-process/",\
-        "packageDependencies": [\
-          ["is-node-process", "npm:1.2.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -24559,16 +24492,6 @@ const RAW_RUNTIME_STATE =
           ["propagate", "npm:2.0.1"]\
         ],\
         "linkType": "HARD"\
-      }],\
-      ["npm:14.0.6", {\
-        "packageLocation": "./.yarn/cache/nock-npm-14.0.6-3889b97e7e-32048a34b1.zip/node_modules/nock/",\
-        "packageDependencies": [\
-          ["@mswjs/interceptors", "npm:0.39.3"],\
-          ["json-stringify-safe", "npm:5.0.1"],\
-          ["nock", "npm:14.0.6"],\
-          ["propagate", "npm:2.0.1"]\
-        ],\
-        "linkType": "HARD"\
       }]\
     ]],\
     ["node-abort-controller", [\
@@ -24821,15 +24744,6 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/outdent-npm-0.5.0-513abc4067-7d94a7d938.zip/node_modules/outdent/",\
         "packageDependencies": [\
           ["outdent", "npm:0.5.0"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["outvariant", [\
-      ["npm:1.4.3", {\
-        "packageLocation": "./.yarn/cache/outvariant-npm-1.4.3-192f951f81-3a75827458.zip/node_modules/outvariant/",\
-        "packageDependencies": [\
-          ["outvariant", "npm:1.4.3"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -25458,13 +25372,6 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["proxy-from-env", [\
-      ["npm:1.1.0", {\
-        "packageLocation": "./.yarn/cache/proxy-from-env-npm-1.1.0-c13d07f26b-f0bb4a87cf.zip/node_modules/proxy-from-env/",\
-        "packageDependencies": [\
-          ["proxy-from-env", "npm:1.1.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
       ["npm:2.1.0", {\
         "packageLocation": "./.yarn/cache/proxy-from-env-npm-2.1.0-ce678f045b-fbbaf4dab2.zip/node_modules/proxy-from-env/",\
         "packageDependencies": [\
@@ -26600,6 +26507,15 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
+    ["smol-toml", [\
+      ["npm:1.9.1", {\
+        "packageLocation": "./.yarn/cache/smol-toml-npm-1.9.1-de611a7e60-0bdcd39bba.zip/node_modules/smol-toml/",\
+        "packageDependencies": [\
+          ["smol-toml", "npm:1.9.1"]\
+        ],\
+        "linkType": "HARD"\
+      }]\
+    ]],\
     ["snake-case", [\
       ["npm:3.0.4", {\
         "packageLocation": "./.yarn/cache/snake-case-npm-3.0.4-67f447c30d-0a7a79900b.zip/node_modules/snake-case/",\
@@ -26932,15 +26848,6 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/statuses-npm-2.0.1-81d2b97fee-18c7623fdb.zip/node_modules/statuses/",\
         "packageDependencies": [\
           ["statuses", "npm:2.0.1"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["strict-event-emitter", [\
-      ["npm:0.5.1", {\
-        "packageLocation": "./.yarn/cache/strict-event-emitter-npm-0.5.1-8414bf36b3-25c84d88be.zip/node_modules/strict-event-emitter/",\
-        "packageDependencies": [\
-          ["strict-event-emitter", "npm:0.5.1"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -27841,6 +27748,15 @@ const RAW_RUNTIME_STATE =
         "linkType": "HARD"\
       }]\
     ]],\
+    ["uint8array-extras", [\
+      ["npm:1.6.0", {\
+        "packageLocation": "./.yarn/cache/uint8array-extras-npm-1.6.0-6f979f5b40-485927269f.zip/node_modules/uint8array-extras/",\
+        "packageDependencies": [\
+          ["uint8array-extras", "npm:1.6.0"]\
+        ],\
+        "linkType": "HARD"\
+      }]\
+    ]],\
     ["undici", [\
       ["npm:5.29.0", {\
         "packageLocation": "./.yarn/cache/undici-npm-5.29.0-caeb96c8ee-0ceca8924a.zip/node_modules/undici/",\
@@ -28043,15 +27959,6 @@ const RAW_RUNTIME_STATE =
         "packageDependencies": [\
           ["punycode", "npm:2.3.1"],\
           ["uri-js", "npm:4.4.1"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["urijs", [\
-      ["npm:1.19.11", {\
-        "packageLocation": "./.yarn/cache/urijs-npm-1.19.11-e9c694fd1d-2aa5547b53.zip/node_modules/urijs/",\
-        "packageDependencies": [\
-          ["urijs", "npm:1.19.11"]\
         ],\
         "linkType": "HARD"\
       }]\

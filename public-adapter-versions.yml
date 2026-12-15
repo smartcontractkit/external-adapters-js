@@ -11,6 +11,8 @@ adapters:
     version: 2.1.15
   - name: apex
     version: 1.0.13
+  - name: artex-amina
+    version: 1.0.0
   - name: asseto-finance
     version: 1.0.6
   - name: avalanche-platform
@@ -85,6 +87,8 @@ adapters:
     version: 1.0.2
   - name: expand-network
     version: 0.5.0
+  - name: figure-abs
+    version: 1.0.0
   - name: finage
     version: 2.9.5
   - name: finalto
@@ -144,7 +148,7 @@ adapters:
   - name: llama-guard
     version: 1.2.7
   - name: lo-tech
-    version: 1.5.1
+    version: 1.6.0
   - name: m0
     version: 0.0.20
   - name: market-status
@@ -208,11 +212,9 @@ adapters:
   - name: spglobal
     version: 1.0.0
   - name: spiro
-    version: 1.0.0
+    version: 1.0.1
   - name: stader-labs
     version: 3.0.27
-  - name: starknet-gas-price
-    version: 1.0.27
   - name: static-market-hours
     version: 1.0.1
   - name: streamex
@@ -230,7 +232,7 @@ adapters:
   - name: the-network-firm
     version: 1.11.0
   - name: tickerlayer
-    version: 1.4.0
+    version: 1.5.0
   - name: tiingo
     version: 2.16.0
   - name: tiingo-state
@@ -253,8 +255,6 @@ adapters:
     version: 3.3.0
   - name: view-function-multi-chain
     version: 1.13.0
-  - name: view-starknet-latest-answer
-    version: 1.0.28
   - name: wbtc-address-set
     version: 2.1.24
   - name: wisdomtree

@@ -126,7 +126,10 @@ export class StellarTransport extends SubscriptionTransport<BaseEndpointTypes> {
     return result.response.data.result.entries.map((entry, index) => {
       const entryXdrB64 = entry.xdr
       const data = xdr.LedgerEntryData.fromXDR(entryXdrB64, 'base64')
-      const stroops = data.account().balance().toString()
+      if (data.type !== 'account') {
+        throw new Error(`Expected an account ledger entry, got ${data.type}`)
+      }
+      const stroops = data.value.balance.toString()
       return {
         address: addresses[index].address,
         balance: stroops,
