@@ -30,6 +30,7 @@ const mockMakeLogger = makeLogger as jest.MockedFunction<typeof makeLogger>
 
 describe('wsTransportBase', () => {
   const mockLogger = {
+    debug: jest.fn(),
     error: jest.fn(),
     info: jest.fn(),
     warn: jest.fn(),
@@ -438,6 +439,108 @@ describe('wsTransportBase', () => {
 
           expect(result).toHaveLength(1)
           expect(result[0].response.result).toBe('100')
+        })
+      })
+
+      describe('allowedMarketStatuses', () => {
+        const mockConfigWithMarketStatus = {
+          schemaVersion: 'V8',
+          loggerName: 'test-logger',
+          extractData: jest.fn((decoded: any) => ({
+            midPrice: decoded.midPrice,
+            marketStatus: decoded.marketStatus,
+          })),
+          reportMarketStatus: jest.fn((decoded: any) => ({
+            name: (['unknown', 'closed', 'open'] as const)[decoded.marketStatus],
+            raw: decoded.marketStatus,
+          })),
+        }
+
+        const handle = (config: any, subs: any[], marketStatus: number) => {
+          mockDecodeReport.mockReturnValue({ version: 'V8', midPrice: '100', marketStatus } as any)
+          const transportConfig = (createDataEngineTransport(config) as any).config
+          transportConfig.url(mockContext, subs)
+          return transportConfig.handlers.message({
+            report: { feedID: '0x0008', fullReport: '0x123' },
+          })
+        }
+
+        it('should return the report when allowedMarketStatuses is not set', () => {
+          const result = handle(mockConfigWithMarketStatus, [{ feedId: '0x0008' }], 1)
+
+          expect(result).toHaveLength(1)
+          expect(result[0].response.data.marketStatus).toBe(1)
+        })
+
+        it('should return the report when its marketStatus is allowed', () => {
+          const result = handle(
+            mockConfigWithMarketStatus,
+            [
+              {
+                feedId: '0x0008',
+                resultPath: 'midPrice',
+                allowedMarketStatuses: ['closed', 'open'],
+              },
+            ],
+            2,
+          )
+
+          expect(result).toHaveLength(1)
+          expect(result[0].response.result).toBe('100')
+        })
+
+        it('should return a 503 error when its marketStatus is not allowed', () => {
+          const result = handle(
+            mockConfigWithMarketStatus,
+            [{ feedId: '0x0008', allowedMarketStatuses: ['open'] }],
+            1,
+          )
+
+          const message = 'Market status not allowed: got closed, allowed [open] (feedId 0x0008)'
+          expect(result).toHaveLength(1)
+          expect(result[0].response).toEqual({ statusCode: 503, errorMessage: message })
+          expect(mockLogger.debug).toHaveBeenCalledWith(message)
+        })
+
+        it('should return a 503 error when the numeric marketStatus has no name', () => {
+          const result = handle(
+            mockConfigWithMarketStatus,
+            [{ feedId: '0x0008', allowedMarketStatuses: ['unknown', 'closed', 'open'] }],
+            7,
+          )
+
+          expect(result[0].response).toEqual({
+            statusCode: 503,
+            errorMessage:
+              'Market status not allowed: got undefined (numeric 7), allowed [unknown, closed, open] (feedId 0x0008)',
+          })
+        })
+
+        it('should check each subscription for the same feedId', () => {
+          const result = handle(
+            mockConfigWithMarketStatus,
+            [
+              { feedId: '0x0008', allowedMarketStatuses: ['open'] },
+              { feedId: '0x0008', allowedMarketStatuses: ['unknown', 'closed'] },
+              { feedId: '0x0008' },
+            ],
+            1,
+          )
+
+          expect(result.map((r: any) => r.response.statusCode)).toEqual([503, undefined, undefined])
+        })
+
+        // Defensive/unreachable in production: the endpoint layer only lets a subscription carry
+        // allowedMarketStatuses when its transport sets reportMarketStatus. Documented, not a bug.
+        it('should return the report when reportMarketStatus is not configured', () => {
+          const result = handle(
+            { ...mockConfigWithMarketStatus, reportMarketStatus: undefined },
+            [{ feedId: '0x0008', allowedMarketStatuses: ['open'] }],
+            1,
+          )
+
+          expect(result).toHaveLength(1)
+          expect(result[0].response.statusCode).toBeUndefined()
         })
       })
 

@@ -1,5 +1,11 @@
 # @chainlink/data-engine-adapter
 
+## 1.9.0
+
+### Minor Changes
+
+- [#5664](https://github.com/smartcontractkit/external-adapters-js/pull/5664) [`53d7a29`](https://github.com/smartcontractkit/external-adapters-js/commit/53d7a299e77544fe442466904b7bdb186837c04e) Thanks [@alecgard](https://github.com/alecgard)! - Add an optional `allowedMarketStatuses` parameter to the `rwa-v8` and `deutscheBoerse-v11` endpoints (and the `getRwaPrice`, `getDeutscheBoersePrice` and `getFeedData` helpers). A report whose market status is not in the list returns a 503 error starting `Market status not allowed`, which includes the report's market status (or its raw numeric value when it has no known name). Names are `unknown`, `closed`, `open` for v8, and `unknown`, `pre_market`, `regular`, `post_market`, `overnight`, `closed` for v11; on standard-hours feeds `regular` is the open session. An empty list is rejected, as is the parameter on `crypto-v3`, `exchangeRate-v7`, `blended` and `twap`, whose reports have no market status.
+
 ## 1.8.0
 
 ### Minor Changes

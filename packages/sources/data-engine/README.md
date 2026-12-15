@@ -1,6 +1,6 @@
 # DATA_ENGINE
 
-![1.8.0](https://img.shields.io/github/package-json/v/smartcontractkit/external-adapters-js?filename=packages/sources/data-engine/package.json) ![v3](https://img.shields.io/badge/framework%20version-v3-blueviolet)
+![1.9.0](https://img.shields.io/github/package-json/v/smartcontractkit/external-adapters-js?filename=packages/sources/data-engine/package.json) ![v3](https://img.shields.io/badge/framework%20version-v3-blueviolet)
 
 This document was generated automatically. Please see [README Generator](../../scripts#readme-generator) for more info.
 
@@ -63,12 +63,13 @@ Supported names for this endpoint are: `rwa-v8`, `v8`.
 
 ### Input Params
 
-| Required? |      Name       | Aliases |                                                                             Description                                                                              |  Type  | Options | Default | Depends On | Not Valid With |
-| :-------: | :-------------: | :-----: | :------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :----: | :-----: | :-----: | :--------: | :------------: |
-|    ✅     |     feedId      |         |                                                                     The feed ID to subscribe to                                                                      | string |         |         |            |                |
-|           |   resultPath    |         |                                                           The data field to populate the top-level result                                                            | string |         |         |            |                |
-|           |    decimals     |         |                                                 Number of decimals to scale the resultPath value to (from native 18)                                                 | number |         |         |            |                |
-|           | maxAgeInSeconds |         | Ignore report if the streams report is older than current time by more than this value in seconds. If not provided, all reports will be processed regardless of age. | number |         |         |            |                |
+| Required? |         Name          | Aliases |                                                                                                                                  Description                                                                                                                                   |   Type   |           Options           | Default | Depends On | Not Valid With |
+| :-------: | :-------------------: | :-----: | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :------: | :-------------------------: | :-----: | :--------: | :------------: |
+|    ✅     |        feedId         |         |                                                                                                                          The feed ID to subscribe to                                                                                                                           |  string  |                             |         |            |                |
+|           |      resultPath       |         |                                                                                                                The data field to populate the top-level result                                                                                                                 |  string  |                             |         |            |                |
+|           |       decimals        |         |                                                                                                      Number of decimals to scale the resultPath value to (from native 18)                                                                                                      |  number  |                             |         |            |                |
+|           |    maxAgeInSeconds    |         |                                                      Ignore report if the streams report is older than current time by more than this value in seconds. If not provided, all reports will be processed regardless of age.                                                      |  number  |                             |         |            |                |
+|           | allowedMarketStatuses |         | Only accept reports whose market status is one of these: unknown, closed, open. A report with any other market status returns a 503 error starting "Market status not allowed". If not provided, reports are processed regardless of market status. An empty list is rejected. | string[] | `closed`, `open`, `unknown` |         |            |                |
 
 ### Example
 
@@ -78,7 +79,8 @@ Request:
 {
   "data": {
     "endpoint": "rwa-v8",
-    "feedId": "0x0008707410e2c111fb0e80cab2fa004b215eea2d95b106e700243f9ebcc8fbd9"
+    "feedId": "0x0008707410e2c111fb0e80cab2fa004b215eea2d95b106e700243f9ebcc8fbd9",
+    "allowedMarketStatuses": ["open"]
   }
 }
 ```
@@ -91,12 +93,13 @@ Supported names for this endpoint are: `deutscheboerse-v11`, `v11`.
 
 ### Input Params
 
-| Required? |      Name       | Aliases |                                                                             Description                                                                              |  Type  | Options | Default | Depends On | Not Valid With |
-| :-------: | :-------------: | :-----: | :------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :----: | :-----: | :-----: | :--------: | :------------: |
-|    ✅     |     feedId      |         |                                                                     The feed ID to subscribe to                                                                      | string |         |         |            |                |
-|           |   resultPath    |         |                                                           The data field to populate the top-level result                                                            | string |         |         |            |                |
-|           |    decimals     |         |                                                 Number of decimals to scale the resultPath value to (from native 18)                                                 | number |         |         |            |                |
-|           | maxAgeInSeconds |         | Ignore report if the streams report is older than current time by more than this value in seconds. If not provided, all reports will be processed regardless of age. | number |         |         |            |                |
+| Required? |         Name          | Aliases |                                                                                                                                                                                                                         Description                                                                                                                                                                                                                         |   Type   |                                 Options                                  | Default | Depends On | Not Valid With |
+| :-------: | :-------------------: | :-----: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :------: | :----------------------------------------------------------------------: | :-----: | :--------: | :------------: |
+|    ✅     |        feedId         |         |                                                                                                                                                                                                                 The feed ID to subscribe to                                                                                                                                                                                                                 |  string  |                                                                          |         |            |                |
+|           |      resultPath       |         |                                                                                                                                                                                                       The data field to populate the top-level result                                                                                                                                                                                                       |  string  |                                                                          |         |            |                |
+|           |       decimals        |         |                                                                                                                                                                                            Number of decimals to scale the resultPath value to (from native 18)                                                                                                                                                                                             |  number  |                                                                          |         |            |                |
+|           |    maxAgeInSeconds    |         |                                                                                                                                            Ignore report if the streams report is older than current time by more than this value in seconds. If not provided, all reports will be processed regardless of age.                                                                                                                                             |  number  |                                                                          |         |            |                |
+|           | allowedMarketStatuses |         | Only accept reports whose market status is one of these: unknown, pre_market, regular, post_market, overnight, closed. On standard-hours feeds `regular` is the open session; `pre_market`, `post_market` and `overnight` occur only on 24/5 and 24/7 feeds. A report with any other market status returns a 503 error starting "Market status not allowed". If not provided, reports are processed regardless of market status. An empty list is rejected. | string[] | `closed`, `overnight`, `post_market`, `pre_market`, `regular`, `unknown` |         |            |                |
 
 ### Example
 
@@ -106,7 +109,8 @@ Request:
 {
   "data": {
     "endpoint": "deutscheboerse-v11",
-    "feedId": "0x0008707410e2c111fb0e80cab2fa004b215eea2d95b106e700243f9ebcc8fbd9"
+    "feedId": "0x0008707410e2c111fb0e80cab2fa004b215eea2d95b106e700243f9ebcc8fbd9",
+    "allowedMarketStatuses": ["regular"]
   }
 }
 ```

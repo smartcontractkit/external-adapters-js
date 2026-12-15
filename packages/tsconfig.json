@@ -84,6 +84,9 @@
       "path": "./sources/apex"
     },
     {
+      "path": "./sources/artex-amina"
+    },
+    {
       "path": "./sources/asseto-finance"
     },
     {
@@ -190,6 +193,9 @@
     },
     {
       "path": "./sources/expand-network"
+    },
+    {
+      "path": "./sources/figure-abs"
     },
     {
       "path": "./sources/finage"
@@ -342,13 +348,13 @@
       "path": "./sources/solana-functions"
     },
     {
+      "path": "./sources/spglobal"
+    },
+    {
       "path": "./sources/spiro"
     },
     {
       "path": "./sources/stader-labs"
-    },
-    {
-      "path": "./sources/starknet-gas-price"
     },
     {
       "path": "./sources/static-market-hours"
@@ -406,9 +412,6 @@
     },
     {
       "path": "./sources/view-function-multi-chain"
-    },
-    {
-      "path": "./sources/view-starknet-latest-answer"
     },
     {
       "path": "./sources/wbtc-address-set"

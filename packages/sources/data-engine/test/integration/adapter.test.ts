@@ -70,6 +70,28 @@ describe('execute', () => {
     decimals: 8,
   }
 
+  // The v8 fixture report has marketStatus 2 (open), the v11 fixture report has marketStatus 0 (unknown)
+  const v8WithMarketStatus = {
+    endpoint: 'rwa-v8',
+    feedId: '0x0008',
+    resultPath: 'midPrice',
+    allowedMarketStatuses: ['closed', 'open'],
+  }
+
+  const v11WithMarketStatus = {
+    endpoint: 'deutscheBoerse-v11',
+    feedId: '0x000b5',
+    resultPath: 'mid',
+    allowedMarketStatuses: ['unknown', 'regular'],
+  }
+
+  const v8WithMarketStatusNotAllowed = { ...v8WithMarketStatus, allowedMarketStatuses: ['closed'] }
+
+  const v11WithMarketStatusNotAllowed = {
+    ...v11WithMarketStatus,
+    allowedMarketStatuses: ['regular', 'post_market'],
+  }
+
   beforeAll(async () => {
     oldEnv = JSON.parse(JSON.stringify(process.env))
     process.env.WS_API_ENDPOINT = wsEndpoint
@@ -103,7 +125,12 @@ describe('execute', () => {
     await testAdapter.request(v7WithResultPath)
     await testAdapter.request(v7WithResultPathAndDecimals)
     await testAdapter.request(v11WithResultPathAndDecimals)
-    await testAdapter.waitForCache(10)
+    // Requests with allowedMarketStatuses the fixture reports match, and ones they do not
+    await testAdapter.request(v8WithMarketStatus)
+    await testAdapter.request(v11WithMarketStatus)
+    await testAdapter.request(v8WithMarketStatusNotAllowed)
+    await testAdapter.request(v11WithMarketStatusNotAllowed)
+    await testAdapter.waitForCache(12)
   })
 
   afterAll(async () => {
@@ -226,5 +253,84 @@ describe('execute', () => {
       // data should still contain raw unscaled values
       expect(json.data.mid).toBe('225325000000000000000')
     })
+  })
+
+  describe('allowedMarketStatuses', () => {
+    it('rwa-v8 should return a report whose marketStatus is allowed', async () => {
+      const response = await testAdapter.request(v8WithMarketStatus)
+      expect(response.statusCode).toBe(200)
+      expect(response.json().result).toBe('609515000000000000000')
+      expect(response.json().data.marketStatus).toBe(2)
+    })
+
+    it('deutscheBoerse-v11 should return a report whose marketStatus is allowed', async () => {
+      const response = await testAdapter.request(v11WithMarketStatus)
+      expect(response.statusCode).toBe(200)
+      expect(response.json().result).toBe('225325000000000000000')
+      expect(response.json().data.marketStatus).toBe(0)
+    })
+
+    it('rwa-v8 should return a 503 for a report whose marketStatus is not allowed', async () => {
+      const response = await testAdapter.request(v8WithMarketStatusNotAllowed)
+      expect(response.statusCode).toBe(503)
+      expect(response.json().errorMessage).toBe(
+        'Market status not allowed: got open, allowed [closed] (feedId 0x0008)',
+      )
+    })
+
+    it('deutscheBoerse-v11 should return a 503 for a report whose marketStatus is not allowed', async () => {
+      const response = await testAdapter.request(v11WithMarketStatusNotAllowed)
+      expect(response.statusCode).toBe(503)
+      expect(response.json().errorMessage).toBe(
+        'Market status not allowed: got unknown, allowed [regular, post_market] (feedId 0x000b5)',
+      )
+    })
+
+    it('should reject an empty list', async () => {
+      const response = await testAdapter.request({
+        ...v8WithMarketStatus,
+        allowedMarketStatuses: [],
+      })
+      expect(response.statusCode).toBe(400)
+      expect(response.json().error.message).toContain('allowedMarketStatuses must not be empty')
+    })
+
+    it('should reject a value that is not an array', async () => {
+      const response = await testAdapter.request({
+        ...v8WithMarketStatus,
+        allowedMarketStatuses: 'open',
+      })
+      expect(response.statusCode).toBe(400)
+    })
+
+    it('should reject a numeric status', async () => {
+      const response = await testAdapter.request({
+        ...v8WithMarketStatus,
+        allowedMarketStatuses: [2],
+      })
+      expect(response.statusCode).toBe(400)
+    })
+
+    it('should reject a status name the endpoint does not have', async () => {
+      const response = await testAdapter.request({
+        ...v8WithMarketStatus,
+        allowedMarketStatuses: ['pre_market'],
+      })
+      expect(response.statusCode).toBe(400)
+    })
+
+    it.each([
+      ['crypto-v3', v3Data],
+      ['exchangeRate-v7', v7Data],
+    ])(
+      '%s should reject the parameter, since its reports have no market status',
+      async (name, data) => {
+        const response = await testAdapter.request({ ...data, allowedMarketStatuses: ['open'] })
+        expect(response.statusCode).toBe(400)
+        expect(response.json().error.message).toBe(
+          `allowedMarketStatuses is not supported by the ${name} endpoint, whose reports have no market status`,
+        )
+      },
+    )
   })
 })

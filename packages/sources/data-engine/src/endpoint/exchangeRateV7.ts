@@ -2,7 +2,7 @@ import { AdapterEndpoint } from '@chainlink/external-adapter-framework/adapter'
 import { InputParameters } from '@chainlink/external-adapter-framework/validation'
 import { config } from '../config'
 import { exchangeRateV7Transport } from '../transport/exchangeRateV7'
-import { commonInputParams } from './common'
+import { commonInputParams, rejectAllowedMarketStatuses } from './common'
 
 export const inputParameters = new InputParameters(
   {
@@ -33,4 +33,5 @@ export const endpoint = new AdapterEndpoint({
   aliases: ['redemptionRate-v7', 'v7'],
   transport: exchangeRateV7Transport,
   inputParameters,
+  customInputValidation: rejectAllowedMarketStatuses('exchangeRate-v7'),
 })

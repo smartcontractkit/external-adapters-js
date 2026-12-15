@@ -1,0 +1,127 @@
+import { EndpointContext } from '@chainlink/external-adapter-framework/adapter'
+import { TransportDependencies } from '@chainlink/external-adapter-framework/transports'
+import { SubscriptionTransport } from '@chainlink/external-adapter-framework/transports/abstract/subscription'
+import { AdapterResponse, makeLogger, sleep } from '@chainlink/external-adapter-framework/util'
+import { Requester } from '@chainlink/external-adapter-framework/util/requester'
+import { AdapterError } from '@chainlink/external-adapter-framework/validation/error'
+import { BaseEndpointTypes, inputParameters } from '../endpoint/reserve'
+import { TokenManager } from './auth'
+import { fetchAllPositions } from './request'
+import { validateAum } from './utils'
+
+const logger = makeLogger('AminaReserveTransport')
+
+type RequestParams = typeof inputParameters.validated
+
+class AminaReserveTransport extends SubscriptionTransport<BaseEndpointTypes> {
+  requester!: Requester
+  settings!: BaseEndpointTypes['Settings']
+  endpointName!: string
+  tokens!: TokenManager
+
+  override async initialize(
+    dependencies: TransportDependencies<BaseEndpointTypes>,
+    adapterSettings: BaseEndpointTypes['Settings'],
+    endpointName: string,
+    transportName: string,
+  ): Promise<void> {
+    await super.initialize(dependencies, adapterSettings, endpointName, transportName)
+    this.requester = dependencies.requester
+    this.settings = adapterSettings
+    this.endpointName = endpointName
+    this.tokens = new TokenManager(this.requester, this.settings, this.endpointName, this.name)
+  }
+
+  async backgroundHandler(
+    context: EndpointContext<BaseEndpointTypes>,
+    entries: RequestParams[],
+  ): Promise<void> {
+    await Promise.all(entries.map(async (param) => this.handleRequest(context, param)))
+    await sleep(context.adapterSettings.BACKGROUND_EXECUTE_MS)
+  }
+
+  resetToken(): void {
+    this.tokens = new TokenManager(this.requester, this.settings, this.endpointName, this.name)
+  }
+
+  async handleRequest(
+    context: EndpointContext<BaseEndpointTypes>,
+    param: RequestParams,
+  ): Promise<void> {
+    let response: AdapterResponse<BaseEndpointTypes['Response']>
+    try {
+      response = await this._handleRequest(context, param)
+    } catch (e) {
+      const errorMessage = e instanceof Error ? e.message : 'Unknown error occurred'
+      logger.error(errorMessage)
+      response = {
+        statusCode: (e as AdapterError)?.statusCode || 502,
+        errorMessage,
+        timestamps: {
+          providerDataRequestedUnixMs: 0,
+          providerDataReceivedUnixMs: 0,
+          providerIndicatedTimeUnixMs: undefined,
+        },
+      }
+    }
+    await this.responseCache.write(this.name, [{ params: param, response }])
+  }
+
+  async _handleRequest(
+    context: EndpointContext<BaseEndpointTypes>,
+    params: RequestParams,
+  ): Promise<AdapterResponse<BaseEndpointTypes['Response']>> {
+    await this.tokens.getAccessToken()
+    const providerDataRequestedUnixMs = Date.now()
+    const positions = await fetchAllPositions(
+      this.requester,
+      context,
+      this.name,
+      this.tokens,
+      params.portfolio,
+      params.agreementNumber,
+    )
+    const providerDataReceivedUnixMs = Date.now()
+
+    const [match, ...duplicates] = positions.filter((position) => position.isin === params.isin)
+    if (!match) {
+      throw new AdapterError({
+        statusCode: 502,
+        message: `No position found for ISIN ${params.isin} in portfolio ${params.portfolio}`,
+      })
+    }
+    if (duplicates.length > 0) {
+      throw new AdapterError({
+        statusCode: 502,
+        message: `More than one position matches ISIN ${params.isin} in portfolio ${params.portfolio}`,
+      })
+    }
+
+    // The quantity is a share count; publish it unchanged.
+    const result = validateAum(match.quantity, params.isin)
+
+    return {
+      statusCode: 200,
+      result,
+      data: {
+        result,
+        navPerShare: 0,
+        navDate: 0,
+        aum: result,
+        ripcord: false,
+        ripcordAsInt: 0,
+      },
+      timestamps: {
+        providerDataRequestedUnixMs,
+        providerDataReceivedUnixMs,
+        providerIndicatedTimeUnixMs: undefined,
+      },
+    }
+  }
+
+  getSubscriptionTtlFromConfig(adapterSettings: BaseEndpointTypes['Settings']): number {
+    return adapterSettings.WARMUP_SUBSCRIPTION_TTL
+  }
+}
+
+export const httpTransport = new AminaReserveTransport()

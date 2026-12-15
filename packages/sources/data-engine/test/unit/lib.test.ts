@@ -47,6 +47,24 @@ describe('lib.ts', () => {
     await expect(getRwaPrice('feed-2', 'ea-url', requester)).resolves.toEqual(data)
   })
 
+  it('getRwaPrice - should forward allowedMarketStatuses', async () => {
+    const requester = { request: jest.fn() } as any
+    const data = { midPrice: '1', marketStatus: 2, decimals: 3 }
+
+    requester.request.mockResolvedValueOnce({ response: { data: { result: null, data: data } } })
+
+    await getRwaPrice('feed-2', 'ea-url', requester, { allowedMarketStatuses: ['open'] })
+
+    expect(requester.request).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        data: {
+          data: { endpoint: 'rwa-v8', feedId: 'feed-2', allowedMarketStatuses: ['open'] },
+        },
+      }),
+    )
+  })
+
   it('getDeutscheBoersePrice - should return result', async () => {
     const requester = { request: jest.fn() } as any
     const data = {
@@ -64,6 +82,40 @@ describe('lib.ts', () => {
     requester.request.mockResolvedValueOnce({ response: { data: { result: null, data: data } } })
 
     await expect(getDeutscheBoersePrice('feed-3', 'ea-url', requester)).resolves.toEqual(data)
+  })
+
+  it('getDeutscheBoersePrice - should forward allowedMarketStatuses', async () => {
+    const requester = { request: jest.fn() } as any
+    const data = {
+      mid: '1',
+      lastSeenTimestampNs: '2',
+      bid: '3',
+      bidVolume: 4,
+      ask: '5',
+      askVolume: 6,
+      lastTradedPrice: '7',
+      marketStatus: 8,
+      decimals: 9,
+    }
+
+    requester.request.mockResolvedValueOnce({ response: { data: { result: null, data: data } } })
+
+    await getDeutscheBoersePrice('feed-3', 'ea-url', requester, {
+      allowedMarketStatuses: ['regular'],
+    })
+
+    expect(requester.request).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        data: {
+          data: {
+            endpoint: 'deutscheBoerse-v11',
+            feedId: 'feed-3',
+            allowedMarketStatuses: ['regular'],
+          },
+        },
+      }),
+    )
   })
 
   it('getExchangeRate - should return result', async () => {
@@ -208,6 +260,52 @@ describe('lib.ts', () => {
           data: { data: { endpoint: 'crypto-v3', feedId: 'feed-v3', maxAgeInSeconds: 120 } },
         }),
       )
+    })
+
+    it('should pass allowedMarketStatuses option for V8 feedId', async () => {
+      const requester = { request: jest.fn() } as any
+      const data = { midPrice: '1', marketStatus: 2, decimals: 3 }
+      mockGetReportVersion.mockReturnValue('V8')
+      requester.request.mockResolvedValueOnce({ response: { data: { result: null, data } } })
+
+      await getFeedData('feed-v8', 'ea-url', requester, { allowedMarketStatuses: ['open'] })
+
+      expect(requester.request).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({
+          data: {
+            data: { endpoint: 'rwa-v8', feedId: 'feed-v8', allowedMarketStatuses: ['open'] },
+          },
+        }),
+      )
+    })
+
+    it('should pass an empty allowedMarketStatuses option so the EA rejects it', async () => {
+      const requester = { request: jest.fn() } as any
+      const data = { midPrice: '1', marketStatus: 2, decimals: 3 }
+      mockGetReportVersion.mockReturnValue('V8')
+      requester.request.mockResolvedValueOnce({ response: { data: { result: null, data } } })
+
+      await getFeedData('feed-v8', 'ea-url', requester, { allowedMarketStatuses: [] })
+
+      expect(requester.request).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({
+          data: { data: { endpoint: 'rwa-v8', feedId: 'feed-v8', allowedMarketStatuses: [] } },
+        }),
+      )
+    })
+
+    it('should throw for allowedMarketStatuses option on a report version without market status', async () => {
+      const requester = { request: jest.fn() } as any
+      mockGetReportVersion.mockReturnValue('V3')
+
+      await expect(
+        getFeedData('feed-v3', 'ea-url', requester, { allowedMarketStatuses: ['open'] }),
+      ).rejects.toThrow(
+        "allowedMarketStatuses is not supported for report version 'V3' (feedId 'feed-v3')",
+      )
+      expect(requester.request).not.toHaveBeenCalled()
     })
 
     it('should throw for unsupported report version', async () => {

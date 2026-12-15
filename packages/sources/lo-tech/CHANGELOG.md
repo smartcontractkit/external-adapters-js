@@ -1,5 +1,23 @@
 # @chainlink/lo-tech-adapter
 
+## 1.6.0
+
+### Minor Changes
+
+- [#5687](https://github.com/smartcontractkit/external-adapters-js/pull/5687) [`bc980ac`](https://github.com/smartcontractkit/external-adapters-js/commit/bc980ac9979ccbc1b2172441295ef1d783a3b044) Thanks [@alejoberardino](https://github.com/alejoberardino)! - Add Binance spot top of book (`type: top_of_book_spot`) to the `markprice` endpoint. Tickerlayer also gets a `quote_normalisation` param (default `true`) to serve perps top of book in the venue's native currency, and rejects contradictory requests.
+
+## 1.5.1
+
+### Patch Changes
+
+- [#5659](https://github.com/smartcontractkit/external-adapters-js/pull/5659) [`c73768e`](https://github.com/smartcontractkit/external-adapters-js/commit/c73768e2fbb833a776bc987ea26aa4c366cf7d30) Thanks [@mxiao-cll](https://github.com/mxiao-cll)! - Add lighter to lo-tech
+
+## 1.5.0
+
+### Minor Changes
+
+- [#5638](https://github.com/smartcontractkit/external-adapters-js/pull/5638) [`91e9f1f`](https://github.com/smartcontractkit/external-adapters-js/commit/91e9f1f95064ebe5dd962125b748bcd867c5a7ce) Thanks [@mxiao-cll](https://github.com/mxiao-cll)! - Add new endpoint markprice
+
 ## 1.4.0
 
 ### Minor Changes
