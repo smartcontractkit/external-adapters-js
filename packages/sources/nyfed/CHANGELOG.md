@@ -1,5 +1,11 @@
 # @chainlink/nyfed-adapter
 
+## 1.1.0
+
+### Minor Changes
+
+- [#5693](https://github.com/smartcontractkit/external-adapters-js/pull/5693) [`7bb6337`](https://github.com/smartcontractkit/external-adapters-js/commit/7bb6337b3e84527f12bb24b74215918289e9e940) Thanks [@mmcallister-cll](https://github.com/mmcallister-cll)! - Add optional `resultField` input parameter (default `percentRate`) to select which field of the matching refRates entry is returned
+
 ## 1.0.14
 
 ### Patch Changes
