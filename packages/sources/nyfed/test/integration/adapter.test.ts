@@ -41,5 +41,24 @@ describe('execute', () => {
       expect(response.statusCode).toBe(200)
       expect(response.json()).toMatchSnapshot()
     })
+
+    it('should return the requested result field', async () => {
+      mockResponseSuccess()
+      const response = await testAdapter.request({
+        symbol: 'SOFRAI',
+        resultField: 'average30day',
+      })
+      expect(response.statusCode).toBe(200)
+      expect(response.json()).toMatchSnapshot()
+    })
+
+    it('should fail when the result field is missing', async () => {
+      mockResponseSuccess()
+      const response = await testAdapter.request({
+        symbol: 'SOFR',
+        resultField: 'nonexistent',
+      })
+      expect(response.statusCode).toBe(502)
+    })
   })
 })
