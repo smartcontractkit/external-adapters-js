@@ -41,6 +41,17 @@ describe('Market status endpoint', () => {
     expect(response.json()).toMatchSnapshot()
   })
 
+  it('should return 400 for an invalid timezone', async () => {
+    const response = await testAdapter.request({
+      endpoint: 'market-session',
+      market: 'nyse',
+      type: '24/5',
+      timezone: 'Not/A_Zone',
+    })
+    expect(response.statusCode).toBe(400)
+    expect(response.json().error.message).toContain('Invalid IANA timezone')
+  })
+
   it('should return success', async () => {
     mockSessionSuccess()
     const response = await testAdapter.request({
