@@ -206,4 +206,48 @@ describe('IndexTransport', () => {
     ])
     expect(responseCache.write).toHaveBeenCalledTimes(1)
   })
+
+  it('returns a 502 when a numeric field is not a number', async () => {
+    const indices = ['abc123']
+    const params = makeStub('params', { indices })
+    subscriptionSet.getAll.mockReturnValue([params])
+    const context = makeStub('context', {
+      adapterSettings,
+      endpointName,
+    } as EndpointContext<HttpTransportTypes>)
+
+    requester.request.mockResolvedValue({
+      response: {
+        data: {
+          status: 'ok',
+          Results: {
+            series: [
+              {
+                seriesID: 'abc123',
+                data: [
+                  {
+                    value: 'not-a-number',
+                    calculations: { pct_changes: { '1': '1', '12': '2' } },
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      },
+      timestamps: {},
+    })
+
+    await transport.backgroundExecute(context)
+
+    expect(responseCache.write).toHaveBeenCalledWith(transportName, [
+      {
+        params,
+        response: expect.objectContaining({
+          statusCode: 502,
+          errorMessage: 'Invalid numeric data for abc123',
+        }),
+      },
+    ])
+  })
 })
