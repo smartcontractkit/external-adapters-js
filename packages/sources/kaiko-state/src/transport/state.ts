@@ -6,7 +6,7 @@ import { BaseEndpointTypes } from '../endpoint/state'
 
 import { ClientReadableStream, ServiceError } from '@grpc/grpc-js'
 import { backOff } from 'exponential-backoff'
-import { BehaviorSubject, distinctUntilChanged, from, fromEvent, switchMap } from 'rxjs'
+import { BehaviorSubject, distinctUntilChanged, fromEvent, merge, switchMap } from 'rxjs'
 import { generateCreds, getProviderIndicatedTimeUnixMs } from './utils'
 
 import { StreamAggregatedStatePriceServiceV1Client } from '@kaiko-data/sdk-node/sdk/sdk_grpc_pb'
@@ -18,6 +18,8 @@ const logger = makeLogger('KaikoStateTransport')
 export type KaikoStateTransportTypes = BaseEndpointTypes
 
 export class KaikoStateTransport extends SubscriptionTransport<KaikoStateTransportTypes> {
+  private resubscribeAttempt = 0
+
   async initialize(
     dependencies: TransportDependencies<KaikoStateTransportTypes>,
     adapterSettings: KaikoStateTransportTypes['Settings'],
@@ -25,7 +27,30 @@ export class KaikoStateTransport extends SubscriptionTransport<KaikoStateTranspo
     transportName: string,
   ): Promise<void> {
     await super.initialize(dependencies, adapterSettings, endpointName, transportName)
-    this._start(adapterSettings.API_ENDPOINT, adapterSettings.API_KEY)
+    void this._start(adapterSettings.API_ENDPOINT, adapterSettings.API_KEY).catch((error) => {
+      logger.error({ msg: 'Failed to start kaiko state stream', error })
+    })
+  }
+
+  private nextResubscribeDelayMs(): number {
+    const delay = Math.min(30_000, 100 * 2 ** Math.min(this.resubscribeAttempt, 8))
+    this.resubscribeAttempt += 1
+    return delay
+  }
+
+  private async openStream(
+    client: StreamAggregatedStatePriceServiceV1Client,
+    request: StreamAggregatedStatePriceRequestV1,
+  ): Promise<ClientReadableStream<StreamAggregatedStatePriceResponseV1>> {
+    while (true) {
+      try {
+        return await this._subscribe(client, request)
+      } catch (error) {
+        const delay = this.nextResubscribeDelayMs()
+        logger.error({ msg: 'Failed to subscribe to kaiko state stream; retrying', delay, error })
+        await sleep(delay)
+      }
+    }
   }
 
   async _start(endpoint: string, apiKey: string) {
@@ -34,17 +59,19 @@ export class KaikoStateTransport extends SubscriptionTransport<KaikoStateTranspo
     request.setAssetsList(['*'])
 
     const sub = new BehaviorSubject<ClientReadableStream<StreamAggregatedStatePriceResponseV1>>(
-      await this._subscribe(client, request),
+      await this.openStream(client, request),
     )
 
     sub
       .pipe(
         distinctUntilChanged(), // avoid looping when subscription is updated
-        switchMap((e) => fromEvent(e, 'end')), // listen for end of stream event
-        switchMap(() => {
-          logger.info('Resubscribing after end of stream')
-          return from(this._subscribe(client, request)) // resubscribe when 'end' event is emitted
-        }),
+        switchMap((e) => merge(fromEvent(e, 'end'), fromEvent(e, 'error'))), // react to end or error
+        switchMap(async () => {
+          const delay = this.nextResubscribeDelayMs()
+          logger.info(`Resubscribing after end/error of stream in ${delay}ms`)
+          await sleep(delay)
+          return this.openStream(client, request)
+        }), // resubscribe with capped exponential backoff after stream ends or errors
       )
       .subscribe(sub) // trigger next listens
   }
@@ -72,6 +99,7 @@ export class KaikoStateTransport extends SubscriptionTransport<KaikoStateTranspo
     )
 
     subscription.on('data', (response: StreamAggregatedStatePriceResponseV1) => {
+      this.resubscribeAttempt = 0
       const cacheData = []
 
       if (response.getAggregatedPriceLst().length > 0) {
@@ -101,7 +129,11 @@ export class KaikoStateTransport extends SubscriptionTransport<KaikoStateTranspo
         )
       }
 
-      this.responseCache.write(this.name, cacheData)
+      if (cacheData.length > 0) {
+        void this.responseCache.write(this.name, cacheData).catch((error) => {
+          logger.error({ msg: 'Failed to write kaiko state data to cache', error })
+        })
+      }
     })
 
     subscription.on('end', () => {
