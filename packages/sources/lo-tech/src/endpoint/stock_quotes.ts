@@ -7,7 +7,7 @@ import { StockQuotesWebSocketTransport } from '../transport/stock_quotes'
 
 export const inputParameters = new InputParameters(stockEndpointInputParametersDefinition, [
   {
-    base: '9988-HKD:SPOT',
+    base: '3690-HKD:SPOT',
   },
 ])
 
@@ -29,8 +29,11 @@ export type BaseEndpointTypes = {
 
 const asianSymbolRegexp = /^\w+-\w\w\w:SPOT$/
 
-const getRegionFromSymbol = (symbol: string): 'asia' | 'us' => {
+const getRegionFromSymbol = (symbol: string): 'asia' | 'us' | 'krw' => {
   if (asianSymbolRegexp.test(symbol.toUpperCase())) {
+    if (/-KRW:SPOT$/i.test(symbol)) {
+      return 'krw'
+    }
     return 'asia'
   }
   return 'us'
@@ -41,6 +44,7 @@ export const endpoint = new AdapterEndpoint({
   aliases: ['stock'],
   transportRoutes: new TransportRoutes<BaseEndpointTypes>()
     .register('asia', new StockQuotesWebSocketTransport('asia'))
+    .register('krw', new StockQuotesWebSocketTransport('krw'))
     .register('us', new StockQuotesWebSocketTransport('us')),
   customRouter: (req, _adapterConfig) => {
     const { base } = req.requestContext.data
