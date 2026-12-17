@@ -30,45 +30,54 @@ export class NetDaniaStreamingTransport extends StreamingTransport<BaseEndpointT
     await super.initialize(dependencies, adapterSettings, endpointName, transportName)
     this.client = new StreamingClient(adapterSettings)
 
-    // Listen for price updates
-    this.client.on('price', async (update: InstrumentPartialUpdate) => {
-      // get base and quote from the instrument name in the requestIdToInstrument map
-      const base = update.instrument.substring(0, 3)
-      const quote = update.instrument.substring(3, 6)
-
-      logger.trace(`Received price update for ${base}/${quote}: ${JSON.stringify(update.data)}`)
-
-      const coalesced: FullPriceUpdate = this.localCache.coalesceAndGet(update)
-
-      const bidAskMidResponse = {
-        result: coalesced.mid,
-        data: {
-          result: coalesced.mid,
-          bid: coalesced.bid,
-          mid: coalesced.mid,
-          ask: coalesced.ask,
-        },
-        timestamps: {
-          providerDataStreamEstablishedUnixMs: coalesced.firstTs * 1000,
-          providerDataReceivedUnixMs: Date.now(),
-          providerIndicatedTimeUnixMs: coalesced.ts * 1000,
-        },
-      }
-      await this.responseCache.write(this.name, [
-        {
-          params: {
-            base: base,
-            quote: quote,
-          },
-          response: bidAskMidResponse,
-        },
-      ])
+    // Listen for price updates. EventEmitter does not observe async listener
+    // rejections, so each handler catches its own errors.
+    this.client.on('price', (update: InstrumentPartialUpdate) => {
+      void this.handlePriceUpdate(update).catch((e) =>
+        logger.error(e, 'Error handling ICE price update'),
+      )
     })
 
     // LVP: Listen for heartbeat events to extend cache TTLs during off-market hours
-    this.client.on('heartbeat', async () => {
-      await this.updateTTL(adapterSettings.CACHE_MAX_AGE)
+    this.client.on('heartbeat', () => {
+      void this.updateTTL(adapterSettings.CACHE_MAX_AGE).catch((e) =>
+        logger.error(e, 'Error extending ICE response TTL'),
+      )
     })
+  }
+
+  private async handlePriceUpdate(update: InstrumentPartialUpdate): Promise<void> {
+    // get base and quote from the instrument name in the requestIdToInstrument map
+    const base = update.instrument.substring(0, 3)
+    const quote = update.instrument.substring(3, 6)
+
+    logger.trace(`Received price update for ${base}/${quote}: ${JSON.stringify(update.data)}`)
+
+    const coalesced: FullPriceUpdate = this.localCache.coalesceAndGet(update)
+
+    const bidAskMidResponse = {
+      result: coalesced.mid,
+      data: {
+        result: coalesced.mid,
+        bid: coalesced.bid,
+        mid: coalesced.mid,
+        ask: coalesced.ask,
+      },
+      timestamps: {
+        providerDataStreamEstablishedUnixMs: coalesced.firstTs * 1000,
+        providerDataReceivedUnixMs: Date.now(),
+        providerIndicatedTimeUnixMs: coalesced.ts * 1000,
+      },
+    }
+    await this.responseCache.write(this.name, [
+      {
+        params: {
+          base: base,
+          quote: quote,
+        },
+        response: bidAskMidResponse,
+      },
+    ])
   }
 
   /**
@@ -86,7 +95,7 @@ export class NetDaniaStreamingTransport extends StreamingTransport<BaseEndpointT
       `LVP updateTTL: Extending TTL for ${this.currentSubscriptions.length} subscriptions by ${ttl}ms`,
     )
 
-    this.responseCache.writeTTL(this.name, this.currentSubscriptions, ttl)
+    await this.responseCache.writeTTL(this.name, this.currentSubscriptions, ttl)
   }
 
   override getSubscriptionTtlFromConfig(adapterSettings: BaseEndpointTypes['Settings']): number {
