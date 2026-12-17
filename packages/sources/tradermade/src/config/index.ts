@@ -36,9 +36,12 @@ export const config = new AdapterConfig(
   },
   {
     envDefaultOverrides: {
-      // Setting higher cache max age and background execute timeout due to low rate limits
-      CACHE_MAX_AGE: 140_000,
-      BACKGROUND_EXECUTE_TIMEOUT: 140_000,
+      // Basic tier permits ~1.369 requests/hour (~44 min between requests).
+      // Keep the subscription, cache entry, and background execution alive longer
+      // than that window so cached values remain available between refreshes.
+      CACHE_MAX_AGE: 3_600_000,
+      WARMUP_SUBSCRIPTION_TTL: 3_600_000,
+      BACKGROUND_EXECUTE_TIMEOUT: 3_600_000,
     },
   },
 )
