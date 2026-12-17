@@ -115,7 +115,13 @@ export class SolanaTransport extends SubscriptionTransport<BaseEndpointTypes> {
     let tokenDecimals = undefined
     for (const bal of balances) {
       totalRaw += bal.value
-      if (!bal.decimals) {
+      if (
+        bal.decimals === undefined ||
+        bal.decimals === null ||
+        !Number.isFinite(bal.decimals) ||
+        !Number.isInteger(bal.decimals) ||
+        bal.decimals < 0
+      ) {
         throw new AdapterError({
           statusCode: 400,
           message: 'Missing decimals on balance response',
