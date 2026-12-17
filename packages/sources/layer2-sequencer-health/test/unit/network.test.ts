@@ -1,4 +1,4 @@
-import { ExtendedConfig, makeConfig, Networks } from '../../src/config'
+import { ENV_LINEA_CHAIN_ID, ExtendedConfig, makeConfig, Networks } from '../../src/config'
 import * as network from '../../src/network'
 import * as starkware from '../../src/starkware'
 
@@ -45,5 +45,26 @@ describe('network', () => {
      * TO_BE_IMPLEMENTED
      *  describe('when fetching EVM Sequencer status', () => {})
      *  */
+  })
+
+  describe('#checkNetworkProgress', () => {
+    it('reuses the Starkware checker state across calls for the same config', async () => {
+      const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000)
+      const getBlockWithTxHashes = jest.fn().mockResolvedValue({
+        parent_hash: 'hash-one',
+        transactions: ['tx1'],
+      })
+      config.deltaChain = { ...config.deltaChain, [Networks.Starkware]: 120_000 }
+      config.starkwareConfig.provider = { getBlockWithTxHashes } as any
+
+      expect(await network.checkNetworkProgress(Networks.Starkware, config)).toBe(true)
+      expect(await network.checkNetworkProgress(Networks.Starkware, config)).toBe(true)
+      expect(getBlockWithTxHashes).toHaveBeenCalledTimes(1)
+      now.mockRestore()
+    })
+
+    it('uses the LINEA_CHAIN_ID environment variable name for Linea', () => {
+      expect(ENV_LINEA_CHAIN_ID).toBe('LINEA_CHAIN_ID')
+    })
   })
 })

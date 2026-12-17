@@ -128,13 +128,27 @@ const isExpectedErrorMessage = (network: Networks, error: Error) => {
   return false
 }
 
+// Keep one stateful Starkware progress checker alive per config. Creating a new
+// closure on every call discarded lastBlockResponse/lastUpdated and made the
+// batcher health check treat every request as the first observation.
+const starkwareProgressCheckers = new WeakMap<
+  ExtendedConfig,
+  (config: ExtendedConfig) => Promise<boolean>
+>()
+
 export const checkNetworkProgress: NetworkHealthCheck = (
   network: Networks,
   config: ExtendedConfig,
 ) => {
   switch (network) {
-    case Networks.Starkware:
-      return checkStarkwareSequencerPendingTransactions()(config)
+    case Networks.Starkware: {
+      let checker = starkwareProgressCheckers.get(config)
+      if (!checker) {
+        checker = checkStarkwareSequencerPendingTransactions()
+        starkwareProgressCheckers.set(config, checker)
+      }
+      return checker(config)
+    }
     default:
       return checkOptimisticRollupBlockHeight(network)(config)
   }
