@@ -6,6 +6,10 @@ import { FIVE_MINUTES, HALF_HOUR, HOUR, Month, tzDate } from './utils'
 const TZ = 'Asia/Seoul'
 const weekend = `516-109:${TZ}` // Friday 16:00 - Monday 9:00
 
+// The date by which this schedule must be refreshed for the following year.
+// test/unit/static-schedule-expiry.test.ts fails once the clock passes it.
+export const SCHEDULE_VALID_UNTIL = '2027-12-16'
+
 const HOLIDAY_SCHEDULE = [
   // Christmas Day 2026
   {

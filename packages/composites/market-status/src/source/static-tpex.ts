@@ -6,6 +6,10 @@ import { FIVE_MINUTES, HALF_HOUR, HOUR, Month } from './utils'
 const TZ = 'Asia/Taipei'
 const weekend = `514-109:${TZ}` // Friday 14:00 - Monday 9:00
 
+// The date by which this schedule must be refreshed for the following year.
+// test/unit/static-schedule-expiry.test.ts fails once the clock passes it.
+export const SCHEDULE_VALID_UNTIL = '2027-12-16'
+
 // Month/day only (no year): these dates are the 2027 calendar. Moving holidays
 // drift every year, so the list is only correct while it is maintained.
 // 2026 dates still in play: Dec 25 2026 (shares month/day with the 2027 entry,
@@ -13,8 +17,7 @@ const weekend = `514-109:${TZ}` // Friday 14:00 - Monday 9:00
 // Dec 24 and Dec 31 are 2027 holidays but are omitted: as month/day entries they
 // would also close Dec 24 and Dec 31 2026, which are still ahead of us and are
 // not holidays.
-// Validity cutoff: 2026-12-16 .. 2027-12-16 — encode the 2028 calendar before
-// 2027-12-16.
+// Valid until SCHEDULE_VALID_UNTIL below; encode the 2028 calendar before then.
 const HOLIDAY_SCHEDULE = [
   { month: Month.Jan, day: 1 },
   { month: Month.Feb, day: 2 },

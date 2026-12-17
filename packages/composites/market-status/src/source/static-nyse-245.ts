@@ -5,6 +5,10 @@ import { HALF_HOUR, HOUR, Month, tzDate } from './utils'
 
 const TZ = 'America/New_York'
 
+// The date by which this schedule must be refreshed for the following year.
+// test/unit/static-schedule-expiry.test.ts fails once the clock passes it.
+export const SCHEDULE_VALID_UNTIL = '2027-12-16'
+
 const HOLIDAY_SCHEDULE = [
   // Christmas Eve 2026 - early close (1PM ET)
   {
