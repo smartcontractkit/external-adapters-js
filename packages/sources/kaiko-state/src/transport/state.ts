@@ -6,7 +6,7 @@ import { BaseEndpointTypes } from '../endpoint/state'
 
 import { ClientReadableStream, ServiceError } from '@grpc/grpc-js'
 import { backOff } from 'exponential-backoff'
-import { BehaviorSubject, distinctUntilChanged, from, fromEvent, switchMap } from 'rxjs'
+import { BehaviorSubject, distinctUntilChanged, from, fromEvent, merge, switchMap } from 'rxjs'
 import { generateCreds, getProviderIndicatedTimeUnixMs } from './utils'
 
 import { StreamAggregatedStatePriceServiceV1Client } from '@kaiko-data/sdk-node/sdk/sdk_grpc_pb'
@@ -40,10 +40,10 @@ export class KaikoStateTransport extends SubscriptionTransport<KaikoStateTranspo
     sub
       .pipe(
         distinctUntilChanged(), // avoid looping when subscription is updated
-        switchMap((e) => fromEvent(e, 'end')), // listen for end of stream event
+        switchMap((e) => merge(fromEvent(e, 'end'), fromEvent(e, 'error'))), // react to end or error
         switchMap(() => {
-          logger.info('Resubscribing after end of stream')
-          return from(this._subscribe(client, request)) // resubscribe when 'end' event is emitted
+          logger.info('Resubscribing after end/error of stream')
+          return from(this._subscribe(client, request)) // resubscribe when stream ends or errors
         }),
       )
       .subscribe(sub) // trigger next listens
@@ -101,7 +101,11 @@ export class KaikoStateTransport extends SubscriptionTransport<KaikoStateTranspo
         )
       }
 
-      this.responseCache.write(this.name, cacheData)
+      if (cacheData.length > 0) {
+        void this.responseCache.write(this.name, cacheData).catch((error) => {
+          logger.error({ msg: 'Failed to write kaiko state data to cache', error })
+        })
+      }
     })
 
     subscription.on('end', () => {
