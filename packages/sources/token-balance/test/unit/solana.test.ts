@@ -178,6 +178,28 @@ describe('solanaTransport._handleRequest', () => {
     )
   })
 
+  it('accepts zero-decimal token balances', async () => {
+    jest.mocked(getToken).mockResolvedValue({
+      result: [{ value: 1000n, decimals: 0 }],
+      formattedResponse: [
+        {
+          token: tokenMintContractAddress,
+          wallet: ownerAddress,
+          value: '1000',
+          decimals: 0,
+        },
+      ],
+    })
+
+    const resp = await transport._handleRequest({
+      addresses: [{ address: ownerAddress }],
+      tokenMint: { token, contractAddress: tokenMintContractAddress },
+    })
+
+    expect(resp.statusCode).toBe(200)
+    expect(resp.result).toBe((1000n * 10n ** BigInt(RESULT_DECIMALS)).toString())
+  })
+
   it('throws error when multiple balances have different decimals', async () => {
     // Two balances with mismatched decimals
     const balances = [

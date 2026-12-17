@@ -67,7 +67,22 @@ describe('StellarTransport', () => {
 
   let transport: StellarTransport
 
-  const mockGetLedgerEntries = (delay: undefined | Promise<void> = undefined) => {
+  const ledgerEntries = [
+    {
+      key: 'AAAAAAAAAABziXLsMRsuIgKWk6j+9AY1VMp7qz2sjkLXEubgEpdYCg==',
+      xdr: 'AAAAAAAAAABziXLsMRsuIgKWk6j+9AY1VMp7qz2sjkLXEubgEpdYCgAAOkPp9KUnA2IfqAAAAAsAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAADAAAAAAOVF1kAAAAAaS2dTA==',
+      lastModifiedLedgerSeq: 60102494,
+      extXdr: 'AAAAAA==',
+    },
+    {
+      key: 'AAAAAAAAAAB5JNQfUAo8pLWciV1i2cg3UgGnOrdpJid2ry0YeEiNZQ==',
+      xdr: 'AAAAAAAAAAB5JNQfUAo8pLWciV1i2cg3UgGnOrdpJid2ry0YeEiNZQAAAAAX14OcAgdV6gAACjgAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAADAAAAAAOVRdcAAAAAaS6kuw==',
+      lastModifiedLedgerSeq: 60114391,
+      extXdr: 'AAAAAA==',
+    },
+  ]
+
+  const mockGetLedgerEntries = (delay: undefined | Promise<void> = undefined, entries = ledgerEntries) => {
     requester.request.mockImplementationOnce(async () => {
       await delay
       return {
@@ -75,22 +90,7 @@ describe('StellarTransport', () => {
           data: {
             jsonrpc: '2.0',
             id: 1,
-            result: {
-              entries: [
-                {
-                  key: 'AAAAAAAAAABziXLsMRsuIgKWk6j+9AY1VMp7qz2sjkLXEubgEpdYCg==',
-                  xdr: 'AAAAAAAAAABziXLsMRsuIgKWk6j+9AY1VMp7qz2sjkLXEubgEpdYCgAAOkPp9KUnA2IfqAAAAAsAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAADAAAAAAOVF1kAAAAAaS2dTA==',
-                  lastModifiedLedgerSeq: 60102494,
-                  extXdr: 'AAAAAA==',
-                },
-                {
-                  key: 'AAAAAAAAAAB5JNQfUAo8pLWciV1i2cg3UgGnOrdpJid2ry0YeEiNZQ==',
-                  xdr: 'AAAAAAAAAAB5JNQfUAo8pLWciV1i2cg3UgGnOrdpJid2ry0YeEiNZQAAAAAX14OcAgdV6gAACjgAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAADAAAAAAOVRdcAAAAAaS6kuw==',
-                  lastModifiedLedgerSeq: 60114391,
-                  extXdr: 'AAAAAA==',
-                },
-              ],
-            },
+            result: { entries },
           },
         },
       }
@@ -203,6 +203,15 @@ describe('StellarTransport', () => {
 
       expect(log).toHaveBeenCalledWith(expect.stringContaining('Generated HTTP request queue key:'))
       expect(log).toBeCalledTimes(1)
+      log.mockClear()
+    })
+
+    it('maps balances by ledger key when entries are reordered or omitted', async () => {
+      mockGetLedgerEntries(undefined, [ledgerEntries[1]])
+      const response = await transport._handleRequest({
+        addresses: [{ address: address1 }, { address: address2 }],
+      } as any)
+      expect(response.data.result).toEqual([expectedResult[1]])
       log.mockClear()
     })
 
