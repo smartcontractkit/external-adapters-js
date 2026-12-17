@@ -92,6 +92,47 @@ day/time windows in the schedule's timezone, then `defaultStatus`. Other markets
 **in-process** static sources (`STATIC_NYMEX`, `STATIC_JPX`, `STATIC_NYSE_245`, …) that need no
 network call — `static-market-hours` is the odd one out purely for historical reasons.
 
+### Problem to fix while consolidating: year-less `month/day` schedules
+
+Three in-process static sources store their holidays as `{ month, day }` with **no year**:
+
+| File                        | Market(s)      | Entry form                      |
+| --------------------------- | -------------- | ------------------------------- |
+| `src/source/static-jpx.ts`  | `jpx`          | `{ month: Month.Jul, day: 19 }` |
+| `src/source/static-sse.ts`  | `sse`, `szse`  | `{ month: Month.Feb, day: 8 }`  |
+| `src/source/static-tpex.ts` | `tpex`, `twse` | `{ month: Month.Sep, day: 15 }` |
+
+A month/day pair cannot express a moving holiday, so each list silently encodes **one specific
+year's calendar** — and the lists in the repo are the 2026 calendar. `static-jpx.ts` closes on
+Jul 20 (2026 Marine Day, third Monday of July) and Oct 12 (2026 Sports Day, second Monday of
+October); `static-sse.ts` and `static-tpex.ts` close on Jun 19 (2026 Dragon Boat) and Sep 25
+(2026 Mid-Autumn). From 2027 every moving holiday is on the wrong date, and whole holidays are
+absent (JPX Jan 1, Jan 11, Feb 11, Feb 23; SSE/TPEX Lunar New Year, Qingming, Dragon Boat,
+Mid-Autumn).
+
+Measured against TradingHours, which is the source of truth for these schedules: ~14 wrong
+trading days in 2027 for `jpx`, ~10 for `sse`/`szse`, ~19 for `tpex`/`twse`.
+
+This is the same failure Feature 1 exists to remove — the fallback reports OPEN on a holiday when
+the primary is down — but harder to spot, because the code never expires: it keeps returning
+CLOSED, just on the wrong days. It also cannot be corrected in the current form, because a
+month/day entry applies to every year: adding a 2027 date that is not a holiday in 2026 closes
+that 2026 date too. `DF-29070` refreshed these lists to the 2027 calendar on that basis, which is
+why `static-tpex.ts` carries a documented gap for Dec 24 and Dec 31 2027.
+
+**Proposal — carry a year.** Express a moving holiday with its year, so a list can no longer apply
+to every year and can be validated for expiry:
+
+- either add a `year` field to each entry (`{ year: 2027, month: Month.Jul, day: 19 }`); or
+- fold these sources into the same `Schedule` shape Feature 1 ports —
+  `exceptions: [{ start, end, status }]` plus `lastValidDate` — which already carries explicit
+  dates and an expiry date.
+
+The second option is preferred: one representation for every fallback schedule instead of two, and
+it makes the expiry explicit rather than implicit in the calendar. Either way the month/day form is
+retired. This applies to `jpx`, `sse`, `szse`, `tpex` and `twse`; `STATIC_NYMEX`, `STATIC_KRX`,
+`STATIC_HKEX`, `STATIC_ICE_EUROPE_ENERGY` and `STATIC_NYSE_245` already use year-dated entries.
+
 ### Proposed
 
 1. **Move the schedule machinery into `market-status`.** Port `util/schedule.ts` (the
