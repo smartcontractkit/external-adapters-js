@@ -6,56 +6,7 @@ import { HALF_HOUR, HOUR, Month, tzDate } from './utils'
 const TZ = 'America/New_York'
 
 const HOLIDAY_SCHEDULE = [
-  {
-    start: tzDate(2026, Month.Jan, 18, 20, 0, TZ),
-    end: tzDate(2026, Month.Jan, 19, 20, 0, TZ),
-    status: TwentyfourFiveMarketStatus.WEEKEND,
-  },
-  {
-    start: tzDate(2026, Month.Feb, 15, 20, 0, TZ),
-    end: tzDate(2026, Month.Feb, 16, 20, 0, TZ),
-    status: TwentyfourFiveMarketStatus.WEEKEND,
-  },
-  {
-    start: tzDate(2026, Month.Apr, 2, 20, 0, TZ),
-    end: tzDate(2026, Month.Apr, 3, 20, 0, TZ),
-    status: TwentyfourFiveMarketStatus.WEEKEND,
-  },
-  {
-    start: tzDate(2026, Month.May, 24, 20, 0, TZ),
-    end: tzDate(2026, Month.May, 25, 20, 0, TZ),
-    status: TwentyfourFiveMarketStatus.WEEKEND,
-  },
-  {
-    start: tzDate(2026, Month.Jun, 18, 20, 0, TZ),
-    end: tzDate(2026, Month.Jun, 19, 20, 0, TZ),
-    status: TwentyfourFiveMarketStatus.WEEKEND,
-  },
-  {
-    start: tzDate(2026, Month.Jul, 2, 20, 0, TZ),
-    end: tzDate(2026, Month.Jul, 3, 20, 0, TZ),
-    status: TwentyfourFiveMarketStatus.WEEKEND,
-  },
-  {
-    start: tzDate(2026, Month.Sep, 6, 20, 0, TZ),
-    end: tzDate(2026, Month.Sep, 7, 20, 0, TZ),
-    status: TwentyfourFiveMarketStatus.WEEKEND,
-  },
-  {
-    start: tzDate(2026, Month.Nov, 25, 20, 0, TZ),
-    end: tzDate(2026, Month.Nov, 26, 20, 0, TZ),
-    status: TwentyfourFiveMarketStatus.WEEKEND,
-  },
-  {
-    start: tzDate(2026, Month.Nov, 27, 13, 0, TZ),
-    end: tzDate(2026, Month.Nov, 27, 17, 0, TZ),
-    status: TwentyfourFiveMarketStatus.POST_MARKET,
-  },
-  {
-    start: tzDate(2026, Month.Nov, 27, 17, 0, TZ),
-    end: tzDate(2026, Month.Nov, 27, 20, 0, TZ),
-    status: TwentyfourFiveMarketStatus.WEEKEND,
-  },
+  // Christmas Eve 2026 - early close (1PM ET)
   {
     start: tzDate(2026, Month.Dec, 24, 13, 0, TZ),
     end: tzDate(2026, Month.Dec, 24, 17, 0, TZ),
@@ -66,9 +17,75 @@ const HOLIDAY_SCHEDULE = [
     end: tzDate(2026, Month.Dec, 25, 20, 0, TZ),
     status: TwentyfourFiveMarketStatus.WEEKEND,
   },
+  // New Year's Day - full day (Thursday Dec 31 evening session cancelled)
   {
     start: tzDate(2026, Month.Dec, 31, 20, 0, TZ),
     end: tzDate(2027, Month.Jan, 1, 20, 0, TZ),
+    status: TwentyfourFiveMarketStatus.WEEKEND,
+  },
+  // Martin Luther King Jr. Day
+  {
+    start: tzDate(2027, Month.Jan, 17, 20, 0, TZ),
+    end: tzDate(2027, Month.Jan, 18, 20, 0, TZ),
+    status: TwentyfourFiveMarketStatus.WEEKEND,
+  },
+  // Presidents' Day
+  {
+    start: tzDate(2027, Month.Feb, 14, 20, 0, TZ),
+    end: tzDate(2027, Month.Feb, 15, 20, 0, TZ),
+    status: TwentyfourFiveMarketStatus.WEEKEND,
+  },
+  // Good Friday
+  {
+    start: tzDate(2027, Month.Mar, 25, 20, 0, TZ),
+    end: tzDate(2027, Month.Mar, 26, 20, 0, TZ),
+    status: TwentyfourFiveMarketStatus.WEEKEND,
+  },
+  // Memorial Day
+  {
+    start: tzDate(2027, Month.May, 30, 20, 0, TZ),
+    end: tzDate(2027, Month.May, 31, 20, 0, TZ),
+    status: TwentyfourFiveMarketStatus.WEEKEND,
+  },
+  // Juneteenth
+  {
+    start: tzDate(2027, Month.Jun, 17, 20, 0, TZ),
+    end: tzDate(2027, Month.Jun, 18, 20, 0, TZ),
+    status: TwentyfourFiveMarketStatus.WEEKEND,
+  },
+  // Independence Day (observed)
+  {
+    start: tzDate(2027, Month.Jul, 4, 20, 0, TZ),
+    end: tzDate(2027, Month.Jul, 5, 20, 0, TZ),
+    status: TwentyfourFiveMarketStatus.WEEKEND,
+  },
+  // Labor Day
+  {
+    start: tzDate(2027, Month.Sep, 5, 20, 0, TZ),
+    end: tzDate(2027, Month.Sep, 6, 20, 0, TZ),
+    status: TwentyfourFiveMarketStatus.WEEKEND,
+  },
+  // Thanksgiving Day
+  {
+    start: tzDate(2027, Month.Nov, 24, 20, 0, TZ),
+    end: tzDate(2027, Month.Nov, 25, 20, 0, TZ),
+    status: TwentyfourFiveMarketStatus.WEEKEND,
+  },
+  // Day after Thanksgiving - early close (1PM ET)
+  {
+    start: tzDate(2027, Month.Nov, 26, 13, 0, TZ),
+    end: tzDate(2027, Month.Nov, 26, 17, 0, TZ),
+    status: TwentyfourFiveMarketStatus.POST_MARKET,
+  },
+  {
+    start: tzDate(2027, Month.Nov, 26, 17, 0, TZ),
+    end: tzDate(2027, Month.Nov, 26, 20, 0, TZ),
+    status: TwentyfourFiveMarketStatus.WEEKEND,
+  },
+  // Christmas (observed) - full day
+  {
+    start: tzDate(2027, Month.Dec, 23, 20, 0, TZ),
+    end: tzDate(2027, Month.Dec, 24, 20, 0, TZ),
     status: TwentyfourFiveMarketStatus.WEEKEND,
   },
 ]

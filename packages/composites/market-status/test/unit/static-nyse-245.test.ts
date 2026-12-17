@@ -16,29 +16,71 @@ describe('getStatusFromStaticSchedule (STATIC_NYSE_245)', () => {
 
   describe('holidays', () => {
     describe('full day holidays', () => {
-      it('returns WEEKEND status for Martin Luther King Jr. Day (Jan 19, 2026)', () => {
-        jest.setSystemTime(new TZDate(2026, 0, 19, 12, 0, 0, 0, TZ).getTime())
-        expect(getStatusFromStaticSchedule('STATIC_NYSE_245', WEEKEND).marketStatus).toEqual(
-          TwentyfourFiveMarketStatus.WEEKEND,
-        )
-      })
-
-      it('returns WEEKEND status for Presidents Day (Feb 16, 2026)', () => {
-        jest.setSystemTime(new TZDate(2026, 1, 16, 10, 0, 0, 0, TZ).getTime())
-        expect(getStatusFromStaticSchedule('STATIC_NYSE_245', WEEKEND).marketStatus).toEqual(
-          TwentyfourFiveMarketStatus.WEEKEND,
-        )
-      })
-
-      it('returns WEEKEND status for Good Friday (Apr 3, 2026)', () => {
-        jest.setSystemTime(new TZDate(2026, 3, 3, 10, 0, 0, 0, TZ).getTime())
-        expect(getStatusFromStaticSchedule('STATIC_NYSE_245', WEEKEND).marketStatus).toEqual(
-          TwentyfourFiveMarketStatus.WEEKEND,
-        )
-      })
-
       it('returns WEEKEND status for New Year holiday (Dec 31, 2026 8PM - Jan 1, 2027 8PM ET)', () => {
         jest.setSystemTime(new TZDate(2027, 0, 1, 10, 0, 0, 0, TZ).getTime())
+        expect(getStatusFromStaticSchedule('STATIC_NYSE_245', WEEKEND).marketStatus).toEqual(
+          TwentyfourFiveMarketStatus.WEEKEND,
+        )
+      })
+
+      it('returns WEEKEND status for Martin Luther King Jr. Day (Jan 18, 2027)', () => {
+        jest.setSystemTime(new TZDate(2027, 0, 18, 12, 0, 0, 0, TZ).getTime())
+        expect(getStatusFromStaticSchedule('STATIC_NYSE_245', WEEKEND).marketStatus).toEqual(
+          TwentyfourFiveMarketStatus.WEEKEND,
+        )
+      })
+
+      it('returns WEEKEND status for Presidents Day (Feb 15, 2027)', () => {
+        jest.setSystemTime(new TZDate(2027, 1, 15, 10, 0, 0, 0, TZ).getTime())
+        expect(getStatusFromStaticSchedule('STATIC_NYSE_245', WEEKEND).marketStatus).toEqual(
+          TwentyfourFiveMarketStatus.WEEKEND,
+        )
+      })
+
+      it('returns WEEKEND status for Good Friday (Mar 26, 2027)', () => {
+        jest.setSystemTime(new TZDate(2027, 2, 26, 10, 0, 0, 0, TZ).getTime())
+        expect(getStatusFromStaticSchedule('STATIC_NYSE_245', WEEKEND).marketStatus).toEqual(
+          TwentyfourFiveMarketStatus.WEEKEND,
+        )
+      })
+
+      it('returns WEEKEND status for Memorial Day (May 31, 2027)', () => {
+        jest.setSystemTime(new TZDate(2027, 4, 31, 12, 0, 0, 0, TZ).getTime())
+        expect(getStatusFromStaticSchedule('STATIC_NYSE_245', WEEKEND).marketStatus).toEqual(
+          TwentyfourFiveMarketStatus.WEEKEND,
+        )
+      })
+
+      it('returns WEEKEND status for Juneteenth (Jun 18, 2027)', () => {
+        jest.setSystemTime(new TZDate(2027, 5, 18, 12, 0, 0, 0, TZ).getTime())
+        expect(getStatusFromStaticSchedule('STATIC_NYSE_245', WEEKEND).marketStatus).toEqual(
+          TwentyfourFiveMarketStatus.WEEKEND,
+        )
+      })
+
+      it('returns WEEKEND status for Independence Day observed (Jul 5, 2027)', () => {
+        jest.setSystemTime(new TZDate(2027, 6, 5, 12, 0, 0, 0, TZ).getTime())
+        expect(getStatusFromStaticSchedule('STATIC_NYSE_245', WEEKEND).marketStatus).toEqual(
+          TwentyfourFiveMarketStatus.WEEKEND,
+        )
+      })
+
+      it('returns WEEKEND status for Labor Day (Sep 6, 2027)', () => {
+        jest.setSystemTime(new TZDate(2027, 8, 6, 12, 0, 0, 0, TZ).getTime())
+        expect(getStatusFromStaticSchedule('STATIC_NYSE_245', WEEKEND).marketStatus).toEqual(
+          TwentyfourFiveMarketStatus.WEEKEND,
+        )
+      })
+
+      it('returns WEEKEND status for Thanksgiving Day (Nov 25, 2027)', () => {
+        jest.setSystemTime(new TZDate(2027, 10, 25, 12, 0, 0, 0, TZ).getTime())
+        expect(getStatusFromStaticSchedule('STATIC_NYSE_245', WEEKEND).marketStatus).toEqual(
+          TwentyfourFiveMarketStatus.WEEKEND,
+        )
+      })
+
+      it('returns WEEKEND status for Christmas observed (Dec 24, 2027)', () => {
+        jest.setSystemTime(new TZDate(2027, 11, 24, 12, 0, 0, 0, TZ).getTime())
         expect(getStatusFromStaticSchedule('STATIC_NYSE_245', WEEKEND).marketStatus).toEqual(
           TwentyfourFiveMarketStatus.WEEKEND,
         )
@@ -46,24 +88,24 @@ describe('getStatusFromStaticSchedule (STATIC_NYSE_245)', () => {
     })
 
     describe('early close holidays', () => {
-      it('returns POST_MARKET status for Thanksgiving early close (Nov 27, 2026 1PM-5PM ET)', () => {
-        jest.setSystemTime(new TZDate(2026, 10, 27, 15, 0, 0, 0, TZ).getTime())
-        expect(getStatusFromStaticSchedule('STATIC_NYSE_245', WEEKEND).marketStatus).toEqual(
-          TwentyfourFiveMarketStatus.POST_MARKET,
-        )
-      })
-
-      it('returns WEEKEND status for Thanksgiving after early close (Nov 27, 2026 5PM-8PM ET)', () => {
-        jest.setSystemTime(new TZDate(2026, 10, 27, 18, 0, 0, 0, TZ).getTime())
-        expect(getStatusFromStaticSchedule('STATIC_NYSE_245', WEEKEND).marketStatus).toEqual(
-          TwentyfourFiveMarketStatus.WEEKEND,
-        )
-      })
-
       it('returns POST_MARKET status for Christmas Eve early close (Dec 24, 2026 1PM-5PM ET)', () => {
         jest.setSystemTime(new TZDate(2026, 11, 24, 14, 30, 0, 0, TZ).getTime())
         expect(getStatusFromStaticSchedule('STATIC_NYSE_245', WEEKEND).marketStatus).toEqual(
           TwentyfourFiveMarketStatus.POST_MARKET,
+        )
+      })
+
+      it('returns POST_MARKET status for day after Thanksgiving early close (Nov 26, 2027 1PM-5PM ET)', () => {
+        jest.setSystemTime(new TZDate(2027, 10, 26, 15, 0, 0, 0, TZ).getTime())
+        expect(getStatusFromStaticSchedule('STATIC_NYSE_245', WEEKEND).marketStatus).toEqual(
+          TwentyfourFiveMarketStatus.POST_MARKET,
+        )
+      })
+
+      it('returns WEEKEND status for day after Thanksgiving after early close (Nov 26, 2027 5PM-8PM ET)', () => {
+        jest.setSystemTime(new TZDate(2027, 10, 26, 18, 0, 0, 0, TZ).getTime())
+        expect(getStatusFromStaticSchedule('STATIC_NYSE_245', WEEKEND).marketStatus).toEqual(
+          TwentyfourFiveMarketStatus.WEEKEND,
         )
       })
     })

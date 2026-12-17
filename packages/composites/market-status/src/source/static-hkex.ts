@@ -7,34 +7,118 @@ const TZ = 'Asia/Hong_Kong'
 const weekend = `516-109:${TZ}` // Friday 16:00 - Monday 9:00
 
 const HOLIDAY_SCHEDULE = [
-  // National Day
-  {
-    start: tzDate(2026, Month.Oct, 1, 9, 0, TZ),
-    end: tzDate(2026, Month.Oct, 1, 16, 0, TZ),
-    status: MarketStatus.CLOSED,
-  },
-  // Day after Chung Yeung
-  {
-    start: tzDate(2026, Month.Oct, 19, 9, 0, TZ),
-    end: tzDate(2026, Month.Oct, 19, 16, 0, TZ),
-    status: MarketStatus.CLOSED,
-  },
-  // Eve of Christmas - half day, morning session only
+  // Eve of Christmas 2026 - half day, morning session only
   {
     start: tzDate(2026, Month.Dec, 24, 12, 0, TZ),
     end: tzDate(2026, Month.Dec, 24, 16, 0, TZ),
     status: MarketStatus.CLOSED,
   },
-  // Christmas Day
+  // Christmas Day 2026
   {
     start: tzDate(2026, Month.Dec, 25, 9, 0, TZ),
     end: tzDate(2026, Month.Dec, 25, 16, 0, TZ),
     status: MarketStatus.CLOSED,
   },
-  // Eve of New Year - half day, morning session only
+  // Eve of New Year 2026 - half day, morning session only
   {
     start: tzDate(2026, Month.Dec, 31, 12, 0, TZ),
     end: tzDate(2026, Month.Dec, 31, 16, 0, TZ),
+    status: MarketStatus.CLOSED,
+  },
+  // New Year's Day
+  {
+    start: tzDate(2027, Month.Jan, 1, 9, 0, TZ),
+    end: tzDate(2027, Month.Jan, 1, 16, 0, TZ),
+    status: MarketStatus.CLOSED,
+  },
+  // Eve of Lunar New Year - half day, morning session only
+  {
+    start: tzDate(2027, Month.Feb, 5, 12, 0, TZ),
+    end: tzDate(2027, Month.Feb, 5, 16, 0, TZ),
+    status: MarketStatus.CLOSED,
+  },
+  // The third day of Lunar New Year
+  {
+    start: tzDate(2027, Month.Feb, 8, 9, 0, TZ),
+    end: tzDate(2027, Month.Feb, 8, 16, 0, TZ),
+    status: MarketStatus.CLOSED,
+  },
+  // The fourth day of Lunar New Year
+  {
+    start: tzDate(2027, Month.Feb, 9, 9, 0, TZ),
+    end: tzDate(2027, Month.Feb, 9, 16, 0, TZ),
+    status: MarketStatus.CLOSED,
+  },
+  // Good Friday
+  {
+    start: tzDate(2027, Month.Mar, 26, 9, 0, TZ),
+    end: tzDate(2027, Month.Mar, 26, 16, 0, TZ),
+    status: MarketStatus.CLOSED,
+  },
+  // Easter Monday
+  {
+    start: tzDate(2027, Month.Mar, 29, 9, 0, TZ),
+    end: tzDate(2027, Month.Mar, 29, 16, 0, TZ),
+    status: MarketStatus.CLOSED,
+  },
+  // Ching Ming Festival
+  {
+    start: tzDate(2027, Month.Apr, 5, 9, 0, TZ),
+    end: tzDate(2027, Month.Apr, 5, 16, 0, TZ),
+    status: MarketStatus.CLOSED,
+  },
+  // The Birthday of the Buddha
+  {
+    start: tzDate(2027, Month.May, 13, 9, 0, TZ),
+    end: tzDate(2027, Month.May, 13, 16, 0, TZ),
+    status: MarketStatus.CLOSED,
+  },
+  // Tuen Ng Festival
+  {
+    start: tzDate(2027, Month.Jun, 9, 9, 0, TZ),
+    end: tzDate(2027, Month.Jun, 9, 16, 0, TZ),
+    status: MarketStatus.CLOSED,
+  },
+  // Hong Kong Special Administrative Region Establishment Day
+  {
+    start: tzDate(2027, Month.Jul, 1, 9, 0, TZ),
+    end: tzDate(2027, Month.Jul, 1, 16, 0, TZ),
+    status: MarketStatus.CLOSED,
+  },
+  // The day following the Chinese Mid-Autumn Festival
+  {
+    start: tzDate(2027, Month.Sep, 16, 9, 0, TZ),
+    end: tzDate(2027, Month.Sep, 16, 16, 0, TZ),
+    status: MarketStatus.CLOSED,
+  },
+  // National Day
+  {
+    start: tzDate(2027, Month.Oct, 1, 9, 0, TZ),
+    end: tzDate(2027, Month.Oct, 1, 16, 0, TZ),
+    status: MarketStatus.CLOSED,
+  },
+  // Chung Yeung Festival
+  {
+    start: tzDate(2027, Month.Oct, 8, 9, 0, TZ),
+    end: tzDate(2027, Month.Oct, 8, 16, 0, TZ),
+    status: MarketStatus.CLOSED,
+  },
+  // Eve of Christmas - half day, morning session only
+  {
+    start: tzDate(2027, Month.Dec, 24, 12, 0, TZ),
+    end: tzDate(2027, Month.Dec, 24, 16, 0, TZ),
+    status: MarketStatus.CLOSED,
+  },
+  // The first weekday after Christmas Day
+  {
+    start: tzDate(2027, Month.Dec, 27, 9, 0, TZ),
+    end: tzDate(2027, Month.Dec, 27, 16, 0, TZ),
+    status: MarketStatus.CLOSED,
+  },
+  // Eve of New Year - half day, morning session only
+  {
+    start: tzDate(2027, Month.Dec, 31, 12, 0, TZ),
+    end: tzDate(2027, Month.Dec, 31, 16, 0, TZ),
     status: MarketStatus.CLOSED,
   },
 ]
