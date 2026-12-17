@@ -81,6 +81,8 @@ export abstract class BaseGlvTransport<
   decimals: Record<string, number> = {}
   symbolToAddressMap: Record<string, string> = {}
   lastMetadataRefreshMs = 0
+  private metadataRefreshTimer?: NodeJS.Timeout
+  private metadataRefreshPromise?: Promise<void>
 
   async initialize(
     dependencies: TransportDependencies<T>,
@@ -110,10 +112,20 @@ export abstract class BaseGlvTransport<
     await this.marketInfo()
 
     if (this.settings.METADATA_REFRESH_INTERVAL_MS > 0) {
-      setInterval(() => {
-        this.tokenInfo()
-        this.marketInfo()
+      this.metadataRefreshTimer = setInterval(() => {
+        void Promise.all([this.tokenInfo(), this.marketInfo()]).catch((e) =>
+          logger.warn(`Failed periodic metadata refresh: ${(e as Error).message}`),
+        )
       }, this.settings.METADATA_REFRESH_INTERVAL_MS)
+      // Do not keep the process alive solely for metadata polling.
+      this.metadataRefreshTimer.unref?.()
+    }
+  }
+
+  stopMetadataRefresh(): void {
+    if (this.metadataRefreshTimer) {
+      clearInterval(this.metadataRefreshTimer)
+      this.metadataRefreshTimer = undefined
     }
   }
 
@@ -179,19 +191,30 @@ export abstract class BaseGlvTransport<
     return value
   }
 
-  // Re-requests both metadata endpoints. The timestamp is recorded before awaiting so
-  // that requests running in parallel see the cooldown right away rather than all
-  // firing off their own refresh.
+  // Re-requests both metadata endpoints once for all concurrent callers. The
+  // timestamp is recorded before awaiting so requests running in parallel see the
+  // cooldown right away, and sharing the in-flight promise ensures they wait for
+  // the refresh before retrying instead of skipping straight to a 502.
   private async refreshMetadata(): Promise<void> {
+    if (this.metadataRefreshPromise) {
+      return this.metadataRefreshPromise
+    }
     const now = Date.now()
     if (now - this.lastMetadataRefreshMs < METADATA_REFRESH_COOLDOWN_MS) {
       return
     }
     this.lastMetadataRefreshMs = now
     // On failure the existing metadata is kept, and the retry reports what is missing.
-    await Promise.all([this.tokenInfo(), this.marketInfo()]).catch((e) =>
-      logger.warn(`Failed to refresh metadata: ${(e as Error).message}`),
-    )
+    const promise = Promise.all([this.tokenInfo(), this.marketInfo()])
+      .then(() => undefined)
+      .catch((e) => logger.warn(`Failed to refresh metadata: ${(e as Error).message}`))
+      .finally(() => {
+        if (this.metadataRefreshPromise === promise) {
+          this.metadataRefreshPromise = undefined
+        }
+      })
+    this.metadataRefreshPromise = promise
+    await promise
   }
 
   async _handleRequest(param: RequestParams): Promise<AdapterResponse<T['Response']>> {
