@@ -130,7 +130,7 @@ export class ERC20TokenBalanceTransport extends SubscriptionTransport<BaseEndpoi
       const balanceOfFunctionName = iface.getFunctionName(balanceOfSignature)
 
       const decimals = decimalsMap.get(constructDecimalsKey(network, contractAddress))
-      if (!decimals) {
+      if (decimals === undefined || !Number.isFinite(decimals) || decimals < 0) {
         throw new AdapterInputError({
           statusCode: 400,
           message: `Could not get decimals for contract ${contractAddress}.`,
@@ -169,12 +169,12 @@ export class ERC20TokenBalanceTransport extends SubscriptionTransport<BaseEndpoi
       if (current.decimals < RESULT_DECIMALS) {
         return (
           accumulator +
-          BigInt(current.balance) * BigInt(Math.pow(10, RESULT_DECIMALS - current.decimals))
+          BigInt(current.balance) * 10n ** BigInt(RESULT_DECIMALS - current.decimals)
         )
       } else if (current.decimals > RESULT_DECIMALS) {
         return (
           accumulator +
-          BigInt(current.balance) / BigInt(Math.pow(10, current.decimals - RESULT_DECIMALS))
+          BigInt(current.balance) / 10n ** BigInt(current.decimals - RESULT_DECIMALS)
         )
       }
       return accumulator + BigInt(current.balance) // RESULT_DECIMALS decimals
