@@ -31,7 +31,7 @@ describe('getStatusFromStaticSchedule (STATIC_ICE_EUROPE_ENERGY)', () => {
         )
       })
 
-      it('reopens at Sun Dec 27 6:00 PM ET', () => {
+      it('does not overrun the holiday window: reopens at Sun Dec 27 6:00 PM ET, the normal Sunday open', () => {
         expectOpensAt('STATIC_ICE_EUROPE_ENERGY', new TZDate(2026, 11, 27, 18, 0, 0, 0, TZ))
       })
     })
@@ -56,7 +56,7 @@ describe('getStatusFromStaticSchedule (STATIC_ICE_EUROPE_ENERGY)', () => {
         )
       })
 
-      it('reopens at Sun Jan 3 2027 6:00 PM ET', () => {
+      it('does not overrun the holiday window: reopens at Sun Jan 3 2027 6:00 PM ET, the normal Sunday open', () => {
         expectOpensAt('STATIC_ICE_EUROPE_ENERGY', new TZDate(2027, 0, 3, 18, 0, 0, 0, TZ))
       })
     })
@@ -74,7 +74,7 @@ describe('getStatusFromStaticSchedule (STATIC_ICE_EUROPE_ENERGY)', () => {
         }
       })
 
-      it('reopens at Sun Mar 28 6:00 PM ET', () => {
+      it('does not overrun the holiday window: reopens at Sun Mar 28 6:00 PM ET, the normal Sunday open', () => {
         expectOpensAt('STATIC_ICE_EUROPE_ENERGY', new TZDate(2027, 2, 28, 18, 0, 0, 0, TZ))
       })
     })
@@ -91,7 +91,7 @@ describe('getStatusFromStaticSchedule (STATIC_ICE_EUROPE_ENERGY)', () => {
         )
       })
 
-      it('reopens when the holiday window ends (May 31 8:00 PM ET)', () => {
+      it('does not overrun the holiday window: reopens at May 31 8:00 PM ET, the normal daily pause end', () => {
         expectOpensAt('STATIC_ICE_EUROPE_ENERGY', new TZDate(2027, 4, 31, 20, 0, 0, 0, TZ))
       })
 
@@ -123,7 +123,7 @@ describe('getStatusFromStaticSchedule (STATIC_ICE_EUROPE_ENERGY)', () => {
         )
       })
 
-      it('reopens at Sun Jun 20 6:00 PM ET (holiday end; regular Sun open)', () => {
+      it('does not overrun the holiday window: reopens at Sun Jun 20 6:00 PM ET, the normal Sunday open', () => {
         expectOpensAt('STATIC_ICE_EUROPE_ENERGY', new TZDate(2027, 5, 20, 18, 0, 0, 0, TZ))
       })
     })
@@ -140,7 +140,7 @@ describe('getStatusFromStaticSchedule (STATIC_ICE_EUROPE_ENERGY)', () => {
         )
       })
 
-      it('reopens when the holiday window ends (Jul 5 8:00 PM ET)', () => {
+      it('does not overrun the holiday window: reopens at Jul 5 8:00 PM ET, the normal daily pause end', () => {
         expectOpensAt('STATIC_ICE_EUROPE_ENERGY', new TZDate(2027, 6, 5, 20, 0, 0, 0, TZ))
       })
 
@@ -164,7 +164,7 @@ describe('getStatusFromStaticSchedule (STATIC_ICE_EUROPE_ENERGY)', () => {
         )
       })
 
-      it('reopens when the holiday window ends (Sep 6 8:00 PM ET)', () => {
+      it('does not overrun the holiday window: reopens at Sep 6 8:00 PM ET, the normal daily pause end', () => {
         expectOpensAt('STATIC_ICE_EUROPE_ENERGY', new TZDate(2027, 8, 6, 20, 0, 0, 0, TZ))
       })
 
@@ -188,7 +188,7 @@ describe('getStatusFromStaticSchedule (STATIC_ICE_EUROPE_ENERGY)', () => {
         )
       })
 
-      it('reopens when the Thanksgiving window ends (Nov 25 8:00 PM ET)', () => {
+      it('does not overrun the holiday window: reopens at Nov 25 8:00 PM ET, the normal daily pause end', () => {
         expectOpensAt('STATIC_ICE_EUROPE_ENERGY', new TZDate(2027, 10, 25, 20, 0, 0, 0, TZ))
       })
 
@@ -242,7 +242,7 @@ describe('getStatusFromStaticSchedule (STATIC_ICE_EUROPE_ENERGY)', () => {
         )
       })
 
-      it('reopens at Sun Dec 26 6:00 PM ET', () => {
+      it('does not overrun the holiday window: reopens at Sun Dec 26 6:00 PM ET, the normal Sunday open', () => {
         expectOpensAt('STATIC_ICE_EUROPE_ENERGY', new TZDate(2027, 11, 26, 18, 0, 0, 0, TZ))
       })
     })
@@ -267,7 +267,7 @@ describe('getStatusFromStaticSchedule (STATIC_ICE_EUROPE_ENERGY)', () => {
         )
       })
 
-      it('reopens at Sun Jan 2 2028 6:00 PM ET', () => {
+      it('does not overrun the holiday window: reopens at Sun Jan 2 2028 6:00 PM ET, the normal Sunday open', () => {
         expectOpensAt('STATIC_ICE_EUROPE_ENERGY', new TZDate(2028, 0, 2, 18, 0, 0, 0, TZ))
       })
     })

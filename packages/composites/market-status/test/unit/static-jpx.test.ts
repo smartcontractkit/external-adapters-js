@@ -89,6 +89,8 @@ describe('getStatusFromStaticSchedule (STATIC_JPX)', () => {
       jest.setSystemTime(new TZDate(2027, 8, 20, 10, 0, 0, 0, TZ).getTime())
       expect(getStatusFromStaticSchedule('STATIC_JPX').marketStatus).toEqual(MarketStatus.CLOSED)
       expectOpensAt('STATIC_JPX', new TZDate(2027, 8, 21, 9, 0, 0, 0, TZ))
+      jest.setSystemTime(new TZDate(2027, 8, 22, 10, 0, 0, 0, TZ).getTime())
+      expect(getStatusFromStaticSchedule('STATIC_JPX').marketStatus).toEqual(MarketStatus.OPEN)
       jest.setSystemTime(new TZDate(2027, 8, 23, 10, 0, 0, 0, TZ).getTime())
       expect(getStatusFromStaticSchedule('STATIC_JPX').marketStatus).toEqual(MarketStatus.CLOSED)
       expectOpensAt('STATIC_JPX', new TZDate(2027, 8, 24, 9, 0, 0, 0, TZ))

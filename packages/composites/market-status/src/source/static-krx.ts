@@ -6,8 +6,9 @@ import { FIVE_MINUTES, HALF_HOUR, HOUR, Month, tzDate } from './utils'
 const TZ = 'Asia/Seoul'
 const weekend = `516-109:${TZ}` // Friday 16:00 - Monday 9:00
 
-// The date by which this schedule must be refreshed for the following year.
-// test/unit/static-schedule-expiry.test.ts fails once the clock passes it.
+// A deliberately conservative cutoff: these dates are the 2027 calendar, so the
+// schedule actually stops being valid when 2028 begins. The expiry test fails 60
+// days before this cutoff (from 2027-10-17), leaving time to refresh.
 export const SCHEDULE_VALID_UNTIL = '2027-12-16'
 
 const HOLIDAY_SCHEDULE = [
@@ -111,7 +112,7 @@ const HOLIDAY_SCHEDULE = [
     end: tzDate(2027, Month.Oct, 11, 16, 0, TZ),
     status: MarketStatus.CLOSED,
   },
-  // College Scholastic Ability Test - delayed open and early close
+  // College Scholastic Ability Test - delayed open (10:00) and delayed close (16:20)
   {
     start: tzDate(2027, Month.Nov, 18, 9, 0, TZ),
     end: tzDate(2027, Month.Nov, 18, 10, 0, TZ),

@@ -6,8 +6,9 @@ import { HALF_HOUR, HOUR, Month, ONE_MINUTE } from './utils'
 const TZ = 'Asia/Shanghai'
 const weekend = `515-109:${TZ}` // Friday 15:00 - Monday 9:00
 
-// The date by which this schedule must be refreshed for the following year.
-// test/unit/static-schedule-expiry.test.ts fails once the clock passes it.
+// A deliberately conservative cutoff: these dates are the 2027 calendar, so the
+// schedule actually stops being valid when 2028 begins. The expiry test fails 60
+// days before this cutoff (from 2027-10-17), leaving time to refresh.
 export const SCHEDULE_VALID_UNTIL = '2027-12-16'
 
 // Month/day only (no year): these dates are the 2027 calendar. Moving holidays
