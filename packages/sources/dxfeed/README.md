@@ -35,9 +35,9 @@ Supported names for this endpoint are: `commodities`, `crypto`, `forex`, `price`
 
 ### Input Params
 
-| Required? | Name |                        Aliases                        |                                            Description                                             |  Type  | Options | Default | Depends On | Not Valid With |
-| :-------: | :--: | :---------------------------------------------------: | :------------------------------------------------------------------------------------------------: | :----: | :-----: | :-----: | :--------: | :------------: |
-|    ✅     | base | `asset`, `coin`, `from`, `market`, `symbol`, `ticker` | The stock symbol after any dxfeed override; suffixes such as :USLF24 are passed through unchanged. | string |         |         |            |                |
+| Required? | Name |                        Aliases                        |                                    Description                                    |  Type  | Options | Default | Depends On | Not Valid With |
+| :-------: | :--: | :---------------------------------------------------: | :-------------------------------------------------------------------------------: | :----: | :-----: | :-----: | :--------: | :------------: |
+|    ✅     | base | `asset`, `coin`, `from`, `market`, `symbol`, `ticker` | The stock symbol to query; suffixes such as :USLF24 are passed through unchanged. | string |         |         |            |                |
 
 ### Example
 
@@ -60,11 +60,11 @@ Request:
 
 ### Input Params
 
-| Required? |     Name      |                        Aliases                        |                                            Description                                             |  Type   | Options | Default | Depends On | Not Valid With |
-| :-------: | :-----------: | :---------------------------------------------------: | :------------------------------------------------------------------------------------------------: | :-----: | :-----: | :-----: | :--------: | :------------: |
-|    ✅     |     base      | `asset`, `coin`, `from`, `market`, `symbol`, `ticker` | The stock symbol after any dxfeed override; suffixes such as :USLF24 are passed through unchanged. | string  |         |         |            |                |
-|           | requireVolume |                                                       |                         If true, throw error if bid/ask volume is invalid                          | boolean |         |         |            |                |
-|           |  isOvernight  |                                                       |                       If true, only accept O exchange codes for bid and ask                        | boolean |         |         |            |                |
+| Required? |     Name      |                        Aliases                        |                                    Description                                    |  Type   | Options | Default | Depends On | Not Valid With |
+| :-------: | :-----------: | :---------------------------------------------------: | :-------------------------------------------------------------------------------: | :-----: | :-----: | :-----: | :--------: | :------------: |
+|    ✅     |     base      | `asset`, `coin`, `from`, `market`, `symbol`, `ticker` | The stock symbol to query; suffixes such as :USLF24 are passed through unchanged. | string  |         |         |            |                |
+|           | requireVolume |                                                       |                 If true, throw error if bid/ask volume is invalid                 | boolean |         |         |            |                |
+|           |  isOvernight  |                                                       |               If true, only accept O exchange codes for bid and ask               | boolean |         |         |            |                |
 
 ### Example
 

@@ -8,7 +8,7 @@ export const inputParameters = new InputParameters(
       aliases: ['from', 'symbol', 'asset', 'coin', 'ticker', 'market'],
       type: 'string',
       description:
-        'The stock symbol after any dxfeed override; suffixes such as :USLF24 are passed through unchanged.',
+        'The stock symbol to query; suffixes such as :USLF24 are passed through unchanged.',
       required: true,
     },
   },
