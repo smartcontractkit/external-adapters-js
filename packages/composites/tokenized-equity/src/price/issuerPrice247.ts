@@ -52,22 +52,18 @@ const GATE_MARKET = 'nyse'
 const GATE_TRADINGHOURS_TYPE = '24/5'
 const GATE_FALLBACK_TYPE = '24/7'
 
-// When gating is enabled: fetch the tradinghours schedule (through the shared
-// stale-while-revalidate cache, falling back to the hard-coded per-market schedule
-// when no schedule has ever been fetched) and reject the report when its
-// lastSeenTimestampNs predates the start of the session its marketStatus declares.
-// Returns the gatingSessionSource for the response; undefined when gating is off.
-// The marketSessionOverride 400s live in the endpoint's customInputValidation, so
-// they are rejected before any upstream call.
+// Fetch the tradinghours schedule (through the shared stale-while-revalidate cache,
+// falling back to the hard-coded per-market schedule when no schedule has ever been
+// fetched) and reject the report when its lastSeenTimestampNs predates the start of
+// the session its marketStatus declares. Returns the gatingSessionSource for the
+// response. The marketSessionOverride 400s live in the endpoint's
+// customInputValidation, so they are rejected before any upstream call.
 const gateReport = async (
   settings: Settings,
   requester: Requester,
   marketSessionOverride: string | undefined,
   data: DataEngineV11Data,
 ): Promise<{ gatingSessionSource?: 'TRADINGHOURS' | 'FALLBACK' }> => {
-  if (!settings.ISSUER_247_SESSION_START_GATING_ENABLED) {
-    return {}
-  }
   const nowMs = Date.now()
   const timezone = getGatingTimezone(GATE_MARKET, GATE_FALLBACK_TYPE)
   if (timezone === undefined) {
@@ -180,24 +176,17 @@ export const calculatePrice = async ({
   const provider = providers.get(issuer.chain(settings, multiplier))
 
   // Request the price in the multiplier's decimals so both share a scale. The
-  // multiplier RPC does not depend on the price fetch, so it overlaps it: with
-  // gating OFF the two run in parallel (the pre-gating behavior — no added
-  // latency on the default path); with gating ON the multiplier RPC is started
-  // only after the gate passes, so a report the gate rejects does not pay for
-  // the multiplier fetch.
-  const gatingEnabled = settings.ISSUER_247_SESSION_START_GATING_ENABLED
-  // startMultiplierFetch wraps issuer.getMultiplier so the RPC can be kicked off
-  // eagerly (gating off — it overlaps the price fetch) or started lazily after
-  // the gate passes (gating on). The .catch defers any rejection into the
-  // awaited result below, so an eagerly started fetch cannot surface as an
-  // unhandled rejection if the price path throws first. Non-Error rejections are
-  // normalized to Error here: the instanceof check below would otherwise miss them
-  // and let a non-bigint value reach the multiplication as a confusing TypeError.
+  // multiplier RPC is started only after the gate passes, so a report the gate
+  // rejects does not pay for the multiplier fetch.
+  // startMultiplierFetch wraps issuer.getMultiplier so the RPC starts lazily after
+  // the gate passes. The .catch defers any rejection into the awaited result below.
+  // Non-Error rejections are normalized to Error here: the instanceof check below
+  // would otherwise miss them and let a non-bigint value reach the multiplication as
+  // a confusing TypeError.
   const startMultiplierFetch = (): Promise<bigint | Error> =>
     issuer
       .getMultiplier(multiplier, provider)
       .catch((e) => (e instanceof Error ? e : new Error(String(e))))
-  const multiplierPromise = gatingEnabled ? undefined : startMultiplierFetch()
   const price = await getDataEngineResult({ ...stream, decimals: MULTIPLIER_DECIMALS })
   const gating = await gateReport(
     settings,
@@ -205,7 +194,7 @@ export const calculatePrice = async ({
     param.marketSessionOverride,
     price.data,
   )
-  const multiplierResult = await (multiplierPromise ?? startMultiplierFetch())
+  const multiplierResult = await startMultiplierFetch()
   if (multiplierResult instanceof Error) {
     throw multiplierResult
   }

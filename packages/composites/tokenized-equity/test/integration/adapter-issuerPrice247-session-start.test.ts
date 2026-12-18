@@ -7,8 +7,8 @@ import nock from 'nock'
 import { clearSessionTransitionCache } from '../../src/lib/session/transitionCache'
 
 // Integration tests for 24/7 session-start gating on issuer-price-247 (TDD:
-// docs/issuer-247-session-start-gating-tdd.md) with the flag ON. The flag-off
-// no-regression case is covered by adapter-issuerPrice247.test.ts (flag unset).
+// docs/issuer-247-session-start-gating-tdd.md). Gating is always on; the
+// non-gating multiplier/price behavior is covered by adapter-issuerPrice247.test.ts.
 //
 // Fixed "now": Saturday 2024-01-06 10:00 ET (15:00 UTC). The weekend closed span
 // opened at Friday 20:00 ET (2024-01-06T01:00Z) — the end of Friday's post-market
@@ -120,7 +120,6 @@ describe('issuer-price-247 session-start gating (flag on)', () => {
     process.env.ROBINHOOD_MAINNET_RPC_URL = 'fake-robinhood-url'
     process.env.ROBINHOOD_MAINNET_CHAIN_ID = '4663'
     process.env.BACKGROUND_EXECUTE_MS = process.env.BACKGROUND_EXECUTE_MS ?? '1000'
-    process.env.ISSUER_247_SESSION_START_GATING_ENABLED = 'true'
     process.env.ALLOW_MARKET_SESSION_OVERRIDE = 'true'
     spy = jest.spyOn(Date, 'now').mockReturnValue(NOW)
 

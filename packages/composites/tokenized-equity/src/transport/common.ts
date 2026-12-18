@@ -42,7 +42,6 @@ export abstract class SmoothedPriceTransport<
   requester!: Requester
   config!: T['Settings']
   streamMaxAgeSeconds!: StreamMaxAgeSeconds
-  sessionStartGatingEnabled!: boolean
   allowMarketSessionOverride!: boolean
   sessionScheduleCacheTtlMs!: number
 
@@ -56,7 +55,6 @@ export abstract class SmoothedPriceTransport<
     this.requester = dependencies.requester
     this.config = adapterSettings
     this.streamMaxAgeSeconds = resolveStreamMaxAgeSeconds(adapterSettings)
-    this.sessionStartGatingEnabled = adapterSettings.SESSION_START_GATING_ENABLED
     this.allowMarketSessionOverride = adapterSettings.ALLOW_MARKET_SESSION_OVERRIDE
     this.sessionScheduleCacheTtlMs = adapterSettings.TRADINGHOURS_SESSION_CACHE_TTL_MS
     setFailedFetchRetryBackoffMs(adapterSettings.TRADINGHOURS_SESSION_CACHE_FAILURE_BACKOFF_MS)

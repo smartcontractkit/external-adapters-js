@@ -17,6 +17,7 @@ export const makeSettings = (overrides: Record<string, unknown> = {}) =>
   ({
     SOURCE_ADAPTER_URL: templated('SOURCE_ADAPTER_URL', {
       DATA_ENGINE: 'http://data-engine',
+      TRADING_HOURS: 'http://trading-hours',
     }),
     ETHEREUM_RPC_URL: 'eth-url',
     ETHEREUM_RPC_CHAIN_ID: 1,

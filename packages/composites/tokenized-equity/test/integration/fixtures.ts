@@ -1,5 +1,12 @@
 import nock from 'nock'
 
+// The mocked clock across the price/ondo/coinbase/robinhood/xstocks suites is
+// 2001-01-01T11:11:11Z (Monday 06:11 ET). Session-start gating is always on, so the
+// report must be in-session: 10:00Z is after the hard-coded nyse PRE_MARKET open
+// (04:00 ET = 09:00Z), and these suites mock tradinghours as failing so the gate
+// resolves that start from the hard-coded fallback schedule.
+const IN_SESSION_LAST_SEEN_NS = String(BigInt(Date.UTC(2001, 0, 1, 10, 0, 0)) * 10n ** 6n)
+
 export const mockResponseSuccess = (): nock.Scope =>
   nock('http://data-engine', {
     encodedQueryParams: true,
@@ -8,7 +15,7 @@ export const mockResponseSuccess = (): nock.Scope =>
     .reply(200, () => ({
       data: {
         mid: '1',
-        lastSeenTimestampNs: '2',
+        lastSeenTimestampNs: IN_SESSION_LAST_SEEN_NS,
         bid: '3',
         bidVolume: 4,
         ask: '5',

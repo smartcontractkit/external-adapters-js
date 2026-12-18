@@ -147,7 +147,9 @@ describe('execute', () => {
 
     it('allows sessionMarket/sessionMarketType with smoother none (gating consumer)', async () => {
       // Session-start gating consumes market identity even without a smoother, so
-      // these two params are permitted with smoother 'none'.
+      // these two params are permitted with smoother 'none'. Gating is always on, so
+      // the request gates and the failing tradinghours mock makes it resolve the
+      // session start from the hard-coded fallback schedule.
       const data = {
         asset: '0x0',
         extendedStreamId: '0x000b6',
@@ -157,6 +159,7 @@ describe('execute', () => {
         decimals: 8,
       }
       mockResponseSuccess()
+      mockTradingHoursResponseFailure()
 
       const response = await testAdapter.request(data)
 

@@ -7,12 +7,11 @@ import { processUpdate } from '../../../src/lib/smoother/smoother'
 import { getPrice } from '../../../src/lib/streams'
 import { smoothedStreamPrice } from '../../../src/price/smoothedPrice'
 
-// Session-start gating is per-request. When the request carries no market identity
-// (sessionMarket/sessionMarketType) — the smoother:'none' feeds' steady state — the
-// check is skipped entirely even with SESSION_START_GATING_ENABLED=true:
-// smoothedStreamPrice must call getPrice with no SessionStartGating object at all, so
-// the request passes through exactly as if gating were disabled (no fail-closed 503,
-// no fallback consultation).
+// Session-start gating is per-request and always on. When the request carries no
+// market identity (sessionMarket/sessionMarketType) — the smoother:'none' feeds'
+// steady state — the check is skipped entirely: smoothedStreamPrice must call getPrice
+// with no SessionStartGating object at all, so the request passes through rather than
+// failing closed (no 503, no fallback consultation).
 
 type DataEngineResponse = BaseEndpointTypes['Response']['Data']
 const emptyStreamData = {} as unknown as DataEngineResponse
@@ -67,10 +66,9 @@ describe('smoothedStreamPrice session-start gating skip (no market identity)', (
     mockProcessOvernightUpdate.mockReturnValue({ price: 1n, x: 0n, p: 0 })
   })
 
-  it('passes no gating to getPrice when both session params are absent, even with the flag on', async () => {
+  it('passes no gating to getPrice when both session params are absent', async () => {
     await smoothedStreamPrice({
       ...baseParams,
-      sessionStartGatingEnabled: true,
     })
 
     expect(mockGetPrice).toHaveBeenCalledTimes(1)
@@ -82,7 +80,6 @@ describe('smoothedStreamPrice session-start gating skip (no market identity)', (
     async (param) => {
       await smoothedStreamPrice({
         ...baseParams,
-        sessionStartGatingEnabled: true,
         [param]: param === 'sessionMarket' ? 'nyse' : '24/5',
       })
 
@@ -90,33 +87,18 @@ describe('smoothedStreamPrice session-start gating skip (no market identity)', (
     },
   )
 
-  it('passes gating to getPrice when both session params are present and the flag is on', async () => {
+  it('passes gating to getPrice when both session params are present', async () => {
     const transitions = [{ status: TwentyfourFiveMarketStatus.PRE_MARKET, timeMs: 1000 }]
     const fallbackTransitions = [{ status: TwentyfourFiveMarketStatus.PRE_MARKET, timeMs: 500 }]
     mockGetSessionSchedule.mockResolvedValue({ transitions, fallbackTransitions })
 
     await smoothedStreamPrice({
       ...baseParams,
-      sessionStartGatingEnabled: true,
       sessionMarket: 'nyse',
       sessionMarketType: '24/5',
     })
 
     expect(gatingArg()).toEqual({ transitions, fallbackTransitions })
-  })
-
-  it('passes no gating to getPrice when the flag is off, even with both session params', async () => {
-    const transitions = [{ status: TwentyfourFiveMarketStatus.PRE_MARKET, timeMs: 1000 }]
-    mockGetSessionSchedule.mockResolvedValue({ transitions })
-
-    await smoothedStreamPrice({
-      ...baseParams,
-      sessionStartGatingEnabled: false,
-      sessionMarket: 'nyse',
-      sessionMarketType: '24/5',
-    })
-
-    expect(gatingArg()).toBeUndefined()
   })
 
   it('still returns the price (pass-through) for a pre-session report when gating is skipped', async () => {
@@ -125,7 +107,6 @@ describe('smoothedStreamPrice session-start gating skip (no market identity)', (
     // report flows straight through.
     const result = await smoothedStreamPrice({
       ...baseParams,
-      sessionStartGatingEnabled: true,
     })
 
     expect(result).toHaveLength(1)
@@ -153,33 +134,16 @@ describe('smoothedStreamPrice marketSessionOverride config gating', () => {
     mockGetSessionSchedule.mockResolvedValue({})
   })
 
-  it('rejects with 400 when ALLOW_MARKET_SESSION_OVERRIDE is off, even with gating on', async () => {
+  it('rejects with 400 when ALLOW_MARKET_SESSION_OVERRIDE is off', async () => {
     await expect(
       smoothedStreamPrice({
         ...baseParams,
-        sessionStartGatingEnabled: true,
         allowMarketSessionOverride: false,
       }),
     ).rejects.toMatchObject({
       statusCode: 400,
       message: expect.stringMatching(
         /marketSessionOverride requires ALLOW_MARKET_SESSION_OVERRIDE=true/,
-      ),
-    })
-    expect(mockGetPrice).not.toHaveBeenCalled()
-  })
-
-  it('rejects with 400 when the override is allowed but SESSION_START_GATING_ENABLED is off', async () => {
-    await expect(
-      smoothedStreamPrice({
-        ...baseParams,
-        sessionStartGatingEnabled: false,
-        allowMarketSessionOverride: true,
-      }),
-    ).rejects.toMatchObject({
-      statusCode: 400,
-      message: expect.stringMatching(
-        /marketSessionOverride requires SESSION_START_GATING_ENABLED=true/,
       ),
     })
     expect(mockGetPrice).not.toHaveBeenCalled()

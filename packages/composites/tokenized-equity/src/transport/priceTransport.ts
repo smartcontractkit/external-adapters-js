@@ -17,7 +17,6 @@ export class PriceTransport extends SmoothedPriceTransport<BaseEndpointTypes> {
       tradingHoursUrl: this.getTradingHoursUrl(),
       requester: this.requester,
       streamMaxAgeSeconds: this.streamMaxAgeSeconds,
-      sessionStartGatingEnabled: this.sessionStartGatingEnabled,
       allowMarketSessionOverride: this.allowMarketSessionOverride,
       sessionScheduleCacheTtlMs: this.sessionScheduleCacheTtlMs,
     })

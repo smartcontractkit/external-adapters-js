@@ -37,6 +37,7 @@ exports[`execute price endpoint should return success - ema 1`] = `
 {
   "data": {
     "decimals": 8,
+    "gatingSessionSource": "FALLBACK",
     "rawPrice": "1",
     "registry": {
       "paused": false,
@@ -58,7 +59,7 @@ exports[`execute price endpoint should return success - ema 1`] = `
         "bid": "3",
         "bidVolume": 4,
         "decimals": 1,
-        "lastSeenTimestampNs": "2",
+        "lastSeenTimestampNs": "978343200000000000",
         "lastTradedPrice": "7",
         "marketStatus": 1,
         "mid": "1",
@@ -69,7 +70,7 @@ exports[`execute price endpoint should return success - ema 1`] = `
         "bid": "3",
         "bidVolume": 4,
         "decimals": 1,
-        "lastSeenTimestampNs": "2",
+        "lastSeenTimestampNs": "978343200000000000",
         "lastTradedPrice": "7",
         "marketStatus": 1,
         "mid": "1",
@@ -80,7 +81,7 @@ exports[`execute price endpoint should return success - ema 1`] = `
         "bid": "3",
         "bidVolume": 4,
         "decimals": 1,
-        "lastSeenTimestampNs": "2",
+        "lastSeenTimestampNs": "978343200000000000",
         "lastTradedPrice": "7",
         "marketStatus": 1,
         "mid": "1",
@@ -100,6 +101,7 @@ exports[`execute price endpoint should return success - kalman 1`] = `
 {
   "data": {
     "decimals": 8,
+    "gatingSessionSource": "FALLBACK",
     "rawPrice": "1",
     "registry": {
       "paused": false,
@@ -121,7 +123,7 @@ exports[`execute price endpoint should return success - kalman 1`] = `
         "bid": "3",
         "bidVolume": 4,
         "decimals": 1,
-        "lastSeenTimestampNs": "2",
+        "lastSeenTimestampNs": "978343200000000000",
         "lastTradedPrice": "7",
         "marketStatus": 1,
         "mid": "1",
@@ -132,7 +134,7 @@ exports[`execute price endpoint should return success - kalman 1`] = `
         "bid": "3",
         "bidVolume": 4,
         "decimals": 1,
-        "lastSeenTimestampNs": "2",
+        "lastSeenTimestampNs": "978343200000000000",
         "lastTradedPrice": "7",
         "marketStatus": 1,
         "mid": "1",
@@ -143,7 +145,7 @@ exports[`execute price endpoint should return success - kalman 1`] = `
         "bid": "3",
         "bidVolume": 4,
         "decimals": 1,
-        "lastSeenTimestampNs": "2",
+        "lastSeenTimestampNs": "978343200000000000",
         "lastTradedPrice": "7",
         "marketStatus": 1,
         "mid": "1",

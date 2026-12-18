@@ -18,7 +18,6 @@ export const smoothedStreamPrice = async (param: {
   overnightStreamId?: string
   overnightStreamMaxAgeInSeconds?: number
   streamMaxAgeSeconds?: StreamMaxAgeSeconds
-  sessionStartGatingEnabled?: boolean
   allowMarketSessionOverride?: boolean
   sessionScheduleCacheTtlMs?: number
   marketSessionOverride?: string
@@ -33,31 +32,20 @@ export const smoothedStreamPrice = async (param: {
   decimals: number
 }) => {
   // The override is a staging/test hook for the session-start check; reject it
-  // explicitly unless it has been opted into via config, and again when the check
-  // it hooks into is off, instead of silently ignoring it.
+  // explicitly unless it has been opted into via config, instead of silently
+  // ignoring it.
   if (param.marketSessionOverride && !param.allowMarketSessionOverride) {
     throw new AdapterInputError({
       statusCode: 400,
       message: `Parameter marketSessionOverride requires ALLOW_MARKET_SESSION_OVERRIDE=true`,
     })
   }
-  if (param.marketSessionOverride && !param.sessionStartGatingEnabled) {
-    throw new AdapterInputError({
-      statusCode: 400,
-      message: `Parameter marketSessionOverride requires SESSION_START_GATING_ENABLED=true`,
-    })
-  }
 
   // The schedule has two consumers: session-start gating (unfiltered transitions) and
   // the smoother's seconds-from-transition signal. Skip the fetch entirely when neither
-  // applies — gating off (or no market identity) AND smoother 'none' — so a
-  // smoother:'none' feed that carries market identity does not gain a per-request
-  // tradinghours dependency while the flag is off.
-  const gatingRequested = !!(
-    param.sessionStartGatingEnabled &&
-    param.sessionMarket &&
-    param.sessionMarketType
-  )
+  // applies — no market identity AND smoother 'none' — so a smoother:'none' feed that
+  // carries no market identity does not gain a per-request tradinghours dependency.
+  const gatingRequested = !!(param.sessionMarket && param.sessionMarketType)
   // One tradinghours market-session fetch per request, shared by both schedule
   // consumers: the unfiltered transitions feed session-start gating (inside getPrice),
   // and the smoother's seconds-from-transition signal is derived from the same fetch.
@@ -90,7 +78,7 @@ export const smoothedStreamPrice = async (param: {
       // identity (sessionMarket/sessionMarketType) — currently this is feeds with smoother:'none'.
       // Without market identity there is no way to determine the session start and thus nothing to gate
       // against: there cannot be a tradinghours fetch and no fallback can be looked up, so gating is a
-      // pass-through exactly as if the flag were off, rather than failing closed.
+      // pass-through rather than failing closed.
       sessionStartGating: gatingRequested
         ? {
             transitions: sessionSchedule.transitions,
@@ -181,7 +169,7 @@ export const smoothedStreamPrice = async (param: {
       },
       sessionSource: secondsFromTransition?.source,
       // Schedule source the session-start GATE resolved from (vs sessionSource, which is
-      // the smoother's). Absent when gating is off or skipped.
+      // the smoother's). Absent when gating is skipped (no market identity).
       gatingSessionSource: price.gatingSessionSource,
     }
   })

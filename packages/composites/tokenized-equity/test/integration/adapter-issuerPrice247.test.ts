@@ -4,10 +4,17 @@ import {
 } from '@chainlink/external-adapter-framework/util/testing-utils'
 import { JsonRpcProvider } from 'ethers'
 import nock from 'nock'
+import { mockTradingHoursResponseFailure } from './fixtures'
 
 const feedId = '0x000b0b1c31f90396e910c57ec94ed963271e4e39f15da3d92f81e273083ce4a1'
 
-// The report is in 18 decimals and scaled by the adapter
+// The report is in 18 decimals and scaled by the adapter. Session-start gating is
+// always on for the 24/7 endpoint, so the report must be in-session: the mocked clock
+// is 2001-01-01T11:11:11Z (Monday 06:11 ET), marketStatus PRE_MARKET, and 10:00Z is
+// after the hard-coded nyse PRE_MARKET open (04:00 ET = 09:00Z). tradinghours is mocked
+// as failing, so the gate resolves that start from the hard-coded fallback schedule.
+const IN_SESSION_LAST_SEEN_NS = String(BigInt(Date.UTC(2001, 0, 1, 10, 0, 0)) * 10n ** 6n)
+
 const mockDataEngineResponse = (): nock.Scope =>
   nock('http://data-engine', {
     encodedQueryParams: true,
@@ -22,13 +29,13 @@ const mockDataEngineResponse = (): nock.Scope =>
       result: null,
       data: {
         mid: '250000000000000000000',
-        lastSeenTimestampNs: '1700000000000000000',
+        lastSeenTimestampNs: IN_SESSION_LAST_SEEN_NS,
         bid: '249900000000000000000',
         bidVolume: 4,
         ask: '250100000000000000000',
         askVolume: 6,
         lastTradedPrice: '250000000000000000000',
-        marketStatus: 5,
+        marketStatus: 1, // PRE_MARKET → gated against the pre-market session start
         decimals: 18,
       },
       statusCode: 200,
@@ -91,6 +98,7 @@ describe('execute', () => {
   beforeAll(async () => {
     oldEnv = JSON.parse(JSON.stringify(process.env))
     process.env.DATA_ENGINE_ADAPTER_URL = 'http://data-engine'
+    process.env.TRADING_HOURS_ADAPTER_URL = 'http://trading-hours'
     process.env.ETHEREUM_RPC_URL = 'fake-eth-url'
     process.env.BASE_RPC_URL = 'fake-base-url'
     process.env.ROBINHOOD_MAINNET_RPC_URL = 'fake-robinhood-url'
@@ -100,6 +108,7 @@ describe('execute', () => {
     spy = jest.spyOn(Date, 'now').mockReturnValue(mockDate.getTime())
 
     mockDataEngineResponse()
+    mockTradingHoursResponseFailure()
 
     const adapter = (await import('../../src')).adapter
     adapter.rateLimiting = undefined

@@ -51,7 +51,7 @@ does not eliminate them.
   same two-tier schedule source as 24/5 gating.
 - Full weekend coverage: unlike 24/5, a 24/7 report can arrive during the weekend, so the
   schedule model gains a first-class WEEKEND session start (Friday post-market close).
-- Ships dark (disabled by default); enabled per environment. Rejection reasons reuse the exact
+- Always on; there is no disable switch. Rejection reasons reuse the exact
   24/5 log/response conventions, so existing dashboards, alerts, and runbooks carry over.
 
 **Measurable improvements**
@@ -77,7 +77,8 @@ does not eliminate them.
   existing optional `marketSessionOverride` test hook is extended to this endpoint, §8.)
 - **No new metrics/telemetry instrumentation.** Observability is log-based, reusing the 24/5
   message conventions.
-- **No default enablement.** The check ships dark; rollout is staged (§6).
+- **Always on.** The check has no disable switch; it is active on every deploy. Rollout history
+  is in §6.
 
 **Accepted tradeoff:** rejection (503) is the mitigation mechanism. During provider warm-up at a
 session boundary, 24/7 feeds hold their last onchain value rather than printing a pre-session
@@ -133,8 +134,8 @@ still has its end in the future). A phase without an end is treated as **not** o
 end must not bypass the guard — so the tier resolves no start and the gate falls through to the
 fallback (or fails closed when no tier resolves one). Upstream is not expected to omit `end` on
 the phases the gate uses (a direct hours-multiday query returned an end on every phase, and the
-parser's missing-end warning has not fired in staging), and rollout step 0 deploys tradinghours
-with `endTime` before gating is enabled, so this is a defensive default. On a day tradinghours
+parser's missing-end warning has not fired in staging), and the deploy order (step 0) places
+tradinghours with `endTime` first, so this is a defensive default. On a day tradinghours
 marks closed — a holiday or
 the weekend — no phase is open, so a report that still claims `REGULAR`/`PRE_MARKET`/`POST_MARKET`/
 `OVERNIGHT` (calendar drift, §12 #6) resolves no session start from that schedule, rather than
@@ -164,7 +165,7 @@ WEEKEND report therefore stamps after the Friday 20:00 closed-span start and pas
 a report still stamped pre-close is a genuine primary-session leftover and is rejected by
 design. If fresh weekend reports do not in fact flow, this gate 503s every 24/7 feed for the
 whole weekend — confirming the flow (and the first-post-close report latency) with the
-data-engine team is a prerequisite for enabling the flag with real consumers (§12 #4, ADR-0007).
+data-engine team is a prerequisite before rollout with real consumers (§12 #4, ADR-0007).
 
 To make this derivable, the tradinghours `market-session` transport gains an **additive
 passthrough of the phase `end` field** as `endTime` on each emitted transition. The upstream
@@ -205,7 +206,7 @@ share the full four-session view. 24/5 gating decisions are unchanged by constru
 transitions, same filter), the fallback path uses the same arguments as the tradinghours path,
 and no hardcoded configuration is duplicated.
 
-A market without an entry still gets **no fallback**: with gating enabled and tradinghours
+A market without an entry still gets **no fallback**: when gating runs and tradinghours is
 unusable, the request 503s — loud rather than silently wrong (unchanged from ADR-0006).
 
 ### Indeterminate sessions fail closed
@@ -229,17 +230,17 @@ request is evaluated independently.
 
 ### Failure behavior: decision matrix
 
-One row per outcome of an `issuer-price-247` request with the report fetched.
+One row per outcome of an `issuer-price-247` request with the report fetched. Gating is always
+on, so every row is gated.
 
-| #   | gating flag | report `marketStatus`                     | schedule                           | lastSeen vs session start | Outcome                                                                                                       |
-| --- | ----------- | ----------------------------------------- | ---------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| 1   | off         | any                                       | — (no fetch made)                  | —                         | **200** pass-through (legacy behavior; ship-dark default)                                                     |
-| 2   | on          | mapped, in-session                        | ✅ start resolved                  | ≥ start                   | **200**                                                                                                       |
-| 3   | on          | mapped                                    | ✅ start resolved                  | < start                   | **503** `Market data predates session start: … PRE_SESSION(...)` — pre-session leftover, even if fresh by age |
-| 4   | on          | mapped                                    | ❌ tradinghours down/unusable      | vs **fallback** start     | rows 2/3 apply against the fallback start. **503** only if the market has no fallback entry                   |
-| 5   | on          | `WEEKEND`                                 | ✅ post-market `endTime` available | ≥ weekend start           | **200** — weekend report gated against Friday post-market close                                               |
-| 6   | on          | `WEEKEND`                                 | ✅                                 | < weekend start           | **503** `PRE_SESSION` — Friday-evening leftover served over the weekend                                       |
-| 7   | on          | `UNKNOWN`/unmapped, or start unresolvable | —                                  | —                         | **503** `Session start unknown` — fail closed, no toggle (ADR-0007)                                           |
+| #   | report `marketStatus`                     | schedule                           | lastSeen vs session start | Outcome                                                                                                       |
+| --- | ----------------------------------------- | ---------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 1   | mapped, in-session                        | ✅ start resolved                  | ≥ start                   | **200**                                                                                                       |
+| 2   | mapped                                    | ✅ start resolved                  | < start                   | **503** `Market data predates session start: … PRE_SESSION(...)` — pre-session leftover, even if fresh by age |
+| 3   | mapped                                    | ❌ tradinghours down/unusable      | vs **fallback** start     | rows 1/2 apply against the fallback start. **503** only if the market has no fallback entry                   |
+| 4   | `WEEKEND`                                 | ✅ post-market `endTime` available | ≥ weekend start           | **200** — weekend report gated against Friday post-market close                                               |
+| 5   | `WEEKEND`                                 | ✅                                 | < weekend start           | **503** `PRE_SESSION` — Friday-evening leftover served over the weekend                                       |
+| 6   | `UNKNOWN`/unmapped, or start unresolvable | —                                  | —                         | **503** `Session start unknown` — fail closed, no toggle (ADR-0007)                                           |
 
 ### Why this design / alternatives rejected
 
@@ -268,7 +269,7 @@ One row per outcome of an `issuer-price-247` request with the report fetched.
 
 ### Observability (log-based, no new instrumentation)
 
-The check ships dark, so enabling it changes nothing until the env var is set. Once enabled:
+The check is always on and active on every deploy. While gating applies:
 
 - **Rejection rate** is visible in the framework's existing HTTP request metrics (5xx per
   endpoint) — no code change needed.
@@ -302,7 +303,7 @@ without an end time`); closed-span (WEEKEND)
   Responses carry `gatingSessionSource: 'TRADINGHOURS' | 'FALLBACK'`, as on 24/5.
   Indeterminate sessions always 503 `Session start unknown` (ADR-0007 — no fail-open toggle).
 
-### Impact on existing alerting (must be done before the flag is enabled)
+### Impact on existing alerting (must be done before this change is deployed)
 
 - Any alert treating elevated 5xx from this EA as an outage will fire on **intended**
   rejections at session opens. Tune or annotate before rollout, not after the first page.
@@ -325,15 +326,15 @@ without an end time`); closed-span (WEEKEND)
 
 ### How we prove the system is not broken
 
-- With the flag on and data healthy: 200-rate and onchain update cadence match the pre-flag
-  baseline; rejection volume ≈ 0 outside session boundaries. The staging deploy with the flag
-  **off** (step 1 of §6) is the explicit no-regression gate.
+- With gating live and data healthy: 200-rate and onchain update cadence match the pre-change
+  baseline; rejection volume ≈ 0 outside session boundaries. The staging soak (§6) is the
+  explicit no-regression gate.
 
 ### Runbook updates
 
 - **Our on-call:** distinguishing intended 503s from outages (reason patterns above); expected
-  brief PRE_SESSION windows at every session open including the Friday weekend start; instant
-  rollback = unset `ISSUER_247_SESSION_START_GATING_ENABLED` and restart.
+  brief PRE_SESSION windows at every session open including the Friday weekend start; gating has
+  no disable switch, so the rollback is to revert to the previous EA image.
 - **`Session start unknown` on 24/7 is always schedule- or report-side** (24/7 has no
   market-closed 503, so unlike 24/5 there is no "expected when closed" case): an
   UNKNOWN/unmapped report `marketStatus` (data-engine side), or no schedule tier could resolve
@@ -342,63 +343,66 @@ without an end time`); closed-span (WEEKEND)
   `no transition opening the report's session` (tradinghours outage vs. unusable schedule).
 - **NOP-facing note:** what a 503 from this endpoint means — during provider warm-up at a
   session boundary the EA intentionally rejects rather than serves a pre-session report, so the
-  feed holds its last onchain value. NOPs receive this rollout with the flag **on** (§6), so
-  this note travels with the release notes.
+  feed holds its last onchain value. Gating is always on (§6), so this note travels with the
+  release notes.
 
 ### New operational burden
 
-- Two new env vars to track per environment. No new services, no persistence, no migrations.
+- One new env var to track per environment (`ALLOW_MARKET_SESSION_OVERRIDE`, staging only). No
+  new services, no persistence, no migrations.
 
 ## 6. Rollout & Rollback
 
 ### Phasing
 
-0. **tradinghours first.** Deploy the tradinghours release carrying the `endTime`
-   passthrough and the 5-day lookback **before** any tokenized-equity deployment with
-   `ISSUER_247_SESSION_START_GATING_ENABLED`. 24/7 gating depends on `endTime` to
-   derive closed-span starts: against a pre-endTime tradinghours, Sundays and
-   multi-day closures resolve no closed-span start, and WEEKEND reports fail closed
-   with 503 `Session start unknown` (ADR-0007).
-1. **Staging, flag off.** Deploy with `ISSUER_247_SESSION_START_GATING_ENABLED` unset/false.
-   No 24/7 behavior change — this is the explicit no-regression check (decision matrix row 1).
-   Note this step is **not** a whole-adapter no-op: the 24/5 gating path is live and changes
-   on this deploy — its tradinghours schedule fetch now goes through the shared
-   stale-while-revalidate cache (a stale schedule is served for up to
-   `SCHEDULE_CACHE_MAX_AGE_MS` (1h) while a background refresh runs, instead of every failed
-   request walking straight to the hard-coded fallback), and the tradinghours hours-multiday
-   query window widens to `[now-5d, now+1d]` for all consumers. Both are intended and
-   strictly more forgiving, but the flag-off soak must be read as "24/7 gating dark, 24/5
-   gating + tradinghours query changed" — watch the 24/5 fallback-activation rate and
-   tradinghours latency/volume rather than assuming byte-identical behavior.
-2. **Staging, flag on.** Enable `ISSUER_247_SESSION_START_GATING_ENABLED`. Soak
-   through at least a Thursday→Monday window so the Friday weekend start and the Sunday
-   overnight open are both exercised; use the `marketSessionOverride` hook (§8) for
+24/7 gating is always on, so it is live on deploy with no NOP enable step.
+
+**Deploy-order requirement (mandatory).** Because gating is always on, the tradinghours `endTime`
+passthrough is a hard prerequisite: the tradinghours release must be deployed **before** the
+tokenized-equity image (step 0). A tokenized-equity image with gating on against a pre-`endTime`
+tradinghours fails closed with 503 `Session start unknown` on WEEKEND reports, so the ordering is
+enforced by gating being always on rather than by an explicit enable step.
+
+0. **tradinghours first (mandatory).** Deploy the tradinghours release carrying the `endTime`
+   passthrough and the 5-day lookback **before** any tokenized-equity deployment. 24/7 gating
+   depends on `endTime` to derive closed-span starts: against a pre-endTime tradinghours, Sundays
+   and multi-day closures resolve no closed-span start, and WEEKEND reports fail closed with 503
+   `Session start unknown` (ADR-0007).
+1. **Staging soak.** Soak through at least a Thursday→Monday window so the Friday weekend start
+   and the Sunday overnight open are both exercised; use the `marketSessionOverride` hook (§8) for
    deterministic rejection-path verification. Note the hook gates against the tradinghours
    schedule only: if tradinghours is unreachable during the exercise, override requests 503
    `Session start unknown` by design (fallback never consulted) — retry once tradinghours is
-   healthy rather than treating it as a hook failure.
-3. **NOP rollout, flag on.** Roll out to NOPs with the flag enabled. The §5 NOP-facing note
-   travels with the release notes.
+   healthy rather than treating it as a hook failure. Note this deploy is **not** a whole-adapter
+   no-op beyond 24/7 gating: the 24/5 gating path changes too — its tradinghours schedule fetch
+   now goes through the shared stale-while-revalidate cache (a stale schedule is served for up to
+   `SCHEDULE_CACHE_MAX_AGE_MS` (1h) while a background refresh runs, instead of every failed
+   request walking straight to the hard-coded fallback), and the tradinghours hours-multiday
+   query window widens to `[now-5d, now+1d]` for all consumers. Both are intended and strictly
+   more forgiving — watch the 24/5 fallback-activation rate and tradinghours latency/volume
+   rather than assuming byte-identical behavior.
+2. **NOP rollout.** Roll out to NOPs with gating on. The §5 NOP-facing note travels with the
+   release notes.
 
 ### Rollback
 
-Unset `ISSUER_247_SESSION_START_GATING_ENABLED` and restart — the check is fully inert when the
-flag is off. No state, no migrations, no data changes. The tradinghours `endTime` passthrough is
-additive and needs no rollback (existing consumers ignore it).
+Gating has no disable switch: rolling it back means reverting to the previous EA image. No state,
+no migrations, no data changes. The tradinghours `endTime` passthrough is additive and needs no
+rollback (existing consumers ignore it).
 
 ### One-way-door risks
 
-None identified. The behavior change is additive and env-gated; the tradinghours change is an
+None identified. The behavior change is additive and reject-only; the tradinghours change is an
 additive response field; the fallback-schedule flatten is an internal refactor with 24/5
-decisions unchanged. The two 24/5-path changes above (shared schedule cache, widened
-tradinghours window) are the only non-flag-gated behavior changes; both are revertible in a
-normal deploy and neither alters a 24/5 gating decision, only where the schedule comes from.
+decisions unchanged. The two 24/5-path changes above (shared schedule cache, widened tradinghours
+window) are the only behavior changes beyond 24/7 gating; both are revertible in a normal deploy
+and neither alters a 24/5 gating decision, only where the schedule comes from.
 
 ### Release blockers
 
 - §5 alert tuning done; tradinghours EA availability monitoring confirmed (it is the health
   signal for the fallback schedule).
-- Staging no-regression deploy (flag off) and staging soak (flag on) passed with the §5 proofs.
+- Staging soak passed with the §5 proofs.
 - Product sign-off on ADR-0007 (zero tolerance and fail-closed posture extended to 24/7).
 
 ## 7. Success Metrics
@@ -412,7 +416,7 @@ rollout.
 brief `PRE_SESSION` rejections confined to the provider warm-up window, and no accepted report
 predating its session start.
 
-**Guard metrics (must _not_ move):** 200-rate and onchain update cadence vs. the pre-flag
+**Guard metrics (must _not_ move):** 200-rate and onchain update cadence vs. the pre-change
 baseline — catches over-gating.
 
 **Explicitly not success metrics for this rollout:** staleness on 24/7 (out of scope, §3); raw
@@ -429,8 +433,7 @@ endpoint for staging verification. The override resolves from the **tradinghours
 only** — the hard-coded fallback is deliberately never consulted (same rule as 24/5) — so
 with the hook set and tradinghours unreachable, no future transition exists and the request
 503s `Session start unknown`; that is expected, not a regression. The only user-visible
-difference is _new 503 rejections with the established messages_, and only when the new env
-config is enabled. The 200 path is byte-identical with everything off.
+difference is _new 503 rejections with the established messages_.
 
 **tradinghours `market-session` response: additive.** Each transition gains `endTime`
 (alongside the existing `status` / `statusString` / `time`). Tokenized-equity is the only
@@ -438,21 +441,24 @@ consumer; existing fields are unchanged.
 
 **No DB, schema, migration, backfill, or event changes.** No state is introduced.
 
-**New instance-level env configuration** (all optional; everything ships dark):
+**New instance-level env configuration** (all optional; session-start gating has no env switch):
 
-| Env var                                   | Type    | Default | Valid values   | Behavior                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ----------------------------------------- | ------- | ------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ISSUER_247_SESSION_START_GATING_ENABLED` | boolean | `false` | `true`/`false` | **This rollout.** Reject `issuer-price-247` reports whose `lastSeenTimestampNs` predates the start of the session indicated by the report's `marketStatus`. Session start from tradinghours, falling back to the flattened hard-coded schedule. Indeterminate sessions (UNKNOWN/unmapped `marketStatus`, unresolvable start) fail closed with 503 `Session start unknown` — no fail-open toggle (ADR-0007). |
+| Env var                         | Type    | Default | Valid values   | Behavior                                                                                                                                                                            |
+| ------------------------------- | ------- | ------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ALLOW_MARKET_SESSION_OVERRIDE` | boolean | `false` | `true`/`false` | Opt-in switch for the `marketSessionOverride` test hook (§8): requests carrying the parameter are rejected with 400 unless this is `true`. Staging-only; leave unset in production. |
 
-**Backwards compatibility:** full. Default config = legacy behavior exactly (matrix row 1).
-**Rollback of the interface change:** unset the env vars; no code revert needed.
+**Backwards compatibility:** the request/response interface is unchanged. Note the default
+behavior is not legacy: session-start gating is always on, so every 24/7 report is gated — the
+previous ungated behavior is removed by this change.
+**Rollback of the interface change:** revert to the previous image; no env change can disable
+gating.
 
 ## 9. Security
 
 **Impact: None–Low.**
 
 - One additive field on an existing internal dependency's response (tradinghours EA); no new
-  services, credentials, secrets, or network exposure. The new env vars are non-sensitive
+  services, credentials, secrets, or network exposure. The new env var is non-sensitive
   operational config.
 - The change only ever _rejects_ data that was previously accepted — it fails in the safe
   direction. It cannot introduce new data into responses.
@@ -462,7 +468,7 @@ consumer; existing fields are unchanged.
 - No PII, no compliance or privacy surface.
 
 **Sign-offs:** data-feeds team and PM (Gabe Silva). No Product Security / Infrastructure
-Security review expected for an env-gated, reject-only change — flag if team convention says
+Security review expected for a reject-only change — flag if team convention says
 otherwise.
 
 ## 10. Testing Plan
@@ -477,10 +483,10 @@ otherwise.
    identical outcomes; 503 when the market has no entry; **24/5 gating decisions byte-identical
    after the flatten** (existing 24/5 session-start suites must pass unchanged).
 4. **Indeterminate sessions** — UNKNOWN/unmapped `marketStatus` and unresolvable starts 503
-   `Session start unknown` (fail closed, no toggle); indeterminate only when the
-   main flag is on.
-5. **No regression with flags off** — matrix row 1 byte-identical; full pre-existing suite
-   (including `issuer-price-247` integration tests and snapshots) runs unchanged.
+   `Session start unknown` (fail closed, no toggle).
+5. **No regression for the multiplier/price path** — the `issuer-price-247` multiplier and price
+   tests run against in-session reports with gating on, so the non-gating behavior is exercised
+   end to end alongside the gate.
 6. **tradinghours passthrough** — `endTime` present and parsed; existing `market-session`
    consumers/tests unaffected.
 7. **Timezone/DST handling** — session starts computed in `America/New_York`; DST transition
@@ -509,7 +515,7 @@ otherwise.
 | 1   | **Zero tolerance at 24/7 session opens.** Every boundary (including thin sessions and the Friday weekend start) is a rejection window of provider first-post-open latency.                                                                                                                                                                                                                                                                                    | Brief 503s at every session open on 24/7 feeds                                                                                                                                                                                           | Certain at every open; window length unconfirmed for thin sessions                                                                | Product risk acceptance recorded in ADR-0007; runbook/alert tuning treats bounded windows as the mitigation working; confirm weekend report flow with data-engine (row 4)                                                                                                                                                      | TBD   |
 | 2   | **Fail-closed turns previously-good responses into 503s** during tradinghours outages when the fallback cannot resolve a start — a behavior change for an endpoint that has never gated.                                                                                                                                                                                                                                                                      | 503s during schedule outages                                                                                                                                                                                                             | Low — tradinghours is monitored; the flattened fallback covers `nyse`                                                             | Deliberate, Product-accepted (ADR-0007); no fail-open toggle — fail-closed is final                                                                                                                                                                                                                                            | TBD   |
 | 3   | **Hard-coded schedule drift**, now including the Friday weekend start. Holidays/early closes are unknown to a fixed schedule — but the weekend start is only fallback-sourced during tradinghours outages.                                                                                                                                                                                                                                                    | Wrong weekend/session starts during outages (admits or rejects the wrong reports)                                                                                                                                                        | Low                                                                                                                               | Fallback only runs during tradinghours outages; changes are reviewed code edits; tradinghours monitoring limits outage windows                                                                                                                                                                                                 | TBD   |
-| 4   | **Weekend report flow unconfirmed.** `lastSeenTimestampNs` is last-trade-based; the design assumes the data-engine keeps producing fresh-stamped reports through closed spans from an alternative price provider (so a healthy WEEKEND report stamps after the Friday 20:00 closed-span start). If fresh weekend reports do not flow, every 24/7 feed 503s all weekend by design — a product-level availability decision, not an engineering default.         | Full-weekend 503s on 24/7 feeds if the assumption is wrong; otherwise only the first-post-close-report latency as the Friday boundary rejection window                                                                                   | Medium                                                                                                                            | Confirm with the data-engine team **before enabling the flag with real consumers** (prerequisite, per ADR-0007); if the assumption fails, rethink the WEEKEND rule (e.g. max-age gating instead)                                                                                                                               | TBD   |
+| 4   | **Weekend report flow unconfirmed.** `lastSeenTimestampNs` is last-trade-based; the design assumes the data-engine keeps producing fresh-stamped reports through closed spans from an alternative price provider (so a healthy WEEKEND report stamps after the Friday 20:00 closed-span start). If fresh weekend reports do not flow, every 24/7 feed 503s all weekend by design — a product-level availability decision, not an engineering default.         | Full-weekend 503s on 24/7 feeds if the assumption is wrong; otherwise only the first-post-close-report latency as the Friday boundary rejection window                                                                                   | Medium                                                                                                                            | Confirm with the data-engine team **before rollout with real consumers** (prerequisite, per ADR-0007); if the assumption fails, rethink the WEEKEND rule (e.g. max-age gating instead)                                                                                                                                         | TBD   |
 | 5   | **24/5 regression via the fallback flatten.** Shared configuration is being restructured under live 24/5 gating.                                                                                                                                                                                                                                                                                                                                              | Wrong 24/5 gating decisions if the flatten drops or mislabels a transition                                                                                                                                                               | Low                                                                                                                               | §10 item 3: existing 24/5 session-start test suites must pass unchanged; flatten is a pure refactor of data layout, not of gating logic                                                                                                                                                                                        | TBD   |
 | 6   | **Two independent sources of session truth.** The report's `marketStatus` is decided by the data-engine's static `calendar_json` runtime config (weekly template + dated exceptions, `defaultStatus`); this gate resolves that session's _start_ from the tradinghours EA (live) and the hard-coded fallback. The calendars can disagree — a holiday exception present in one but missing/stale in the other, or `calendar_json` nearing its `lastValidDate`. | Mis-gating: e.g. report says REGULAR on a day tradinghours knows is closed (gate resolves a 09:30 start that never really opened), or report says WEEKEND while tradinghours still shows an overnight phase — wrong admits or wrong 503s | Low–Medium — both calendars derive from the same venue hours but are updated by different processes (config restart vs. live API) | Reconciliation check/monitoring comparing the data-engine calendar against tradinghours (the data-engine's `lastValidDate` gauge alerts on one side); document in the §5 runbook; the gate fails closed for an open-status report when the schedule shows no currently-open phase (§4), so a stale session start is never used | TBD   |
 
@@ -518,8 +524,8 @@ otherwise.
 ### New Product / Service?
 
 No — a behavior change within the existing tokenized-equity EA plus an additive field on the
-existing tradinghours EA, gated by new env vars. No provisioning, upgrade, or shutdown-path
-considerations beyond the standard EA release process.
+existing tradinghours EA, with session-start gating always on. No provisioning, upgrade, or
+shutdown-path considerations beyond the standard EA release process.
 
 ### Data Model Changes?
 
@@ -533,7 +539,7 @@ No. No schemas, storage, migrations, or backfills.
 
 ### NOP Impact?
 
-- **Rollout strategy:** NOPs receive the change with `ISSUER_247_SESSION_START_GATING_ENABLED`
-  **on** (§6). The §5 NOP-facing note travels with the release notes so NOPs can read
-  intended-503 behavior correctly.
+- **Rollout strategy:** NOPs receive the change with session-start gating always on (§6). The §5
+  NOP-facing note travels with the release notes so NOPs can read intended-503 behavior
+  correctly.
 - **Operational changes:** none required of NOPs beyond the image/env update.
