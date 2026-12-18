@@ -28,10 +28,11 @@ export type BaseEndpointTypes = {
 }
 
 const asianSymbolRegexp = /^\w+-\w\w\w:SPOT$/
+const koreanSymbolRegexp = /-KRW:SPOT$/i
 
 const getRegionFromSymbol = (symbol: string): 'asia' | 'us' | 'krw' => {
   if (asianSymbolRegexp.test(symbol.toUpperCase())) {
-    if (/-KRW:SPOT$/i.test(symbol)) {
+    if (koreanSymbolRegexp.test(symbol)) {
       return 'krw'
     }
     return 'asia'
