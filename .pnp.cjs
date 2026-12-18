@@ -8093,7 +8093,7 @@ const RAW_RUNTIME_STATE =
           ["@grpc/proto-loader", "npm:0.7.13"],\
           ["lodash.camelcase", "npm:4.3.0"],\
           ["long", "npm:5.2.3"],\
-          ["protobufjs", "npm:7.6.5"],\
+          ["protobufjs", "npm:7.6.6"],\
           ["yargs", "npm:17.7.2"]\
         ],\
         "linkType": "HARD"\
@@ -25352,8 +25352,8 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["protobufjs", [\
-      ["npm:7.6.5", {\
-        "packageLocation": "./.yarn/cache/protobufjs-npm-7.6.5-ff4a872120-58a5a635fb.zip/node_modules/protobufjs/",\
+      ["npm:7.6.6", {\
+        "packageLocation": "./.yarn/cache/protobufjs-npm-7.6.6-a7cfb0c5d5-a894f38c79.zip/node_modules/protobufjs/",\
         "packageDependencies": [\
           ["@protobufjs/aspromise", "npm:1.1.2"],\
           ["@protobufjs/base64", "npm:1.1.2"],\
@@ -25366,7 +25366,7 @@ const RAW_RUNTIME_STATE =
           ["@protobufjs/utf8", "npm:1.1.2"],\
           ["@types/node", "npm:22.14.1"],\
           ["long", "npm:5.3.2"],\
-          ["protobufjs", "npm:7.6.5"]\
+          ["protobufjs", "npm:7.6.6"]\
         ],\
         "linkType": "HARD"\
       }]\
