@@ -102,6 +102,42 @@ describe('AuthManager', () => {
       expect(mockRequester.request).toHaveBeenCalledTimes(2)
     })
 
+    it('should invalidate a cached token so the next call fetches a fresh one', async () => {
+      mockRequester.request
+        .mockResolvedValueOnce({
+          response: {
+            status: 200,
+            data: { token_type: 'Bearer', expires: 3600, access_token: 'stale-token' },
+          },
+        } as any)
+        .mockResolvedValueOnce({
+          response: {
+            status: 200,
+            data: { token_type: 'Bearer', expires: 3600, access_token: 'fresh-token' },
+          },
+        } as any)
+
+      expect(await authManager.getBearerToken()).toBe('stale-token')
+      authManager.invalidateToken('stale-token')
+      expect(await authManager.getBearerToken()).toBe('fresh-token')
+      expect(mockRequester.request).toHaveBeenCalledTimes(2)
+    })
+
+    it('should not invalidate a newer token when an older token is invalidated', async () => {
+      mockRequester.request
+        .mockResolvedValueOnce({
+          response: {
+            status: 200,
+            data: { token_type: 'Bearer', expires: 3600, access_token: 'current-token' },
+          },
+        } as any)
+
+      expect(await authManager.getBearerToken()).toBe('current-token')
+      authManager.invalidateToken('older-token')
+      expect(await authManager.getBearerToken()).toBe('current-token')
+      expect(mockRequester.request).toHaveBeenCalledTimes(1)
+    })
+
     it('should throw error when auth response is not 200', async () => {
       mockRequester.request.mockResolvedValueOnce({
         response: {

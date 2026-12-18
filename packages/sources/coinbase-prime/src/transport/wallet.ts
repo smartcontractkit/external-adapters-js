@@ -3,7 +3,7 @@ import { EndpointContext } from '@chainlink/external-adapter-framework/adapter'
 import { PoRAddress } from '@chainlink/external-adapter-framework/adapter/por'
 import { AdapterResponse, sleep } from '@chainlink/external-adapter-framework/util'
 import { BaseEndpointTypes, inputParameters } from '../endpoint/wallet'
-import { sign, getApiKeys } from './utils'
+import { buildSignedRequest, getApiKeys } from './utils'
 import { TransportDependencies } from '@chainlink/external-adapter-framework/transports'
 import { makeLogger } from '@chainlink/external-adapter-framework/util'
 import { Requester } from '@chainlink/external-adapter-framework/util/requester'
@@ -112,34 +112,27 @@ export class WalletTransport extends SubscriptionTransport<WalletTransportTypes>
     apiKey: string,
   ): Promise<Wallet[]> {
     const [signingKey, accessKey, passPhrase] = getApiKeys(apiKey, this.settings)
-    const timestamp = Math.floor(Date.now() / 1000)
-    const method = 'GET'
     const path = `/v1/portfolios/${portfolio}/wallets`
-    const message = `${timestamp}${method}${path}`
-    const signature = sign(message, signingKey)
-
-    const requestConfig = {
-      baseURL: this.settings.API_ENDPOINT,
-      url: path,
-      headers: {
-        'X-CB-ACCESS-KEY': accessKey,
-        'X-CB-ACCESS-PASSPHRASE': passPhrase,
-        'X-CB-ACCESS-SIGNATURE': signature,
-        'X-CB-ACCESS-TIMESTAMP': timestamp,
-        'Content-Type': 'application/json',
-      },
-      params: {
-        symbols: symbols.map((symbol) => symbol.toUpperCase()),
-        sort_direction: 'ASC',
-        cursor: '',
-        limit: batchSize,
-        type: type.toUpperCase(),
-      },
-    }
 
     const walletAccumulator = []
     let continuePolling = true
+    let cursor = ''
     while (continuePolling) {
+      const queryParams = {
+        symbols: symbols.map((symbol) => symbol.toUpperCase()),
+        sort_direction: 'ASC',
+        cursor,
+        limit: batchSize,
+        type: type.toUpperCase(),
+      }
+      const signed = buildSignedRequest(
+        'GET',
+        path,
+        queryParams,
+        signingKey,
+        accessKey,
+        passPhrase,
+      )
       const res = await this.requester.request<ResponseSchema>(
         calculateHttpRequestKey<WalletTransportTypes>({
           context: {
@@ -147,13 +140,17 @@ export class WalletTransport extends SubscriptionTransport<WalletTransportTypes>
             inputParameters,
             endpointName: this.endpointName,
           },
-          data: requestConfig.params,
+          data: queryParams,
           transportName: this.name,
         }),
-        requestConfig,
+        {
+          baseURL: this.settings.API_ENDPOINT,
+          url: signed.url,
+          headers: signed.headers,
+        },
       )
       continuePolling = res.response.data.pagination.has_next
-      requestConfig.params.cursor = res.response.data.pagination.next_cursor
+      cursor = res.response.data.pagination.next_cursor
       walletAccumulator.push(...res.response.data.wallets)
     }
 
