@@ -152,7 +152,7 @@ adapters:
   - name: m0
     version: 0.0.20
   - name: market-status
-    version: 1.15.0
+    version: 1.15.1
   - name: matrixdock
     version: 2.1.0
   - name: matrixedlink-state
