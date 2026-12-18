@@ -1,7 +1,7 @@
 import { JsonRpcProvider } from 'ethers'
 import { AssetRequest, IssuerName, issuerNames, issuers } from '../../../src/issuers'
 import { Chain } from '../../../src/lib/chains'
-import { makeSettings } from '../fixtures/settings'
+import { makeSettings, templated } from '../fixtures/settings'
 
 // Contract methods by address, set per test
 const contracts: Record<string, Record<string, jest.Mock>> = {}
@@ -36,7 +36,7 @@ const cases: Record<
   },
   coinbase: {
     request: { asset: '0xa', registry: '0xr' },
-    chain: { name: 'base', rpcUrl: 'base-url', chainId: 8453 },
+    chain: { name: 'base-mainnet', rpcUrl: 'base-url', chainId: 8453 },
     mockContract: (paused) => ({
       '0xr': { getOracleParams: jest.fn().mockResolvedValue({ multiplier: 2n, paused }) },
     }),
@@ -86,7 +86,11 @@ describe('issuers', () => {
     })
 
     it('rejects a request when its chain is not configured', () => {
-      const unset = makeSettings({ ETHEREUM_RPC_URL: '', BASE_RPC_URL: '' })
+      const unset = makeSettings({
+        ETHEREUM_RPC_URL: '',
+        BASE_NETWORK_RPC_URL: templated('BASE_NETWORK_RPC_URL', {}),
+        BASE_NETWORK_CHAIN_ID: templated('BASE_NETWORK_CHAIN_ID', {}),
+      })
       expect(() => issuer.validate(unset, { ...request, network: 'testnet' })).toThrow(
         'Missing required environment variable',
       )
