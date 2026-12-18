@@ -1,5 +1,9 @@
 ## Known Issues
 
+### Migrating from the ICAP EA to the TP EA
+
+The ICAP EA is superseded by the TP EA. Instead of running the ICAP EA, NOPs should point their jobs at the TP EA with the `source=ic` query parameter, e.g. `<tp_ea_url>?source=ic`. Once migrated, the ICAP EA should be shut down (this also avoids the concurrent connection issue below).
+
 ### Concurrent connections
 
 Context: TP and ICAP EAs use the same credentials, and often there are issues with the set of credentials not having concurrent (ie: 2+) connections enabled.

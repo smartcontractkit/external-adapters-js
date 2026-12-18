@@ -18,7 +18,7 @@ export type WsTransportTypes = BaseEndpointTypes & {
   }
 }
 
-type Region = 'us' | 'asia'
+type Region = 'us' | 'asia' | 'krw'
 
 export class StockQuotesWebSocketTransport extends LoTechWebSocketTransport<
   PriceData,

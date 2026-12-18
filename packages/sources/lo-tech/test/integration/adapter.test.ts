@@ -14,6 +14,7 @@ import {
 
 describe('websocket', () => {
   let mockWsServerAsia: MockWebsocketServer | undefined
+  let mockWsServerKrw: MockWebsocketServer | undefined
   let mockWsServerUs: MockWebsocketServer | undefined
   let mockWsServerFutures: MockWebsocketServer | undefined
   let mockWsServerMarkPrice: MockWebsocketServer | undefined
@@ -21,10 +22,12 @@ describe('websocket', () => {
   let testAdapter: TestAdapter
   const wsEndpoint = 'ws://localhost:9090'
   const wsEndpointAsia = 'ws://localhost:9090/asia'
+  const wsEndpointKrw = 'ws://localhost:9090/krw'
   const wsEndpointUs = 'ws://localhost:9090/us'
   const wsEndpointFutures = 'ws://localhost:9090/futures'
   const wsEndpointMarkPrice = `${wsEndpoint}/binance`
-  const symbolAsia = '9988-HKD:SPOT'
+  const symbolAsia = '3690-HKD:SPOT'
+  const symbolKrw = '005930-KRW:SPOT'
   const symbolUs = 'AAPL'
   const symbolFutures = 'WTI/1'
   const symbolMarkPrice = 'S|NVDA-USDT:PERP:LINEAR'
@@ -32,6 +35,11 @@ describe('websocket', () => {
 
   const dataStockQuotesAsia = {
     base: symbolAsia,
+    endpoint: 'stock_quotes',
+  }
+
+  const dataStockQuotesKrw = {
+    base: symbolKrw,
     endpoint: 'stock_quotes',
   }
 
@@ -62,14 +70,17 @@ describe('websocket', () => {
   beforeAll(async () => {
     oldEnv = JSON.parse(JSON.stringify(process.env))
     process.env['ASIA_WS_API_ENDPOINT'] = wsEndpointAsia
+    process.env['KRW_WS_API_ENDPOINT'] = wsEndpointKrw
     process.env['US_WS_API_ENDPOINT'] = wsEndpointUs
     process.env['FUTURES_WS_API_ENDPOINT'] = wsEndpointFutures
     process.env['WS_API_ENDPOINT'] = wsEndpoint
     process.env['ASIA_API_KEY'] = 'fake-api-key'
+    process.env['KRW_API_KEY'] = 'fake-api-key'
     process.env['US_API_KEY'] = 'fake-api-key'
     process.env['FUTURES_API_KEY'] = 'fake-api-key'
     mockWebSocketProvider(WebSocketClassProvider)
     mockWsServerAsia = mockWebsocketServer(wsEndpointAsia, symbolAsia)
+    mockWsServerKrw = mockWebsocketServer(wsEndpointKrw, symbolKrw)
     mockWsServerUs = mockWebsocketServer(wsEndpointUs, symbolUs)
     mockWsServerFutures = mockFuturesWebsocketServer(wsEndpointFutures)
     mockWsServerMarkPrice = mockMarkPriceWebsocketServer(wsEndpointMarkPrice, markPriceTopics)
@@ -83,16 +94,18 @@ describe('websocket', () => {
     // Send initial request to start background execute and wait for cache to be filled with results
 
     await testAdapter.request(dataStockQuotesAsia)
+    await testAdapter.request(dataStockQuotesKrw)
     await testAdapter.request(dataStockQuotesUs)
     await testAdapter.request(dataCmeFutures)
     await testAdapter.request(dataMarkPrice)
     await testAdapter.request(dataMarkPriceSpot)
-    await testAdapter.waitForCache(5)
+    await testAdapter.waitForCache(6)
   })
 
   afterAll(async () => {
     setEnvVariables(oldEnv)
     mockWsServerAsia?.close()
+    mockWsServerKrw?.close()
     mockWsServerUs?.close()
     mockWsServerFutures?.close()
     mockWsServerMarkPrice?.close()
@@ -103,6 +116,12 @@ describe('websocket', () => {
   describe('stock_quotes endpoint', () => {
     it('should return success for Asian stock symbol', async () => {
       const response = await testAdapter.request(dataStockQuotesAsia)
+      expect(response.json()).toMatchSnapshot()
+    })
+
+    it('should return success for KRW stock symbol', async () => {
+      const response = await testAdapter.request(dataStockQuotesKrw)
+      expect(response.statusCode).toBe(200)
       expect(response.json()).toMatchSnapshot()
     })
 

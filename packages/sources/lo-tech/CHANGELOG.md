@@ -1,5 +1,11 @@
 # @chainlink/lo-tech-adapter
 
+## 2.0.0
+
+### Major Changes
+
+- [#5708](https://github.com/smartcontractkit/external-adapters-js/pull/5708) [`c42cbc0`](https://github.com/smartcontractkit/external-adapters-js/commit/c42cbc08ff04e5852bf651f2405633de9a88993e) Thanks [@mxiao-cll](https://github.com/mxiao-cll)! - If you have ASIA_WS_API_ENDPOINT set, the value has changed, reach out to CLL if you don't know what the new value should be.
+
 ## 1.6.0
 
 ### Minor Changes
