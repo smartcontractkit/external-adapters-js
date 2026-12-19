@@ -28,7 +28,7 @@ export const adaptersV2: v2AdapterImplementation[] = [
 
 // List of v3 adapters
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const adaptersV3: PriceAdapter<any>[] = [
+export const adaptersV3 = [
   CFBenchmarks,
   CoinGecko,
   CoinMarketCap,
@@ -40,7 +40,7 @@ export const adaptersV3: PriceAdapter<any>[] = [
   NCFX,
   Tiingo,
   BlocksizeCapital,
-]
+] as unknown as PriceAdapter<any>[]
 
 export const DEFAULT_TOKEN_DECIMALS = 18
 export const DEFAULT_TOKEN_BALANCE = 1
