@@ -1,191 +1,199 @@
-import { Adapter } from '@chainlink/external-adapter-framework/adapter'
+/**
+ * dxLink endpoint tests: quote shape and overnight gating, quote/price value
+ * rules, volume policy, and provider time handling.
+ */
 import { WebSocketClassProvider } from '@chainlink/external-adapter-framework/transports'
 import {
   mockWebSocketProvider,
-  MockWebsocketServer,
   setEnvVariables,
   TestAdapter,
 } from '@chainlink/external-adapter-framework/util/testing-utils'
-import FakeTimers from '@sinonjs/fake-timers'
-import { mockWebSocketServer } from './fixtures'
+import FakeTimers, { type InstalledClock } from '@sinonjs/fake-timers'
+import {
+  feedDataFrame,
+  quoteRow,
+  ScriptedDxLinkServer,
+  setDxLinkTestEnv,
+  tradeRow,
+} from '../unit/fixtures'
 
-describe('websocket', () => {
-  let mockWsServer: MockWebsocketServer | undefined
-  let testAdapter: TestAdapter
-  const wsEndpoint = 'ws://localhost:9090'
+const WS_URL = 'ws://localhost:9090/dxlink'
+const CLOCK_NOW = Date.parse('2026-01-01T00:00:00Z')
+const BID_TIME = 1760000001000
+const ASK_TIME = 1760000002000
+const TRADE_TIME = 1760000001000
+const TRADE_ETH_TIME = 1760000003000
+
+describe('dxLink websocket endpoints', () => {
   let oldEnv: NodeJS.ProcessEnv
+  let server: ScriptedDxLinkServer
+  let testAdapter: TestAdapter
 
-  const stockData = {
-    base: 'TSLA',
+  const quote = (base: string, extra: Record<string, unknown> = {}) => ({
+    base,
+    quote: 'USD',
+    endpoint: 'stock_quotes',
+    ...extra,
+  })
+  const price = (base: string) => ({
+    endpoint: 'stock',
+    from: base,
+    to: 'USD',
     transport: 'ws',
+  })
+  const ok = async (body: object) => {
+    const response = await testAdapter.request(body)
+    expect(response.statusCode).toBe(200)
+    return response.json()
   }
-  const stockOvernightData = {
-    base: 'AAPL:USLF24',
-    transport: 'ws',
-  }
-  const stockFreshData = {
-    base: 'AMZN:USLF24',
-    transport: 'ws',
-  }
-  const quoteData = {
-    base: 'TSLA',
-    endpoint: 'stock_quotes',
-  }
-  const quoteMulti1Data = {
-    base: 'MULTI_1',
-    endpoint: 'stock_quotes',
-  }
-  const quoteMulti2Data = {
-    base: 'MULTI_2',
-    endpoint: 'stock_quotes',
-  }
-  const quoteOXData = {
-    base: 'OX',
-    endpoint: 'stock_quotes',
-  }
+
+  const setQuote = (
+    symbol: string,
+    bid: unknown,
+    ask: unknown,
+    bidSize: unknown,
+    askSize: unknown,
+    bidTime = BID_TIME,
+    askTime = ASK_TIME,
+    bidExchangeCode = 'V',
+    askExchangeCode = 'V',
+  ) =>
+    server.setFeedData('Quote', symbol, [
+      feedDataFrame(
+        'Quote',
+        quoteRow(
+          symbol,
+          bidTime,
+          askTime,
+          bid,
+          ask,
+          bidSize,
+          askSize,
+          bidExchangeCode,
+          askExchangeCode,
+        ),
+      ),
+    ])
+
+  const setTrade = (symbol: string, price: unknown, time: unknown = TRADE_TIME) =>
+    server.setFeedData('Trade', symbol, [
+      feedDataFrame('Trade', tradeRow('Trade', symbol, time, price)),
+    ])
 
   beforeAll(async () => {
     oldEnv = JSON.parse(JSON.stringify(process.env))
-    process.env['WS_SUBSCRIPTION_TTL'] = '10000'
-    process.env['CACHE_MAX_AGE'] = '10000'
-    process.env['CACHE_POLLING_MAX_RETRIES'] = '0'
-    process.env['WS_API_ENDPOINT'] = wsEndpoint
+    setDxLinkTestEnv(WS_URL)
 
-    // Start mock web socket server
+    server = new ScriptedDxLinkServer(WS_URL)
+    setQuote('REG', 189.9, 190.1, 50, 80)
+    setQuote('OVERNIGHT', 160, 161, 5, 6, BID_TIME, ASK_TIME, 'O', 'O')
+    setQuote('NORMAL', 150, 151, 5, 6)
+    setQuote('NEG', -1, 190, 1, 2)
+    setQuote('ONESIDED', null, 190, 1, 2)
+    setQuote('CROSS', 191, 190, 1, 2)
+    setQuote('MID_OVERFLOW', Number.MAX_VALUE, Number.MAX_VALUE, 10, 20)
+    setQuote('MISSING_VOLUME', 170, 172, 'NaN', 'NaN')
+    setQuote('BIG_SIZE', 100, 101, '9007199254740993', 20)
+    server.setFeedData('Trade', 'TRADE:USLF24', [
+      feedDataFrame('Trade', tradeRow('Trade', 'TRADE:USLF24', TRADE_TIME, 189.98)),
+    ])
+    server.setFeedData('TradeETH', 'TRADE:USLF24', [
+      feedDataFrame('TradeETH', tradeRow('TradeETH', 'TRADE:USLF24', TRADE_ETH_TIME, 191.5)),
+    ])
+    setTrade('PRICE_ZERO', 0)
+    setTrade('PRICE_NEG', -1)
+    setTrade('PRICE_NULL', null)
+    setTrade('PRICE_NAN', 'NaN')
+    setTrade('PRICE_TIME_ZERO', 100.25, 0)
+    setTrade('PRICE_TIME_ABSENT', 100.25, null)
+
     mockWebSocketProvider(WebSocketClassProvider)
-    mockWsServer = mockWebSocketServer(wsEndpoint)
-
-    const adapter = (await import('./../../src')).adapter as unknown as Adapter
+    const adapter = (await import('./../../src')).adapter
+    adapter.rateLimiting = undefined
     testAdapter = await TestAdapter.startWithMockedCache(adapter, {
-      clock: FakeTimers.install(),
+      clock: FakeTimers.install({ now: CLOCK_NOW }),
       testAdapter: {} as TestAdapter<never>,
     })
 
-    // Send initial request to start background execute and wait for cache to be filled with result
-    await testAdapter.request(quoteData)
-    await testAdapter.request(quoteMulti1Data)
-    await testAdapter.request(quoteMulti2Data)
-    await testAdapter.request(stockData)
-    await testAdapter.request(stockOvernightData)
-    await testAdapter.request(stockFreshData)
-    await testAdapter.waitForCache(12)
+    await ok(quote('REG'))
+    await ok(price('TRADE:USLF24'))
+    await testAdapter.waitForCache(2)
   })
 
   afterAll(async () => {
     setEnvVariables(oldEnv)
-    mockWsServer?.close()
-    testAdapter.clock?.uninstall()
+    server.server.close()
+    ;(testAdapter.clock as InstalledClock | undefined)?.uninstall()
     await testAdapter.api.close()
   })
 
-  describe('stock endpoint', () => {
-    it('should return success', async () => {
-      const response = await testAdapter.request(stockData)
-      expect(response.json()).toMatchSnapshot()
+  it('returns the stock quote shape and gates O/O quotes by isOvernight', async () => {
+    const body = await ok(quote('REG'))
+    expect(body).toMatchObject({
+      result: null,
+      data: {
+        mid_price: 190,
+        midSource: 'computed',
+        bid_price: 189.9,
+        bid_volume: 50,
+        ask_price: 190.1,
+        ask_volume: 80,
+      },
+      timestamps: { providerIndicatedTimeUnixMs: ASK_TIME },
     })
-    it('should return success - overnight', async () => {
-      const response = await testAdapter.request(stockOvernightData)
-      expect(response.json()).toMatchSnapshot()
+
+    expect((await ok(quote('OVERNIGHT', { isOvernight: true }))).data).toMatchObject({
+      bid_price: 160,
+      ask_price: 161,
     })
-    it('should return success - latest data', async () => {
-      const response = await testAdapter.request(stockFreshData)
-      expect(response.json()).toMatchSnapshot()
-    })
-    it('should error on invalid data', async () => {
-      const response = await testAdapter.request({
-        base: 'INVALID_TRADE:USLF24',
-        transport: 'ws',
-      })
-      expect(response.json()).toMatchSnapshot()
-    })
+
+    const excluded = await testAdapter.request(quote('NORMAL', { isOvernight: true }))
+    expect(excluded.statusCode).toBe(504)
   })
 
-  describe('quote endpoint', () => {
-    it('should return success', async () => {
-      const response = await testAdapter.request(quoteData)
-      expect(response.json()).toMatchSnapshot()
+  it.each(['NEG', 'ONESIDED', 'CROSS', 'MID_OVERFLOW'])(
+    'rejects an invalid quote (%s) with 502',
+    async (base) => {
+      const response = await testAdapter.request(quote(base))
+      expect(response.statusCode).toBe(502)
+    },
+  )
+
+  it('applies the volume and size policy', async () => {
+    const missing = await ok(quote('MISSING_VOLUME'))
+    expect(missing.data).toMatchObject({ bid_volume: null, ask_volume: null })
+
+    const required = await testAdapter.request(quote('MISSING_VOLUME', { requireVolume: true }))
+    expect(required.statusCode).toBe(502)
+
+    const big = await ok(quote('BIG_SIZE'))
+    expect(big.data.bid_volume).toBe('9007199254740993')
+  })
+
+  it('serves the newest price and leaves an absent provider time unset', async () => {
+    const body = await ok(price('TRADE:USLF24'))
+    expect(body).toMatchObject({
+      result: 191.5,
+      data: { result: 191.5 },
+      timestamps: { providerIndicatedTimeUnixMs: TRADE_ETH_TIME },
     })
 
-    it('should return success - requireVolume', async () => {
-      const response = await testAdapter.request({ ...quoteData, requireVolume: true })
-      expect(response.json()).toMatchSnapshot()
-    })
+    const absent = await ok(price('PRICE_TIME_ABSENT'))
+    expect(absent.result).toBe(100.25)
+    expect(absent.timestamps.providerIndicatedTimeUnixMs).toBeUndefined()
+  })
 
-    it('should return success for 1st item in multi message', async () => {
-      const response = await testAdapter.request(quoteMulti1Data)
-      expect(response.json()).toMatchSnapshot()
-    })
+  it('rejects non-positive prices and invalid provider times with 502', async () => {
+    for (const base of ['PRICE_ZERO', 'PRICE_NEG', 'PRICE_NULL', 'PRICE_NAN']) {
+      const response = await testAdapter.request(price(base))
+      expect(response.statusCode).toBe(502)
+    }
 
-    it('should return success for 2nd item in multi message', async () => {
-      const response = await testAdapter.request(quoteMulti2Data)
-      expect(response.json()).toMatchSnapshot()
-    })
+    const priceTime = await testAdapter.request(price('PRICE_TIME_ZERO'))
+    expect(priceTime.statusCode).toBe(502)
 
-    it('should return bid when ask is 0', async () => {
-      const response = await testAdapter.request({
-        base: 'NO_ASK',
-        endpoint: 'stock_quotes',
-      })
-      expect(response.json()).toMatchSnapshot()
-    })
-
-    it('should return ask when bid is 0', async () => {
-      const response = await testAdapter.request({
-        base: 'NO_BID',
-        endpoint: 'stock_quotes',
-      })
-      expect(response.json()).toMatchSnapshot()
-    })
-
-    it('should return success when missing volume and not requireVolume', async () => {
-      const response = await testAdapter.request({
-        base: 'NO_VOLUME',
-        endpoint: 'stock_quotes',
-      })
-      expect(response.json()).toMatchSnapshot()
-    })
-
-    it('should throw error when missing volume and requireVolume', async () => {
-      const response = await testAdapter.request({
-        base: 'NO_VOLUME',
-        endpoint: 'stock_quotes',
-        requireVolume: true,
-      })
-      expect(response.json()).toMatchSnapshot()
-    })
-
-    it('error when data length is not valid', async () => {
-      const response = await testAdapter.request({
-        base: 'INVALID_DATA',
-        endpoint: 'stock_quotes',
-      })
-      expect(response.json()).toMatchSnapshot()
-    })
-
-    it('error when ask is null', async () => {
-      const response = await testAdapter.request({
-        base: 'NULL_ASK',
-        endpoint: 'stock_quotes',
-      })
-      expect(response.json()).toMatchSnapshot()
-    })
-
-    it('error when bid is null', async () => {
-      const response = await testAdapter.request({
-        base: 'NULL_BID',
-        endpoint: 'stock_quotes',
-      })
-      expect(response.json()).toMatchSnapshot()
-    })
-
-    it('return O when isOvernight', async () => {
-      const response = await testAdapter.request({ ...quoteOXData, isOvernight: true })
-      expect(response.json()).toMatchSnapshot()
-    })
-
-    it('return X when not isOvernight', async () => {
-      const response = await testAdapter.request({ ...quoteOXData })
-      expect(response.json()).toMatchSnapshot()
-    })
+    setQuote('QUOTE_TIME_ZERO', 100.5, 101.5, 10, 20, 0, 0)
+    const quoteTime = await testAdapter.request(quote('QUOTE_TIME_ZERO'))
+    expect(quoteTime.statusCode).toBe(502)
   })
 })
