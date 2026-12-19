@@ -23,15 +23,22 @@ const mockGetDataEngineResult = getDataEngineResult as jest.MockedFunction<
   typeof getDataEngineResult
 >
 
+// Session-start gating is always on for the 24/7 endpoint, so the report must be
+// in-session against the mocked clock (below): 10:00Z is after the hard-coded nyse
+// PRE_MARKET open (04:00 ET = 09:00Z), and the requester stub has no tradinghours to
+// call, so the gate resolves that start from the hard-coded fallback schedule.
+const FIXED_NOW_MS = new Date('2001-01-01T11:11:11.111Z').getTime()
+const IN_SESSION_LAST_SEEN_NS = String(BigInt(Date.UTC(2001, 0, 1, 10, 0, 0)) * 10n ** 6n)
+
 const data = {
   mid: '1',
-  lastSeenTimestampNs: '2',
+  lastSeenTimestampNs: IN_SESSION_LAST_SEEN_NS,
   bid: '3',
   bidVolume: 4,
   ask: '5',
   askVolume: 6,
   lastTradedPrice: '7',
-  marketStatus: 4,
+  marketStatus: 1, // PRE_MARKET → gated against the pre-market session start
   decimals: 18,
 }
 
@@ -58,14 +65,17 @@ const stream = {
 
 describe('calculatePrice', () => {
   let getMultiplier: jest.SpyInstance
+  let nowSpy: jest.SpyInstance
 
   beforeEach(() => {
     jest.clearAllMocks()
+    nowSpy = jest.spyOn(Date, 'now').mockReturnValue(FIXED_NOW_MS)
     getMultiplier = jest.spyOn(issuers.robinhood, 'getMultiplier')
   })
 
   afterEach(() => {
     getMultiplier.mockRestore()
+    nowSpy.mockRestore()
   })
 
   describe('without a multiplier', () => {
@@ -78,6 +88,7 @@ describe('calculatePrice', () => {
         rawPrice: '32398429239',
         rawPriceDecimals: 8,
         dataEngine: data,
+        gatingSessionSource: 'FALLBACK',
       })
       expect(mockGetDataEngineResult).toHaveBeenCalledWith({ ...stream, decimals: 8 })
       expect(getMultiplier).not.toHaveBeenCalled()
@@ -99,6 +110,7 @@ describe('calculatePrice', () => {
         rawMultipliedPrice: (650n * 10n ** 36n).toString(),
         rawMultipliedPriceDecimals: 36,
         dataEngine: data,
+        gatingSessionSource: 'FALLBACK',
         multiplier: {
           issuer: 'robinhood',
           network: 'mainnet',

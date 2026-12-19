@@ -6,9 +6,9 @@ import nock from 'nock'
 
 import { clearSessionTransitionCache } from '../../src/lib/session/transitionCache'
 
-// End-to-end pre-open warm-up (session-start) gating of the price endpoint, enabled
-// via SESSION_START_GATING_ENABLED. Gating identifies the market from the request's
-// sessionMarket/sessionMarketType and falls back to the hard-coded labeled schedule
+// End-to-end pre-open warm-up (session-start) gating of the price endpoint. Gating is
+// always on for requests that carry market identity. It identifies the market from the
+// request's sessionMarket/sessionMarketType and falls back to the hard-coded labeled schedule
 // (nyse/24/5) when tradinghours is unavailable or unusable — never to the smoother's
 // sessionBoundaries. Requests without sessionMarket/sessionMarketType (the
 // smoother:'none' feeds' steady state) skip the check entirely: pass-through, no fetch.
@@ -115,7 +115,6 @@ describe('price endpoint session-start gating', () => {
     process.env.DATA_ENGINE_ADAPTER_URL = 'http://data-engine'
     process.env.TRADING_HOURS_ADAPTER_URL = 'http://trading-hours'
     process.env.BACKGROUND_EXECUTE_MS = process.env.BACKGROUND_EXECUTE_MS ?? '1000'
-    process.env.SESSION_START_GATING_ENABLED = 'true'
     process.env.ALLOW_MARKET_SESSION_OVERRIDE = 'true'
     spy = jest.spyOn(Date, 'now').mockReturnValue(NOW_MS)
 

@@ -28,8 +28,8 @@ The Tokenized Equity EA that is used to create 24/5 data feeds (DF1) performs no
 - Freshness and session-start policy enforced in one place — the tokenized-equity EA's stream
   selection — configured per instance via env vars, with no request-parameter or feed-config
   changes required to adopt.
-- Both checks ship dark (disabled by default) and are independently tunable per session
-  (regular / extended / overnight).
+- Session-start gating is always on; staleness ships dark (disabled by default) and is tunable
+  per session (regular / extended / overnight).
 - Stream-selection semantics unchanged: the pre-existing eligibility fall-through
   (regular → extended → overnight by `marketStatus`) is preserved; the new checks gate the
   selected stream and deliberately do **not** fail over to a different session's stream, which
@@ -71,10 +71,9 @@ predates session start`, `Market is not open`), enabling log-based
   through the fallback (the hard-coded labeled schedule, `nyse/24/5`; the smoother separately
   keeps its `sessionBoundaries` fallback) rather than serving a cached copy or failing closed. A
   proper fallback cache is follow-up work, tracked separately.
-- **No default enablement.** Both checks ship dark and stay opt-in; nothing changes for feeds
-  until env vars are set. Furthermore, _enabling_ the staleness check is out of scope for this
-  rollout entirely (§6): its thresholds are tuned in a follow-on effort; only session-start
-  gating is enabled here.
+- **Session-start gating is always on.** It has no disable switch. The staleness check still
+  ships dark and stays opt-in — _enabling_ it is out of scope for this rollout entirely (§6):
+  its thresholds are tuned in a follow-on effort; only session-start gating is enabled here.
 
 **Accepted tradeoff:** rejection (503) is the mitigation mechanism. During provider degradation,
 feeds hold their last onchain value longer rather than printing bad data — correctness is
@@ -142,7 +141,7 @@ same label to its own session's open. Consequences:
 
 ### Check 1: pre-open warm-up (session-start) gating
 
-Enabled by `SESSION_START_GATING_ENABLED`. **Applies only to requests that carry
+Always on. **Applies only to requests that carry
 `sessionMarket`/`sessionMarketType`; requests without both params skip this check entirely** (see
 below — the 5 `smoother: 'none'` feeds' steady state). The session start is computed from the
 tradinghours `market-session` schedule as the latest transition at or before now whose status opens
@@ -175,9 +174,9 @@ stream that stops updating while the market is open. A stale selected stream is 
 
 ### New dependency: tradinghours EA market-session schedule
 
-The only new runtime dependency, and only when `SESSION_START_GATING_ENABLED=true` (a
-`smoother: 'none'` feed carrying market identity makes no tradinghours call while the flag is
-off — the fetch is skipped when neither the gate nor the smoother consumes the schedule).
+The only new runtime dependency, and only for requests that carry market identity (a
+`smoother: 'none'` feed carrying no market identity makes no tradinghours call — the fetch is
+skipped when neither the gate nor the smoother consumes the schedule).
 There is
 deliberately **no local caching** of the fetched schedule. When the tradinghours schedule is
 unusable — the fetch fails, **or the response cannot be used to determine the current session's
@@ -276,9 +275,9 @@ params, so the venue's true timezone must come from the reviewed map entry.
 **Requests without `sessionMarket`/`sessionMarketType` skip the session-start check entirely.**
 When either param is absent — as on the 5 `smoother: 'none'` feeds, whose requests carry no
 session params today — there is no market identity to gate against, so the check is a
-pass-through even when `SESSION_START_GATING_ENABLED=true`: no tradinghours fetch is made,
+pass-through: no tradinghours fetch is made,
 no fallback is consulted, and the request proceeds to the staleness check (if enabled) exactly as
-if gating were disabled. This keeps the `none` feeds serving with zero config changes — no
+if gating did not apply. This keeps the `none` feeds serving with zero config changes — no
 validation relaxation and no RDD changes are required — at the cost of those feeds remaining
 **uncovered** by warm-up protection until market identity is added to their configs (a necessary
 follow-up; the params-only change would be inert to pricing). The skip is per-request, so
@@ -293,9 +292,11 @@ is evaluated independently.
 
 One row per outcome of a request through `getStream()`. Evaluation order is fixed: **select →
 session-start → staleness**. The first check that fails produces the 503; later checks are not
-reached (e.g. a report that is both pre-session and stale reports `PRE_SESSION`). The
-session-start check only runs when the request carries `sessionMarket`/`sessionMarketType`;
-without them it is skipped (row 7a).
+reached (e.g. a report that is both pre-session and stale reports `PRE_SESSION`). Session-start
+gating is always on; the check only runs when the request carries
+`sessionMarket`/`sessionMarketType`, and is otherwise skipped (row 7a). In the matrix, "off" in
+the session-start-gating column means the check is skipped because the request carries no market
+identity — never that gating is disabled.
 
 Criteria columns:
 
@@ -304,22 +305,23 @@ Criteria columns:
   in priority order regular → extended → overnight.
 - **staleness check / age** — is a threshold configured for the selected stream
   (`DS_VALID_MAX_AGE_SECONDS*`), and how does the report age compare?
-- **session-start gating** — `SESSION_START_GATING_ENABLED`.
+- **session-start gating** — always on; it applies only when the request carries
+  `sessionMarket`/`sessionMarketType` (otherwise it is skipped, row 7a).
 - **schedule** — is the tradinghours `market-session` schedule available, and does it contain a
   transition opening the selected session?
 - **lastSeen vs start** — report timestamp vs the start of the selected stream's own session
   (the session named by the report's `marketStatus` — not the wall-clock session; §4 Overview).
 
-| #   | marketStatus match                                                 | staleness check                                   | age         | session-start gating                               | schedule                                                       | lastSeen vs start         | Outcome                                                                                                                                                                                                                                                                                 |
+| #   | marketStatus match                                                 | staleness check                                   | age         | session-start gating (off = no market identity)    | schedule                                                       | lastSeen vs start         | Outcome                                                                                                                                                                                                                                                                                 |
 | --- | ------------------------------------------------------------------ | ------------------------------------------------- | ----------- | -------------------------------------------------- | -------------------------------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | ✅ stream selected                                                 | off                                               | —           | off                                                | —                                                              | —                         | **200** pass-through (legacy behavior; both checks inert)                                                                                                                                                                                                                               |
+| 1   | ✅ stream selected                                                 | off                                               | —           | off (no market identity)                           | —                                                              | —                         | **200** pass-through (no market identity, so gating is skipped; staleness off)                                                                                                                                                                                                          |
 | 2   | ✅                                                                 | on                                                | ≤ threshold | off                                                | —                                                              | —                         | **200** (valid price, not stale)                                                                                                                                                                                                                                                        |
 | 3   | ✅                                                                 | on                                                | > threshold | off, or on + in-session                            | —, or ✅ + transition found                                    | —, or ≥ start (gating on) | **503** `Market data is stale: … STALE(status, age=Xs>Ys)` — mid-session freeze; no fail-over to another session's stream                                                                                                                                                               |
 | 4   | ✅                                                                 | off, or not stale                                 | —           | on                                                 | ✅ + transition found                                          | ≥ session start           | **200** (valid price, not stale, not before session start)                                                                                                                                                                                                                              |
 | 5   | ✅                                                                 | any (never evaluated — session-start fails first) | any         | on                                                 | ✅ + transition found                                          | < session start           | **503** `Market data predates session start: … PRE_SESSION(...)` — pre-open leftover, even if fresh by age                                                                                                                                                                              |
 | 6   | ✅                                                                 | off, or not stale                                 | —           | on                                                 | ❌ tradinghours errored/unreachable                            | vs **fallback** start     | fall back to the hard-coded labeled schedule (`nyse/24/5` only). Rows 4/5 apply against the fallback start. **503** only if the market/type has no hard-coded entry.                                                                                                                    |
 | 7   | ✅                                                                 | off, or not stale                                 | —           | on                                                 | ✅ have schedule, but no transition opens the selected session | vs **fallback** start     | same fallback as row 6 — a tradinghours schedule that cannot determine the current session start is treated identically to a failed fetch                                                                                                                                               |
-| 7a  | ✅                                                                 | (evaluated if on)                                 | any         | on, but `sessionMarket`/`sessionMarketType` absent | — (no fetch made)                                              | —                         | **session-start check skipped** — pass-through to the staleness check (rows 2–3), exactly as if gating were disabled. No tradinghours fetch, no fallback. This is the steady state of the 5 `smoother: 'none'` feeds (§4) — they are reachable but **uncovered** by warm-up protection. |
+| 7a  | ✅                                                                 | (evaluated if on)                                 | any         | on, but `sessionMarket`/`sessionMarketType` absent | — (no fetch made)                                              | —                         | **session-start check skipped** — pass-through to the staleness check (rows 2–3), exactly as if gating did not apply. No tradinghours fetch, no fallback. This is the steady state of the 5 `smoother: 'none'` feeds (§4) — they are reachable but **uncovered** by warm-up protection. |
 | 8   | ❌ all streams UNKNOWN(0)                                          | any                                               | any         | any                                                | any                                                            | any                       | **503** `Market is not open: regular UNKNOWN, …` — provider degraded; alert-worthy (distinct from row 9)                                                                                                                                                                                |
 | 9   | ❌ WEEKEND(5), or closed-market phases with no eligible stream     | any                                               | any         | any                                                | any                                                            | any                       | **503** `Market is not open: …` — expected; never alert                                                                                                                                                                                                                                 |
 | 10  | ❌ stream fetch failed (data-engine error for the eligible stream) | any                                               | any         | any                                                | any                                                            | any                       | **503** `Market is not open: <name>  <error>` — upstream fetch error surfaced in the message                                                                                                                                                                                            |
@@ -327,7 +329,8 @@ Criteria columns:
 
 Notes:
 
-- Rows 3–5 are the feature; row 1 is the ship-dark default (all checks off).
+- Rows 3–5 are the feature; row 1 is a request with no market identity and staleness off (gating
+  skipped).
 - Rows 6–7 degrade rather than reject: on a tradinghours outage (or a schedule that can't place
   the current session) gating falls back to the hard-coded labeled schedule. A 503 only results
   if the report also fails against the fallback start, or no fallback exists for the feed's
@@ -387,7 +390,8 @@ Notes:
 
 ### Observability (log-based, no new instrumentation)
 
-Both checks ship dark, so enabling them changes nothing until env vars are set. Once enabled:
+Session-start gating is always on; the staleness check ships dark until its thresholds are set.
+While gating applies:
 
 - **Rejection rate** is visible in the framework's existing HTTP request metrics (5xx per
   endpoint) — no code change needed.
@@ -430,7 +434,7 @@ Both checks ship dark, so enabling them changes nothing until env vars are set. 
   response field; see §4). Tradinghours EA availability monitoring remains the primary health
   signal for that dependency.
 
-### Impact on existing alerting (must be done before the flags are enabled)
+### Impact on existing alerting (must be done before this change is deployed)
 
 - Any alert treating elevated 5xx from this EA as an outage will fire on **intended**
   rejections. These alerts need to be tuned (exclude or threshold the gating reasons) or
@@ -459,17 +463,19 @@ Both checks ship dark, so enabling them changes nothing until env vars are set. 
 
 ### How we prove the system is not broken
 
-- With flags on and the market healthy: 200-rate and onchain update cadence match the pre-flag
+- With gating live and the market healthy: 200-rate and onchain update cadence match the pre-change
   baseline; rejection volume ≈ 0 outside session boundaries; first requests after each open
   succeed once valid data arrives (~40–50s in).
-- Canary one instance first and diff its rejection/200 mix against ungated instances.
+- Canary one instance first and diff its rejection/200 mix against feeds without market identity
+  (which skip the check).
 
 ### Runbook updates
 
 - **Our on-call:** how to distinguish intended 503s from an outage (query the reason patterns
   above); expected behavior at session opens (brief PRE_SESSION rejections possible until the
-  first valid provider update, ~40–50s); instant rollback = unset the env vars and restart —
-  both checks are inert when unset.
+  first valid provider update, ~40–50s); session-start gating has no disable switch, so the
+  rollback is to revert to the previous EA image (unset the staleness thresholds to disable that
+  check).
 - **`Session start unknown` during a trading day:** check for a `Market schedule undetermined`
   error line first — its reason says whether the feed carries an invalid market session name
   (fix the feed/RDD config) or the market has no fallback schedule entry (add one; until then
@@ -501,57 +507,58 @@ params at all. No feed config changes are required for adoption.
 
 ### Phasing
 
-Session-start gating rolls out **first and alone**. The staleness check ships dark in the same
-release but its thresholds are not yet tuned — enabling it is a separate follow-on effort
+Session-start gating is always on and applies on its own; the staleness check ships dark and
+its thresholds are not yet tuned — enabling it is a separate follow-on effort
 (threshold values will come from staged-traffic cadence analysis, and are not a prerequisite for
 gating).
 
-1. **Ship dark.** Deploy with `SESSION_START_GATING_ENABLED` unset/false and all
-   `DS_VALID_MAX_AGE_SECONDS*` unset. Zero behavior change (matrix row 1).
-2. **Pre-enablement blockers.** (a) ~~Make the 5 `smoother: 'none'` feeds gateable~~ **No longer
-   required.** Requests without `sessionMarket`/`sessionMarketType` skip the session-start check
-   (§4, matrix row 7a), so the 5 `none` feeds pass through unchanged with the flag on — no
-   validation relaxation, no RDD config changes, no smoother change. The tradeoff: those feeds
-   remain **uncovered** by warm-up protection. The 5 feeds (all `mainnet`, from the RDD census):
+**Uncovered feeds (follow-up).** Requests without `sessionMarket`/`sessionMarketType` skip the
+session-start check (§4, matrix row 7a), so the 5 `smoother: 'none'` feeds pass through unchanged
+— no validation relaxation, no RDD config changes, no smoother change. The
+tradeoff: those feeds remain **uncovered** by warm-up protection. The 5 feeds (all `mainnet`,
+from the RDD census):
 
-   | Feed                      | Endpoint  |
-   | ------------------------- | --------- |
-   | FLHYon / USD (Calculated) | ondo      |
-   | FLHYon-USD (Calculated)   | ondo      |
-   | USFRon-USD (Calculated)   | ondo      |
-   | STRCon-USD (Calculated)   | ondo      |
-   | SPCX / USD                | (default) |
+| Feed                      | Endpoint  |
+| ------------------------- | --------- |
+| FLHYon / USD (Calculated) | ondo      |
+| FLHYon-USD (Calculated)   | ondo      |
+| USFRon-USD (Calculated)   | ondo      |
+| STRCon-USD (Calculated)   | ondo      |
+| SPCX / USD                | (default) |
 
-   Note: under the skip design these feeds
-   stay unprotected at rollout; closing that gap is a deliberate follow-up — add
-   `sessionMarket`/`sessionMarketType` to their RDD configs once the gated feeds have soaked.
-   (The accompanying `validateSmoother` relaxation — permitting market identity with
-   `smoother: 'none'`, inert to pricing — already shipped in this PR, so only the RDD config
-   changes remain.)
-   (b) Complete the alert tuning
-   from §5 (5xx alerts annotated/tuned for intended rejections; UNKNOWN/STALE/PRE_SESSION log
-   alerts in place). (c) Confirm tradinghours EA availability monitoring exists — it is the
-   health signal for the fallback schedule.
+Closing that gap is a deliberate follow-up — add `sessionMarket`/`sessionMarketType` to their RDD
+configs once the gated feeds have soaked. (The accompanying `validateSmoother` relaxation —
+permitting market identity with `smoother: 'none'`, inert to pricing — ships with this change, so
+only the RDD config changes remain.)
 
-3. **Staging soak.** Enable `SESSION_START_GATING_ENABLED` on staging for at least a
-   **Thursday-through-Monday** window: one normal day, the weekend, one normal day. This covers
-   Friday's pre-market and regular opens, Monday's opens, and the Sunday 20:00 overnight open —
-   the Friday-leftovers-at-Sunday-open case — with at least two regular-session opens observed.
-   Success = §5 proofs: no spurious moves at opens, PRE_SESSION rejections only in the warm-up
-   window, 200-rate otherwise unchanged.
-4. **Prod canary.** Enable on one EA instance; diff its 200/rejection mix against ungated
-   instances through at least one session open.
-5. **Prod-wide.** Enable on all instances.
+1. **Pre-deploy blockers.** Complete these **before** the deploy in step 2, since session-start
+   gating is always on and intended 503s at session opens otherwise page on-call:
+   - Complete the alert tuning from §5 (5xx alerts annotated/tuned for intended rejections;
+     UNKNOWN/STALE/PRE_SESSION log alerts in place).
+   - Confirm tradinghours EA availability monitoring exists — it is the health signal for the
+     fallback schedule.
+2. **Deploy.** Session-start gating is live on deploy — there is no enable step and no way to ship
+   it dark. Leave all `DS_VALID_MAX_AGE_SECONDS*` unset so the staleness check stays off.
+3. **Staging soak.** Verify with session-start gating live on staging for
+   at least a **Thursday-through-Monday** window: one normal day, the weekend, one normal day.
+   This covers Friday's pre-market and regular opens, Monday's opens, and the Sunday 20:00
+   overnight open — the Friday-leftovers-at-Sunday-open case — with at least two regular-session
+   opens observed. Success = §5 proofs: no spurious moves at opens, PRE_SESSION rejections only
+   in the warm-up window, 200-rate otherwise unchanged.
+4. **Prod canary.** Verify on one EA instance; diff its 200/rejection mix against the pre-change
+   baseline (or against feeds without market identity, which skip the check) through at least one
+   session open.
+5. **Prod-wide.** Confirm gating is live on all instances.
 
 ### Rollback
 
-Unset `SESSION_START_GATING_ENABLED` and restart (or per-instance equivalent) — the check is
-fully inert when the flag is off. No state, no migrations, no data changes. No feed-config
-changes were made for this rollout, so there is nothing to revert.
+Session-start gating has no disable switch: rolling it back means reverting to the previous EA
+image. No state, no migrations, no data changes. No feed-config changes were made for this
+rollout, so there is nothing else to revert.
 
 ### One-way-door risks
 
-None identified. The change is additive and env-gated; there are no persistent artifacts. The
+None identified. The change is additive and reject-only; there are no persistent artifacts. The
 public interface gained two strictly additive relaxations: one new optional request parameter
 (`marketSessionOverride`, §3) and a `validateSmoother` change permitting
 `sessionMarket`/`sessionMarketType` with `smoother: 'none'` (previously rejected with 400).
@@ -562,8 +569,8 @@ accepted and skip the check.
 
 - ~~5 `none`-smoother feeds gateable~~ **Removed:** requests without
   `sessionMarket`/`sessionMarketType` skip the check (row 7a), so the 5 `none` feeds need no
-  changes. (Covering them is a follow-up, §6 step 2a.)
-- §5 alert tuning done (2b); tradinghours EA monitoring confirmed (2c).
+  changes. (Covering them is a follow-up, §6.)
+- Pre-deploy blockers (§6): §5 alert tuning done; tradinghours EA monitoring confirmed.
 - Staging soak passed with the §5 proofs.
 
 ### NOP impact
@@ -593,7 +600,7 @@ a direct before/after on the same feeds at the same moment.
 - `PRE_SESSION` rejections per session open (log-derived): expected small and decaying to zero
   within ~1 minute of the open; a persistent tail means the provider contract or our session-start
   source is wrong.
-- Guard metrics (must _not_ move): 200-rate and onchain update cadence vs. the pre-flag baseline —
+- Guard metrics (must _not_ move): 200-rate and onchain update cadence vs. the pre-change baseline —
   catches over-gating.
 
 **Explicitly not success metrics for this rollout:** the stale-price incident count (the staleness
@@ -606,27 +613,30 @@ rejection totals (a vanity metric here — rejections rising is only bad if the 
 
 **API / request interface: unchanged for production traffic.** The response schema is
 unchanged; one optional request parameter (`marketSessionOverride`, a staging test hook — see
-below) is added. The only user-visible difference is _new 503 rejections with distinct messages_, and
-only when the new env config is enabled. The 200 path is byte-identical with everything off.
+below) is added. The only user-visible difference is _new 503 rejections with distinct messages_
+from session-start gating. The 200 path for requests without market identity is byte-identical.
 
 **No DB, schema, migration, backfill, or event changes.** No state is introduced.
 
-**New instance-level env configuration** (all optional; everything ships dark):
+**New instance-level env configuration** (all optional; session-start gating has no env switch,
+and the staleness family ships dark):
 
-| Env var                              | Type       | Default              | Valid values                     | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ------------------------------------ | ---------- | -------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ALLOW_MARKET_SESSION_OVERRIDE`      | boolean    | `false`              | `true`/`false`                   | Opt-in switch for the `marketSessionOverride` test hook (§3): requests carrying the parameter are rejected with 400 unless this is `true` (any other string, or unset, rejects). Staging-only; leave unset in production.                                                                                                                                                                                                                                                                                                                                                                              |
-| `SESSION_START_GATING_ENABLED`       | boolean    | `false`              | `true`/`false`                   | **This rollout.** Pre-open warm-up check: a selected report whose `lastSeenTimestampNs` predates the current session start is rejected with 503 `PRE_SESSION(...)`. Session start comes from tradinghours, falling back to the hard-coded labeled schedule (`nyse/24/5`) when tradinghours is down or its schedule unusable; 503 only when no schedule can supply a start. Uses the request's `sessionMarket`/`sessionMarketType` (never `sessionBoundaries`/`sessionBoundariesTimeZone`); requests without them — e.g. the 5 `smoother: 'none'` feeds — **skip this check entirely** (matrix row 7a). |
-| `DS_VALID_MAX_AGE_SECONDS`           | number (s) | unset (off)          | positive int; unset/`0` disables | Shared staleness threshold for all streams; older reports rejected with 503 `STALE(...)`. **Ships dark — enabled in a follow-on effort.** (Covering the 24/7 `issuer-price-247` endpoint is a separate follow-up.)                                                                                                                                                                                                                                                                                                                                                                                     |
-| `DS_VALID_MAX_AGE_SECONDS_REGULAR`   | number (s) | falls back to shared | positive int                     | Per-session override, regular-hours stream.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `DS_VALID_MAX_AGE_SECONDS_EXTENDED`  | number (s) | falls back to shared | positive int                     | Per-session override, extended-hours stream.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `DS_VALID_MAX_AGE_SECONDS_OVERNIGHT` | number (s) | falls back to shared | positive int                     | Per-session override, overnight stream (expected looser — slower cadence).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Env var                              | Type       | Default              | Valid values                     | Behavior                                                                                                                                                                                                                  |
+| ------------------------------------ | ---------- | -------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ALLOW_MARKET_SESSION_OVERRIDE`      | boolean    | `false`              | `true`/`false`                   | Opt-in switch for the `marketSessionOverride` test hook (§3): requests carrying the parameter are rejected with 400 unless this is `true` (any other string, or unset, rejects). Staging-only; leave unset in production. |
+| `DS_VALID_MAX_AGE_SECONDS`           | number (s) | unset (off)          | positive int; unset/`0` disables | Shared staleness threshold for all streams; older reports rejected with 503 `STALE(...)`. **Ships dark — enabled in a follow-on effort.** (Covering the 24/7 `issuer-price-247` endpoint is a separate follow-up.)        |
+| `DS_VALID_MAX_AGE_SECONDS_REGULAR`   | number (s) | falls back to shared | positive int                     | Per-session override, regular-hours stream.                                                                                                                                                                               |
+| `DS_VALID_MAX_AGE_SECONDS_EXTENDED`  | number (s) | falls back to shared | positive int                     | Per-session override, extended-hours stream.                                                                                                                                                                              |
+| `DS_VALID_MAX_AGE_SECONDS_OVERNIGHT` | number (s) | falls back to shared | positive int                     | Per-session override, overnight stream (expected looser — slower cadence).                                                                                                                                                |
 
 Override resolution per stream: `_<SESSION>` wins if set and > 0, else the shared value, else the
 check is off for that stream. Overrides are independent.
 
-**Backwards compatibility:** full. Default config = legacy behavior exactly (decision matrix row
-1). **Rollback of the interface change:** unset the env vars; no code revert needed.
+**Backwards compatibility:** the request/response interface is unchanged. Note the default
+behavior is not legacy: session-start gating is always on, so a request carrying
+`sessionMarket`/`sessionMarketType` is gated (decision matrix row 1 is the no-market-identity
+case). **Rollback of the interface change:** revert to the previous image; no env change can
+disable gating.
 
 ### Test hook: `marketSessionOverride` request parameter
 
@@ -653,8 +663,7 @@ Scope and semantics:
   503 message and the `PRE_SESSION(...)` description, so they are unmistakable in logs.
 - **Explicit rejection unless opted in** — the parameter requires
   `ALLOW_MARKET_SESSION_OVERRIDE=true`; a request carrying it with the var unset (or set to any
-  other string) is rejected with 400 rather than silently ignored. Even when allowed, it also
-  requires `SESSION_START_GATING_ENABLED=true`, since the hook only affects that check. Only the
+  other string) is rejected with 400 rather than silently ignored. Only the
   four real session statuses are accepted
   (`PRE_MARKET | REGULAR | POST_MARKET | OVERNIGHT`; `UNKNOWN`/`WEEKEND` can never match a
   tradinghours transition and are rejected with 400 by input validation). Requests carrying it
@@ -678,7 +687,7 @@ Scope and semantics:
 - No PII, no compliance or privacy surface.
 
 **Sign-offs:** data-feeds team and PM (Gabe Silva). No Product Security / Infrastructure Security
-review expected to be required for an env-gated, reject-only change — flag if team convention
+review expected to be required for a reject-only change — flag if team convention
 says otherwise.
 
 ## 10. Testing Plan
@@ -694,12 +703,12 @@ the risk map):
    labeled schedule (`nyse/24/5`), → 503 when no hard-coded entry applies (unlisted
    market/type). Separately: requests **without** `sessionMarket`/`sessionMarketType` must skip
    the session-start check entirely — assert no tradinghours fetch is made and the request
-   passes through with the flag on (matrix row 7a), with and without the staleness check
+   passes through (matrix row 7a), with and without the staleness check
    enabled. Gating must never read
    `sessionBoundaries`/`sessionBoundariesTimeZone` (those are the smoother's alone). Each transition is unit-tested; the outage path is
    integration-tested with tradinghours failing.
-3. **No regression with flags off** — decision-matrix row 1 must be byte-identical: the full
-   pre-existing suite (including snapshots) runs unchanged against the new code.
+3. **No regression for ungated requests** — decision-matrix row 1 (no market identity, staleness
+   off) must be byte-identical to the pre-change behavior.
 4. **Timezone/DST handling** — session starts are computed in `America/New_York`; tests cover
    DST transition weekends so 04:00/09:30/16:00/20:00 ET resolve to the right UTC instants.
 5. **Selection semantics unchanged** — eligibility fall-through, priority order, and no
@@ -713,7 +722,7 @@ the risk map):
 
 - **Owning team:** data-feeds — the team that owns the tokenized-equity EA today.
 - **On-call:** unchanged — the existing EA on-call rotation; **no new pager**. The new on-call
-  _content_ is the §5 runbook updates (recognizing intended 503s, env-var rollback).
+  _content_ is the §5 runbook updates (recognizing intended 503s, image-revert rollback).
 - **New operational responsibilities created:** per-session threshold tuning when the staleness
   follow-on lands; keeping the hard-coded fallback schedule current if NYSE 24/5 hours ever change
   (§12 #2).
@@ -735,8 +744,9 @@ the risk map):
 
 ### New Product / Service?
 
-No — a behavior change within the existing tokenized-equity EA, gated by new env vars. No
-provisioning, upgrade, or shutdown-path considerations beyond the standard EA release process.
+No — a behavior change within the existing tokenized-equity EA, with session-start gating always
+on and the staleness check behind its own env family. No provisioning, upgrade, or shutdown-path
+considerations beyond the standard EA release process.
 
 ### Data Model Changes?
 
@@ -751,8 +761,8 @@ No. No schemas, storage, migrations, or backfills.
 
 ### NOP Impact?
 
-- **Rollout strategy:** none in scope (§3) — env-gated, NOPs adopt with their EA image/env
-  updates on their own schedule.
+- **Rollout strategy:** none in scope (§3) — NOPs adopt with their EA image/env updates on their
+  own schedule.
 - **Operational changes:** none required of NOPs; the §5 NOP-facing runbook note is advisory.
 
 # Resources
