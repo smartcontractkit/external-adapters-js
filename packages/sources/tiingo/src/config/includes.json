@@ -64,5 +64,49 @@
         "inverse": true
       }
     ]
+  },
+  {
+    "from": "sek",
+    "to": "usd",
+    "includes": [
+      {
+        "from": "usd",
+        "to": "sek",
+        "inverse": true
+      }
+    ]
+  },
+  {
+    "from": "sgd",
+    "to": "usd",
+    "includes": [
+      {
+        "from": "usd",
+        "to": "sgd",
+        "inverse": true
+      }
+    ]
+  },
+  {
+    "from": "czk",
+    "to": "usd",
+    "includes": [
+      {
+        "from": "usd",
+        "to": "czk",
+        "inverse": true
+      }
+    ]
+  },
+  {
+    "from": "pln",
+    "to": "usd",
+    "includes": [
+      {
+        "from": "usd",
+        "to": "pln",
+        "inverse": true
+      }
+    ]
   }
 ]
