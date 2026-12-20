@@ -148,9 +148,9 @@ export class NavTransport implements Transport<BaseEndpointTypes> {
     const timer = setTimeout(() => {
       this.retryTimers.delete(key)
       void this.execute(param, retryCount + 1, true).catch((err) => {
-        logger.error(`Retry execution failed for ${key}: ${
-          err instanceof Error ? err.message : String(err)
-        }`)
+        logger.error(
+          `Retry execution failed for ${key}: ${err instanceof Error ? err.message : String(err)}`,
+        )
       })
     }, this.settings.RETRY_INTERVAL_MS)
     timer.unref?.()

@@ -4923,7 +4923,7 @@ const RAW_RUNTIME_STATE =
           ["@bufbuild/buf", "npm:1.68.4"],\
           ["@bufbuild/protobuf", "npm:2.7.0"],\
           ["@chainlink/deutsche-boerse-adapter", "workspace:packages/sources/deutsche-boerse"],\
-          ["@chainlink/external-adapter-framework", "npm:2.17.1"],\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
           ["@sinonjs/fake-timers", "npm:9.1.2"],\
           ["@types/jest", "npm:29.5.14"],\
           ["@types/node", "npm:22.14.1"],\
@@ -5530,7 +5530,7 @@ const RAW_RUNTIME_STATE =
       ["workspace:packages/sources/frxeth-exchange-rate", {\
         "packageLocation": "./packages/sources/frxeth-exchange-rate/",\
         "packageDependencies": [\
-          ["@chainlink/external-adapter-framework", "npm:2.16.1"],\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
           ["@chainlink/frxeth-exchange-rate-adapter", "workspace:packages/sources/frxeth-exchange-rate"],\
           ["@types/jest", "npm:29.5.14"],\
           ["@types/node", "npm:22.14.1"],\
@@ -5587,7 +5587,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./packages/composites/glv-token/",\
         "packageDependencies": [\
           ["@chainlink/data-engine-adapter", "workspace:packages/sources/data-engine"],\
-          ["@chainlink/external-adapter-framework", "npm:2.20.0"],\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
           ["@chainlink/glv-token-adapter", "workspace:packages/composites/glv-token"],\
           ["@types/jest", "npm:29.5.14"],\
           ["@types/node", "npm:22.14.1"],\
@@ -5759,7 +5759,7 @@ const RAW_RUNTIME_STATE =
       ["workspace:packages/sources/ice", {\
         "packageLocation": "./packages/sources/ice/",\
         "packageDependencies": [\
-          ["@chainlink/external-adapter-framework", "npm:2.16.1"],\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
           ["@chainlink/ice-adapter", "workspace:packages/sources/ice"],\
           ["@types/jest", "npm:29.5.14"],\
           ["@types/node", "npm:22.14.1"],\
@@ -6635,7 +6635,7 @@ const RAW_RUNTIME_STATE =
       ["workspace:packages/sources/superstate", {\
         "packageLocation": "./packages/sources/superstate/",\
         "packageDependencies": [\
-          ["@chainlink/external-adapter-framework", "npm:2.20.0"],\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
           ["@chainlink/superstate-adapter", "workspace:packages/sources/superstate"],\
           ["@superstateinc/api-key-request", "npm:0.1.4"],\
           ["@types/jest", "npm:29.5.14"],\
