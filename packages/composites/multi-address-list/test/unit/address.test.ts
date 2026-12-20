@@ -66,9 +66,7 @@ describe('AddressListTransport', () => {
     await transport.backgroundHandler(context, [param])
 
     expect(mockGetAggregatedAddressList).toHaveBeenCalledTimes(1)
-    expect(responseCache.write).toHaveBeenCalledWith(transportName, [
-      { params: param, response },
-    ])
+    expect(responseCache.write).toHaveBeenCalledWith(transportName, [{ params: param, response }])
   })
 
   it('writes a 502 after retries are exhausted', async () => {

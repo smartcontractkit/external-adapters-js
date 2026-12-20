@@ -19,9 +19,9 @@ LoggerFactoryProvider.set()
 describe('constructEntry', () => {
   const param = { base: 'ETH', quote: 'USD' }
   it('returns 502 for missing quotes or non-numeric mid', () => {
-    expect(
-      forex.constructEntry({ quotes: [] } as any, [param as any])[0].response.statusCode,
-    ).toBe(502)
+    expect(forex.constructEntry({ quotes: [] } as any, [param as any])[0].response.statusCode).toBe(
+      502,
+    )
     expect(
       forex.constructEntry({ quotes: [{ mid: Number.NaN }] } as any, [param as any])[0].response
         .statusCode,
@@ -30,7 +30,10 @@ describe('constructEntry', () => {
 
   it('adds provider timestamp when present', () => {
     const result = forex.constructEntry(
-      { quotes: [{ mid: 1.5, base_currency: 'ETH', quote_currency: 'USD' }], timestamp: 100 } as any,
+      {
+        quotes: [{ mid: 1.5, base_currency: 'ETH', quote_currency: 'USD' }],
+        timestamp: 100,
+      } as any,
       [param as any],
     )
     expect(result[0].response.result).toBe(1.5)

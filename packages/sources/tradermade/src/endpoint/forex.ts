@@ -48,10 +48,7 @@ function customInputValidation(
   req: AdapterRequest<typeof inputParameters.validated>,
   settings: typeof config.settings,
 ): AdapterError | undefined {
-  if (
-    req.requestContext.transportName === 'ws' &&
-    (!settings.WS_API_KEY || !settings.WS_ENABLED)
-  ) {
+  if (req.requestContext.transportName === 'ws' && (!settings.WS_API_KEY || !settings.WS_ENABLED)) {
     return new AdapterInputError({
       statusCode: 400,
       message: 'WS transport requires WS_ENABLED=true and WS_API_KEY to be set',

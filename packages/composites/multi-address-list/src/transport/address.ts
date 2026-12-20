@@ -170,9 +170,9 @@ export class AddressListTransport extends SubscriptionTransport<AddressListTrans
         this.retryCounts.delete(key)
         const response = {
           statusCode: 502,
-          errorMessage: `Failed to fetch address list after ${this.settings.MAX_RETRIES} attempts: ${
-            e instanceof Error ? e.message : String(e)
-          }`,
+          errorMessage: `Failed to fetch address list after ${
+            this.settings.MAX_RETRIES
+          } attempts: ${e instanceof Error ? e.message : String(e)}`,
           timestamps: {
             providerDataRequestedUnixMs: 0,
             providerDataReceivedUnixMs: 0,

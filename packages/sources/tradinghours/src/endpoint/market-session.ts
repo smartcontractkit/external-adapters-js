@@ -8,7 +8,10 @@ import { InputParameters } from '@chainlink/external-adapter-framework/validatio
 import { config } from '../config'
 import { transport } from '../transport/market-session'
 import { isValidTimezone, markets } from '../transport/utils'
-import { AdapterError, AdapterInputError } from '@chainlink/external-adapter-framework/validation/error'
+import {
+  AdapterError,
+  AdapterInputError,
+} from '@chainlink/external-adapter-framework/validation/error'
 
 const inputParameters = new InputParameters({
   market: {

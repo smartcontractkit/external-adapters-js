@@ -57,9 +57,9 @@ export const transport = new HttpTransport<HttpEndpointTypes>({
           now = TZDate.tz(param.timezone)
         } catch (e) {
           logger.warn(
-            `Invalid timezone in background param: ${param.timezone}; using UTC for this request (${String(
-              e,
-            )})`,
+            `Invalid timezone in background param: ${
+              param.timezone
+            }; using UTC for this request (${String(e)})`,
           )
           now = TZDate.tz('UTC')
         }

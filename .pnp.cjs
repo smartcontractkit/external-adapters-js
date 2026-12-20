@@ -6194,7 +6194,7 @@ const RAW_RUNTIME_STATE =
       ["workspace:packages/sources/nomia", {\
         "packageLocation": "./packages/sources/nomia/",\
         "packageDependencies": [\
-          ["@chainlink/external-adapter-framework", "npm:2.16.1"],\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
           ["@chainlink/nomia-adapter", "workspace:packages/sources/nomia"],\
           ["@types/jest", "npm:29.5.14"],\
           ["@types/node", "npm:22.14.1"],\
@@ -6209,7 +6209,7 @@ const RAW_RUNTIME_STATE =
       ["workspace:packages/sources/nomia2", {\
         "packageLocation": "./packages/sources/nomia2/",\
         "packageDependencies": [\
-          ["@chainlink/external-adapter-framework", "npm:2.16.1"],\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
           ["@chainlink/nomia2-adapter", "workspace:packages/sources/nomia2"],\
           ["@types/jest", "npm:29.5.14"],\
           ["@types/node", "npm:22.14.1"],\
@@ -6267,7 +6267,7 @@ const RAW_RUNTIME_STATE =
       ["workspace:packages/sources/onre", {\
         "packageLocation": "./packages/sources/onre/",\
         "packageDependencies": [\
-          ["@chainlink/external-adapter-framework", "npm:2.16.1"],\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
           ["@chainlink/onre-adapter", "workspace:packages/sources/onre"],\
           ["@types/jest", "npm:29.5.14"],\
           ["@types/node", "npm:22.14.1"],\
@@ -6896,7 +6896,7 @@ const RAW_RUNTIME_STATE =
       ["workspace:packages/sources/tradermade", {\
         "packageLocation": "./packages/sources/tradermade/",\
         "packageDependencies": [\
-          ["@chainlink/external-adapter-framework", "npm:2.16.1"],\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
           ["@chainlink/tradermade-adapter", "workspace:packages/sources/tradermade"],\
           ["@sinonjs/fake-timers", "npm:9.1.2"],\
           ["@types/jest", "npm:29.5.14"],\
@@ -6913,7 +6913,7 @@ const RAW_RUNTIME_STATE =
       ["workspace:packages/sources/tradinghours", {\
         "packageLocation": "./packages/sources/tradinghours/",\
         "packageDependencies": [\
-          ["@chainlink/external-adapter-framework", "npm:2.20.0"],\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
           ["@chainlink/tradinghours-adapter", "workspace:packages/sources/tradinghours"],\
           ["@date-fns/tz", "npm:1.4.1"],\
           ["@sinonjs/fake-timers", "npm:9.1.2"],\

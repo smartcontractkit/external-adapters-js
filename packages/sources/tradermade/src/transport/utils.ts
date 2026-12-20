@@ -146,16 +146,11 @@ export class TraderMadeWebsocketReverseMappingTransport extends WebsocketReverse
 
   override async sendMessages(
     _context: EndpointContext<WsTransportTypes>,
-    subscribes: ForexRequestParams[],
-    unsubscribes: unknown[],
+    messages: unknown[],
   ): Promise<void> {
     // Send a single message containing the entire set of subscribed symbols rather than
     // one message per symbol.
-
-    if (unsubscribes.length) {
-      // We explicitly set subscriptions.stale to empty.
-      logger.warn(`unexpected unsubscribes: ${JSON.stringify(unsubscribes)}`)
-    }
+    const subscribes = messages as ForexRequestParams[]
 
     if (!subscribes.length) {
       // No symbols to subscribe to
