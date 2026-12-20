@@ -42,15 +42,17 @@ export class KaikoStateTransport extends SubscriptionTransport<KaikoStateTranspo
     client: StreamAggregatedStatePriceServiceV1Client,
     request: StreamAggregatedStatePriceRequestV1,
   ): Promise<ClientReadableStream<StreamAggregatedStatePriceResponseV1>> {
-    while (true) {
+    let stream: ClientReadableStream<StreamAggregatedStatePriceResponseV1> | undefined
+    while (!stream) {
       try {
-        return await this._subscribe(client, request)
+        stream = await this._subscribe(client, request)
       } catch (error) {
         const delay = this.nextResubscribeDelayMs()
         logger.error({ msg: 'Failed to subscribe to kaiko state stream; retrying', delay, error })
         await sleep(delay)
       }
     }
+    return stream
   }
 
   async _start(endpoint: string, apiKey: string) {
