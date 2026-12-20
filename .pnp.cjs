@@ -4438,7 +4438,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./packages/sources/asseto-finance/",\
         "packageDependencies": [\
           ["@chainlink/asseto-finance-adapter", "workspace:packages/sources/asseto-finance"],\
-          ["@chainlink/external-adapter-framework", "npm:2.16.1"],\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
           ["@types/jest", "npm:29.5.14"],\
           ["@types/node", "npm:22.14.1"],\
           ["nock", "npm:13.5.6"],\
@@ -4582,7 +4582,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./packages/sources/canton-functions/",\
         "packageDependencies": [\
           ["@chainlink/canton-functions-adapter", "workspace:packages/sources/canton-functions"],\
-          ["@chainlink/external-adapter-framework", "npm:2.16.1"],\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
           ["@sinonjs/fake-timers", "npm:9.1.2"],\
           ["@types/jest", "npm:29.5.14"],\
           ["@types/node", "npm:22.14.1"],\
@@ -4671,7 +4671,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./packages/sources/coinbase-prime/",\
         "packageDependencies": [\
           ["@chainlink/coinbase-prime-adapter", "workspace:packages/sources/coinbase-prime"],\
-          ["@chainlink/external-adapter-framework", "npm:2.16.1"],\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
           ["@types/crypto-js", "npm:4.2.2"],\
           ["@types/jest", "npm:29.5.14"],\
           ["@types/node", "npm:22.14.1"],\

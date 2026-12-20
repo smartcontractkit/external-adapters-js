@@ -125,14 +125,7 @@ export class WalletTransport extends SubscriptionTransport<WalletTransportTypes>
         limit: batchSize,
         type: type.toUpperCase(),
       }
-      const signed = buildSignedRequest(
-        'GET',
-        path,
-        queryParams,
-        signingKey,
-        accessKey,
-        passPhrase,
-      )
+      const signed = buildSignedRequest('GET', path, queryParams, signingKey, accessKey, passPhrase)
       const res = await this.requester.request<ResponseSchema>(
         calculateHttpRequestKey<WalletTransportTypes>({
           context: {

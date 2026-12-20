@@ -10,7 +10,7 @@ describe('CantonClient request keys', () => {
           data: { result: config.data.query ? [{ contractId: config.data.query.name }] : [] },
         },
       })),
-    }) as unknown as jest.Mocked<Requester>
+    } as unknown as jest.Mocked<Requester>)
 
   it('uses distinct requester keys for distinct contract queries', async () => {
     const requester = makeRequester()

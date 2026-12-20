@@ -124,13 +124,12 @@ describe('AuthManager', () => {
     })
 
     it('should not invalidate a newer token when an older token is invalidated', async () => {
-      mockRequester.request
-        .mockResolvedValueOnce({
-          response: {
-            status: 200,
-            data: { token_type: 'Bearer', expires: 3600, access_token: 'current-token' },
-          },
-        } as any)
+      mockRequester.request.mockResolvedValueOnce({
+        response: {
+          status: 200,
+          data: { token_type: 'Bearer', expires: 3600, access_token: 'current-token' },
+        },
+      } as any)
 
       expect(await authManager.getBearerToken()).toBe('current-token')
       authManager.invalidateToken('older-token')
