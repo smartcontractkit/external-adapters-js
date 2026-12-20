@@ -82,7 +82,10 @@ describe('StellarTransport', () => {
     },
   ]
 
-  const mockGetLedgerEntries = (delay: undefined | Promise<void> = undefined, entries = ledgerEntries) => {
+  const mockGetLedgerEntries = (
+    delay: undefined | Promise<void> = undefined,
+    entries = ledgerEntries,
+  ) => {
     requester.request.mockImplementationOnce(async () => {
       await delay
       return {

@@ -123,9 +123,7 @@ export class StellarTransport extends SubscriptionTransport<BaseEndpointTypes> {
       requestConfig,
     )
 
-    const keyToAddress = new Map(
-      addresses.map((a) => [this.getAddressKey(a.address), a.address]),
-    )
+    const keyToAddress = new Map(addresses.map((a) => [this.getAddressKey(a.address), a.address]))
 
     const entries = result.response.data?.result?.entries ?? []
     return entries.map((entry) => {

@@ -168,13 +168,11 @@ export class ERC20TokenBalanceTransport extends SubscriptionTransport<BaseEndpoi
     const result = balanceResponses.reduce((accumulator, current) => {
       if (current.decimals < RESULT_DECIMALS) {
         return (
-          accumulator +
-          BigInt(current.balance) * 10n ** BigInt(RESULT_DECIMALS - current.decimals)
+          accumulator + BigInt(current.balance) * 10n ** BigInt(RESULT_DECIMALS - current.decimals)
         )
       } else if (current.decimals > RESULT_DECIMALS) {
         return (
-          accumulator +
-          BigInt(current.balance) / 10n ** BigInt(current.decimals - RESULT_DECIMALS)
+          accumulator + BigInt(current.balance) / 10n ** BigInt(current.decimals - RESULT_DECIMALS)
         )
       }
       return accumulator + BigInt(current.balance) // RESULT_DECIMALS decimals
