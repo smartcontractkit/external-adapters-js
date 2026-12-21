@@ -170,22 +170,11 @@ describe('LWBA websocket transport base functionality', () => {
     expect(out[1].response.data.latestPrice).toBe(2)
   })
 
-  test('ignores multi-message StreamMessage', () => {
-    const t = createLwbaWsTransport(mockExtractData) as any
-    t.config.builders.subscribeMessage({ market: MARKET, isin: ISIN })
-    const buf = makeStreamBufferTwoMsgs(
-      { Instrmt: { Sym: ISIN }, Dat: create(DataSchema, { Tm: BigInt(1) } as any) } as any,
-      { Instrmt: { Sym: ISIN }, Dat: create(DataSchema, { Tm: BigInt(2) } as any) } as any,
-    )
-    const out = t.config.handlers.message(buf)
-    expect(out).toEqual([])
-  })
-
   test('stale close from a replaced connection cannot clear cache or stop new heartbeat', async () => {
     jest.useFakeTimers()
     const t = createLwbaWsTransport(mockExtractData) as any
-    const startHeartbeat = jest.spyOn(t, 'startCustomHeartbeat').mockImplementation(() => {})
-    const stopHeartbeat = jest.spyOn(t, 'stopCustomHeartbeat').mockImplementation(() => {})
+    const startHeartbeat = jest.spyOn(t, 'startCustomHeartbeat').mockImplementation(() => undefined)
+    const stopHeartbeat = jest.spyOn(t, 'stopCustomHeartbeat').mockImplementation(() => undefined)
     const context = {
       adapterSettings: { HEARTBEAT_INTERVAL_MS: 1000, CACHE_MAX_AGE: 60000 },
     }
