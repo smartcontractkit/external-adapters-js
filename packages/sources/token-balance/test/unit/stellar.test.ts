@@ -214,7 +214,7 @@ describe('StellarTransport', () => {
       const response = await transport._handleRequest({
         addresses: [{ address: address1 }, { address: address2 }],
       } as any)
-      expect(response.data.result).toEqual([expectedResult[1]])
+      expect(response.data?.result).toEqual([expectedResult[1]])
       log.mockClear()
     })
 

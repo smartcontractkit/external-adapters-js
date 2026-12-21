@@ -37,6 +37,6 @@ describe('ERC20TokenBalanceTransport', () => {
 
     expect(response.statusCode).toBe(200)
     expect(response.result).toBe((42n * 10n ** 18n).toString())
-    expect(response.data.wallets[0].decimals).toBe(0)
+    expect(response.data?.wallets[0].decimals).toBe(0)
   })
 })
