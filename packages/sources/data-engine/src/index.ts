@@ -19,7 +19,7 @@ export const adapter = new Adapter({
   rateLimiting: {
     tiers: {
       default: {
-        rateLimit1s: 300,
+        rateLimit1s: 500,
       },
     },
   },
