@@ -9,10 +9,16 @@ import { inputDefinition, inputExample, smoothedPriceInputValidation } from './c
 export const inputParameters = new InputParameters(
   {
     ...inputDefinition.definition,
+    chain: {
+      type: 'string',
+      description: 'Chain the issuer contract is on (robinhood or base).',
+      default: 'robinhood',
+      options: ['robinhood', 'base'],
+    },
     network: {
       type: 'string',
       description:
-        'Identifier to determine which RPC URL to use. Corresponds to ROBINHOOD_${NETWORK}_RPC_URL environment variable.',
+        'Identifier to determine which RPC URL to use. Corresponds to ${CHAIN}_${NETWORK}_RPC_URL environment variable.',
       default: 'mainnet',
     },
     // Repeat asset parameter from the share definition to override the
@@ -25,6 +31,7 @@ export const inputParameters = new InputParameters(
   },
   [
     {
+      chain: 'robinhood',
       network: 'mainnet',
       ...inputExample,
     },
@@ -47,7 +54,7 @@ export type BaseEndpointTypes = {
 
 export const endpoint = new AdapterEndpoint({
   name: 'robinhood',
-  aliases: [],
+  aliases: ['ERC-8056'],
   transport: robinhoodTransport,
   inputParameters,
   customInputValidation: smoothedPriceInputValidation(issuers.robinhood),
