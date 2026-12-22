@@ -15,6 +15,9 @@ export class AddressListTransport extends SubscriptionTransport<AddressListTrans
   requester!: Requester
   settings!: AddressListTransportTypes['Settings']
   activeParams: RequestParams[] = []
+  private inflight = new Set<string>()
+  private retryTimers = new Map<string, NodeJS.Timeout>()
+  private retryCounts = new Map<string, number>()
 
   async initialize(
     dependencies: TransportDependencies<AddressListTransportTypes>,
@@ -28,13 +31,64 @@ export class AddressListTransport extends SubscriptionTransport<AddressListTrans
     this.runScheduler()
   }
 
-  // backgroundHandler is used here to only update the subscription set and not to make the actual request.
-  // The actual request is made in the execute function by the scheduler.
+  private paramsKey(params: RequestParams): string {
+    return JSON.stringify(params)
+  }
+
+  private clearRetry(key: string) {
+    const timer = this.retryTimers.get(key)
+    if (timer) {
+      clearTimeout(timer)
+      this.retryTimers.delete(key)
+    }
+    this.retryCounts.delete(key)
+  }
+
+  private pruneInactiveParams(activeKeys: Set<string>) {
+    for (const key of [...this.retryTimers.keys()]) {
+      if (!activeKeys.has(key)) {
+        this.clearRetry(key)
+      }
+    }
+    for (const key of [...this.retryCounts.keys()]) {
+      if (!activeKeys.has(key)) {
+        this.retryCounts.delete(key)
+      }
+    }
+  }
+
+  // backgroundHandler catches up missing cache entries immediately (for example on
+  // startup after the scheduled minute or when a new subscription arrives after the
+  // daily run) instead of waiting for the next daily scheduler tick.
   async backgroundHandler(
     context: EndpointContext<AddressListTransportTypes>,
     entries: RequestParams[],
   ) {
     this.activeParams = entries
+    const activeKeys = new Set(entries.map((p) => this.paramsKey(p)))
+    this.pruneInactiveParams(activeKeys)
+
+    const toFetch: RequestParams[] = []
+    for (const param of entries) {
+      const key = this.paramsKey(param)
+      if (this.retryTimers.has(key) || this.inflight.has(key)) {
+        continue
+      }
+      let cached: unknown
+      try {
+        const cacheKey = this.responseCache.getCacheKey(this.name, param)
+        cached = await this.responseCache.get(cacheKey)
+      } catch (e) {
+        logger.warn(`Failed to read cache for ${key}; refreshing: ${String(e)}`)
+      }
+      if (!cached) {
+        toFetch.push(param)
+      }
+    }
+
+    if (toFetch.length > 0) {
+      await Promise.all(toFetch.map((param) => this.execute(param)))
+    }
     await sleep(context.adapterSettings.BACKGROUND_EXECUTE_MS)
   }
 
@@ -51,18 +105,57 @@ export class AddressListTransport extends SubscriptionTransport<AddressListTrans
           this.activeParams,
         )}`,
       )
-      this.activeParams.map(async (param) => this.execute(param))
+      for (const param of this.activeParams) {
+        void this.execute(param).catch((e) => logger.error(e))
+      }
     })
   }
 
+  private scheduleRetry(params: RequestParams, retryCount: number) {
+    const key = this.paramsKey(params)
+    if (this.retryTimers.has(key)) {
+      return
+    }
+    const timer = setTimeout(() => {
+      this.retryTimers.delete(key)
+      if (
+        this.activeParams.length > 0 &&
+        !this.activeParams.some((p) => this.paramsKey(p) === key)
+      ) {
+        logger.debug(`Skipping retry for unsubscribed params: ${key}`)
+        return
+      }
+      void this.execute(params, retryCount).catch((e) => logger.error(e))
+    }, this.settings.RETRY_INTERVAL_MS)
+    timer.unref?.()
+    this.retryTimers.set(key, timer)
+  }
+
   async execute(params: RequestParams, retryCount = 0) {
+    const key = this.paramsKey(params)
+    if (retryCount === 0 && this.inflight.has(key)) {
+      return
+    }
     if (retryCount >= this.settings.MAX_RETRIES) {
       logger.error(`Max retry count reached for params: ${JSON.stringify(params)}`)
+      this.retryCounts.delete(key)
+      const response = {
+        statusCode: 502,
+        errorMessage: `Failed to fetch address list after ${this.settings.MAX_RETRIES} attempts`,
+        timestamps: {
+          providerDataRequestedUnixMs: 0,
+          providerDataReceivedUnixMs: 0,
+          providerIndicatedTimeUnixMs: undefined,
+        },
+      }
+      await this.responseCache.write(this.name, [{ params, response }])
       return
     }
 
+    this.inflight.add(key)
     try {
       const response = await getAggregatedAddressList(params, this.requester, this.settings)
+      this.clearRetry(key)
       await this.responseCache.write(this.name, [
         {
           params,
@@ -71,8 +164,28 @@ export class AddressListTransport extends SubscriptionTransport<AddressListTrans
       ])
     } catch (e) {
       logger.error(e)
-      retryCount = retryCount + 1
-      setTimeout(() => this.execute(params, retryCount), this.settings.RETRY_INTERVAL_MS)
+      const nextRetryCount = retryCount + 1
+      if (nextRetryCount >= this.settings.MAX_RETRIES) {
+        logger.error(`Max retry count reached for params: ${JSON.stringify(params)}`)
+        this.retryCounts.delete(key)
+        const response = {
+          statusCode: 502,
+          errorMessage: `Failed to fetch address list after ${
+            this.settings.MAX_RETRIES
+          } attempts: ${e instanceof Error ? e.message : String(e)}`,
+          timestamps: {
+            providerDataRequestedUnixMs: 0,
+            providerDataReceivedUnixMs: 0,
+            providerIndicatedTimeUnixMs: undefined,
+          },
+        }
+        await this.responseCache.write(this.name, [{ params, response }])
+      } else {
+        this.retryCounts.set(key, nextRetryCount)
+        this.scheduleRetry(params, nextRetryCount)
+      }
+    } finally {
+      this.inflight.delete(key)
     }
   }
 

@@ -48,10 +48,10 @@ function customInputValidation(
   req: AdapterRequest<typeof inputParameters.validated>,
   settings: typeof config.settings,
 ): AdapterError | undefined {
-  if (req.requestContext.transportName === 'ws' && !settings.WS_API_KEY) {
+  if (req.requestContext.transportName === 'ws' && (!settings.WS_API_KEY || !settings.WS_ENABLED)) {
     return new AdapterInputError({
       statusCode: 400,
-      message: 'WS_API_KEY is not set',
+      message: 'WS transport requires WS_ENABLED=true and WS_API_KEY to be set',
     })
   }
   return
@@ -68,7 +68,10 @@ export const endpoint = new ForexPriceEndpoint({
 
     const rawRequestBody = req.body as unknown as { data: AdapterRequestData }
     if (rawRequestBody.data?.transport) {
-      return rawRequestBody.data?.transport
+      const requestedTransport = String(rawRequestBody.data.transport).toLowerCase()
+      if (requestedTransport === 'ws' || requestedTransport === 'rest') {
+        return requestedTransport
+      }
     }
 
     if (

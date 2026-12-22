@@ -40,7 +40,7 @@ export const httpTransport = new HttpTransport<HttpTransportTypes>({
   },
 
   parseResponse: (params, response) => {
-    if (!response.data) {
+    if (!response.data || !Array.isArray(response.data.data)) {
       return params.map((param) => {
         return {
           params: param,
@@ -79,7 +79,7 @@ export const httpTransport = new HttpTransport<HttpTransportTypes>({
       )
       const latestData = sortedData[0]
 
-      if (!sanityCheckData(latestData)) {
+      if (!latestData || !sanityCheckData(latestData)) {
         return {
           params: param,
           response: {
@@ -110,6 +110,9 @@ export const httpTransport = new HttpTransport<HttpTransportTypes>({
           ripcord: Number(response.data.ripcord),
           ripcordValue: response.data.ripcord,
           ripcordDetails: response.data.ripcordDetails,
+          timestamps: {
+            providerIndicatedTimeUnixMs: latestData.net_asset_value_date,
+          },
         },
       }
     })

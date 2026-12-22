@@ -10,6 +10,7 @@ exports[`http forex endpoint should return success 1`] = `
   "timestamps": {
     "providerDataReceivedUnixMs": 1641035471111,
     "providerDataRequestedUnixMs": 1641035471111,
+    "providerIndicatedTimeUnixMs": 1636132286000,
   },
 }
 `;
@@ -24,6 +25,7 @@ exports[`http live endpoint override should return success 1`] = `
   "timestamps": {
     "providerDataReceivedUnixMs": 1641035471111,
     "providerDataRequestedUnixMs": 1641035471111,
+    "providerIndicatedTimeUnixMs": 1683323804000,
   },
 }
 `;
@@ -38,6 +40,7 @@ exports[`http live endpoint should return success 1`] = `
   "timestamps": {
     "providerDataReceivedUnixMs": 1641035471111,
     "providerDataRequestedUnixMs": 1641035471111,
+    "providerIndicatedTimeUnixMs": 1636132286000,
   },
 }
 `;

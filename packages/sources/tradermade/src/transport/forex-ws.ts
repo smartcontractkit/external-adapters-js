@@ -23,11 +23,15 @@ export const config = {
   },
   handlers: {
     message(message: Message) {
+      if (!message || typeof message.symbol !== 'string' || !Number.isFinite(message.mid)) {
+        return []
+      }
       const pair = wsTransport.getReverseMapping(message.symbol.toUpperCase())
 
       if (!pair) {
         return []
       }
+      const providerTimestamp = Number(message.ts)
       return [
         {
           params: pair,
@@ -36,6 +40,9 @@ export const config = {
               result: message.mid,
             },
             result: message.mid,
+            timestamps: Number.isFinite(providerTimestamp)
+              ? { providerIndicatedTimeUnixMs: providerTimestamp }
+              : undefined,
           },
         },
       ]
