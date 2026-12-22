@@ -1,6 +1,6 @@
 import { HttpTransport } from '@chainlink/external-adapter-framework/transports'
 import { BaseEndpointTypes } from '../endpoint/balance'
-import { sign, getApiKeys } from './utils'
+import { buildSignedRequest, getApiKeys } from './utils'
 
 export interface ResponseSchema {
   balances: {
@@ -39,28 +39,25 @@ export const httpTransport = new HttpTransport<HttpTransportTypes>({
   prepareRequests: (params, config) => {
     return params.map((param) => {
       const [signingKey, accessKey, passPhrase] = getApiKeys(param.apiKey, config)
-      const timestamp = Math.floor(Date.now() / 1000)
-      const method = 'GET'
-      const path = `/v1/portfolios/${param.portfolio}/balances`
-      const message = `${timestamp}${method}${path}`
-      const signature = sign(message, signingKey)
+      const queryParams = {
+        symbols: param.symbol.toUpperCase(),
+        balance_type: `${param.type.toUpperCase()}_BALANCES`,
+      }
+      const signed = buildSignedRequest(
+        'GET',
+        `/v1/portfolios/${param.portfolio}/balances`,
+        queryParams,
+        signingKey,
+        accessKey,
+        passPhrase,
+      )
 
       return {
         params: [param],
         request: {
           baseURL: config.API_ENDPOINT,
-          url: path,
-          headers: {
-            'X-CB-ACCESS-KEY': accessKey,
-            'X-CB-ACCESS-PASSPHRASE': passPhrase,
-            'X-CB-ACCESS-SIGNATURE': signature,
-            'X-CB-ACCESS-TIMESTAMP': timestamp,
-            'Content-Type': 'application/json',
-          },
-          params: {
-            symbols: param.symbol.toUpperCase(),
-            balance_type: `${param.type.toUpperCase()}_BALANCES`,
-          },
+          url: signed.url,
+          headers: signed.headers,
         },
       }
     })
