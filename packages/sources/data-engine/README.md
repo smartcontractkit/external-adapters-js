@@ -1,6 +1,6 @@
 # DATA_ENGINE
 
-![1.9.0](https://img.shields.io/github/package-json/v/smartcontractkit/external-adapters-js?filename=packages/sources/data-engine/package.json) ![v3](https://img.shields.io/badge/framework%20version-v3-blueviolet)
+![1.10.0](https://img.shields.io/github/package-json/v/smartcontractkit/external-adapters-js?filename=packages/sources/data-engine/package.json) ![v3](https://img.shields.io/badge/framework%20version-v3-blueviolet)
 
 This document was generated automatically. Please see [README Generator](../../scripts#readme-generator) for more info.
 
@@ -19,15 +19,15 @@ This document was generated automatically. Please see [README Generator](../../s
 
 |  Name   | Requests/credits per second | Requests/credits per minute | Requests/credits per hour | Note |
 | :-----: | :-------------------------: | :-------------------------: | :-----------------------: | :--: |
-| default |             300             |                             |                           |      |
+| default |             500             |                             |                           |      |
 
 ---
 
 ## Input Parameters
 
-| Required? |   Name   |     Description     |  Type  |                                                                                                                                                                                            Options                                                                                                                                                                                            |   Default   |
-| :-------: | :------: | :-----------------: | :----: | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :---------: |
-|           | endpoint | The endpoint to use | string | [blended](#blended-endpoint), [crypto-v3](#crypto-v3-endpoint), [deutscheboerse-v11](#deutscheboerse-v11-endpoint), [exchangerate-v7](#exchangerate-v7-endpoint), [redemptionrate-v7](#exchangerate-v7-endpoint), [rwa-v8](#rwa-v8-endpoint), [twap](#twap-endpoint), [v11](#deutscheboerse-v11-endpoint), [v3](#crypto-v3-endpoint), [v7](#exchangerate-v7-endpoint), [v8](#rwa-v8-endpoint) | `crypto-v3` |
+| Required? |   Name   |     Description     |  Type  |                                                                                                                                                                                                           Options                                                                                                                                                                                                           |   Default   |
+| :-------: | :------: | :-----------------: | :----: | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :---------: |
+|           | endpoint | The endpoint to use | string | [blended](#blended-endpoint), [compute](#compute-endpoint), [crypto-v3](#crypto-v3-endpoint), [deutscheboerse-v11](#deutscheboerse-v11-endpoint), [exchangerate-v7](#exchangerate-v7-endpoint), [redemptionrate-v7](#exchangerate-v7-endpoint), [rwa-v8](#rwa-v8-endpoint), [twap](#twap-endpoint), [v11](#deutscheboerse-v11-endpoint), [v3](#crypto-v3-endpoint), [v7](#exchangerate-v7-endpoint), [v8](#rwa-v8-endpoint) | `crypto-v3` |
 
 ## Crypto-v3 Endpoint
 
@@ -251,6 +251,60 @@ Request:
       }
     },
     "resultPath": "stitchedMid"
+  }
+}
+```
+
+</details>
+
+---
+
+## Compute Endpoint
+
+`compute` is the only supported name for this endpoint.
+
+### Input Params
+
+| Required? |      Name      | Aliases |                                                                 Description                                                                 |  Type  |    Options     | Default | Depends On | Not Valid With |
+| :-------: | :------------: | :-----: | :-----------------------------------------------------------------------------------------------------------------------------------------: | :----: | :------------: | :-----: | :--------: | :------------: |
+|    ✅     |     feedId     |         |                                                         The feed ID to compute over                                                         | string |                |         |            |                |
+|    ✅     |     method     |         |                                                   The calculation to apply to the window                                                    | string | `trimmed_mean` |         |            |                |
+|    ✅     | windowSeconds  |         |                          The window width in seconds. Must be a window size the Data Engine allows (60 by default)                          | number |                |         |            |                |
+|           |     params     |         |                 The method settings. Omitted settings use the Data Engine defaults; limits are enforced by the Data Engine                  | object |                |         |            |                |
+|           | params.trimPct |         | trimmed_mean: the percentage of filled prices removed from each end of the window before averaging (Data Engine default 20, limits 0 to 49) | number |                |         |            |                |
+|           |     endTs      |         |               The window end (Unix seconds, excluded from the window). If not provided, the Data Engine uses the current time               | number |                |         |            |                |
+
+### Example
+
+Request:
+
+```json
+{
+  "data": {
+    "endpoint": "compute",
+    "feedId": "0x000362205e10b3a147d02792eccee483dca6c7b44ecce7012cb8c6e0b68b3ae9",
+    "method": "trimmed_mean",
+    "windowSeconds": 60
+  }
+}
+```
+
+<details>
+<summary>Additional Examples</summary>
+
+Request:
+
+```json
+{
+  "data": {
+    "endpoint": "compute",
+    "feedId": "0x000362205e10b3a147d02792eccee483dca6c7b44ecce7012cb8c6e0b68b3ae9",
+    "method": "trimmed_mean",
+    "windowSeconds": 60,
+    "params": {
+      "trimPct": 20
+    },
+    "endTs": 1730000060
   }
 }
 ```

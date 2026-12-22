@@ -1,5 +1,12 @@
 # @chainlink/tokenized-equity-adapter
 
+## 2.0.1
+
+### Patch Changes
+
+- Updated dependencies [[`d98abcf`](https://github.com/smartcontractkit/external-adapters-js/commit/d98abcf0fd5a9471de2b529981c7aace218e97d8)]:
+  - @chainlink/data-engine-adapter@1.10.0
+
 ## 2.0.0
 
 ### Major Changes
