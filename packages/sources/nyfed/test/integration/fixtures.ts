@@ -20,6 +20,13 @@ export const mockResponseSuccess = (): nock.Scope =>
             volumeInBillions: 2325,
             revisionIndicator: '',
           },
+          {
+            effectiveDate: '2024-12-05',
+            type: 'SOFRAI',
+            average30day: 3.96913,
+            average90day: 4.1,
+            index: 1.0123,
+          },
         ],
       }),
       [

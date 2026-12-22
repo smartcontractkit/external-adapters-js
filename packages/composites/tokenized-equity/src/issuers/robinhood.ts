@@ -11,12 +11,15 @@ import { AssetRequest, Issuer, Settings } from './issuer'
 export class Robinhood extends Issuer {
   readonly name = 'robinhood'
 
-  chain(settings: Settings, { network }: AssetRequest) {
+  chain(settings: Settings, { network, chain }: AssetRequest) {
     if (!network) {
       throw new AdapterInputError({
         statusCode: 400,
         message: `Missing required parameter network for issuer '${this.name}'`,
       })
+    }
+    if (chain === 'base') {
+      return chains.base(settings, network)
     }
     return chains.robinhood(settings, network)
   }

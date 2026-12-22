@@ -1,4 +1,3 @@
-import { TransportDependencies } from '@chainlink/external-adapter-framework/transports'
 import { AdapterResponse } from '@chainlink/external-adapter-framework/util'
 import { JsonRpcProvider } from 'ethers'
 import { BaseEndpointTypes, inputParameters } from '../endpoint/coinbase'
@@ -8,24 +7,18 @@ import { SmoothedPriceTransport } from './common'
 type RequestParams = typeof inputParameters.validated
 
 export class CoinbaseTransport extends SmoothedPriceTransport<BaseEndpointTypes> {
-  provider!: JsonRpcProvider
-
-  async initialize(
-    dependencies: TransportDependencies<BaseEndpointTypes>,
-    adapterSettings: BaseEndpointTypes['Settings'],
-    endpointName: string,
-    transportName: string,
-  ): Promise<void> {
-    await super.initialize(dependencies, adapterSettings, endpointName, transportName)
-    this.provider = new JsonRpcProvider(
-      adapterSettings.BASE_RPC_URL,
-      adapterSettings.BASE_RPC_CHAIN_ID,
-    )
-  }
+  provider?: JsonRpcProvider
 
   async _handleRequest(
     param: RequestParams,
   ): Promise<Record<string, AdapterResponse<BaseEndpointTypes['Response']>>> {
+    if (!this.provider) {
+      this.provider = new JsonRpcProvider(
+        this.config.BASE_NETWORK_RPC_URL.get('mainnet'),
+        this.config.BASE_NETWORK_CHAIN_ID.get('mainnet'),
+      )
+    }
+
     const providerDataRequestedUnixMs = Date.now()
 
     const results = await calculatePrice({

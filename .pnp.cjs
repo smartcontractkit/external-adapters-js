@@ -5981,7 +5981,7 @@ const RAW_RUNTIME_STATE =
       ["workspace:packages/composites/market-status", {\
         "packageLocation": "./packages/composites/market-status/",\
         "packageDependencies": [\
-          ["@chainlink/external-adapter-framework", "npm:2.16.1"],\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
           ["@chainlink/market-status-adapter", "workspace:packages/composites/market-status"],\
           ["@date-fns/tz", "npm:1.4.1"],\
           ["@sinonjs/fake-timers", "npm:9.1.2"],\

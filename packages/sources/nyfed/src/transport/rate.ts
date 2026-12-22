@@ -6,6 +6,7 @@ export interface ResponseSchema {
     effectiveDate: string
     type: string
     percentRate?: number
+    [field: string]: string | number | undefined
   }[]
 }
 
@@ -40,28 +41,30 @@ export const httpTransport = new HttpTransport<HttpTransportTypes>({
     }
 
     return params.map((param) => {
-      const result = response.data.refRates?.find(
+      const rateResponseObj = response.data.refRates?.find(
         (d) => d.type.toUpperCase() == param.symbol.toUpperCase(),
       )
-      if (result?.percentRate == undefined) {
+      const value = rateResponseObj?.[param.resultField]
+      if (value == undefined || value === '' || isNaN(Number(value))) {
         return {
           params: param,
           response: {
-            errorMessage: `The data provider didn't return any value for ${param.symbol}`,
+            errorMessage: `The data provider didn't return a numeric value for ${param.symbol} field ${param.resultField}`,
             statusCode: 502,
           },
         }
       } else {
+        const result = Number(value)
         return {
           params: param,
           response: {
-            result: result.percentRate,
+            result,
             data: {
-              result: result.percentRate,
+              result,
             },
             timestamps: {
-              providerIndicatedTimeUnixMs: result.effectiveDate
-                ? new Date(result.effectiveDate).getTime()
+              providerIndicatedTimeUnixMs: rateResponseObj?.effectiveDate
+                ? new Date(rateResponseObj.effectiveDate).getTime()
                 : undefined,
             },
           },
