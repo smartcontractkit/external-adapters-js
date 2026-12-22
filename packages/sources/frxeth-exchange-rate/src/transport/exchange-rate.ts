@@ -14,7 +14,10 @@ type GetPricesResponse = {
   _priceHigh: BigNumber
 }
 
-class ExchangeRateTransport extends SubscriptionTransport<ExchangeRateTransportTypes> {
+export class ExchangeRateTransport extends SubscriptionTransport<ExchangeRateTransportTypes> {
+  private provider!: ethers.providers.JsonRpcProvider
+  private fraxEthPrice!: ethers.Contract
+
   async initialize(
     dependencies: TransportDependencies<ExchangeRateTransportTypes>,
     adapterSettings: ExchangeRateTransportTypes['Settings'],
@@ -22,6 +25,14 @@ class ExchangeRateTransport extends SubscriptionTransport<ExchangeRateTransportT
     transportName: string,
   ): Promise<void> {
     await super.initialize(dependencies, adapterSettings, endpointName, transportName)
+
+    const { RPC_URL, CHAIN_ID, FRAX_ETH_PRICE_CONTRACT } = adapterSettings
+    this.provider = new ethers.providers.JsonRpcProvider(RPC_URL, CHAIN_ID)
+    this.fraxEthPrice = new ethers.Contract(
+      FRAX_ETH_PRICE_CONTRACT,
+      fraxEthDualOracleAbi,
+      this.provider,
+    )
   }
 
   getSubscriptionTtlFromConfig(adapterSettings: ExchangeRateTransportTypes['Settings']): number {
@@ -32,49 +43,55 @@ class ExchangeRateTransport extends SubscriptionTransport<ExchangeRateTransportT
     context: EndpointContext<ExchangeRateTransportTypes>,
     entries: RequestParams[],
   ) {
-    await Promise.all(
-      entries.map(async (param) => await this.handleRequest(context.adapterSettings, param)),
-    )
-    await sleep(context.adapterSettings.BACKGROUND_EXECUTE_MS)
+    try {
+      await Promise.all(
+        entries.map(async (param) => await this.handleRequest(context.adapterSettings, param)),
+      )
+    } finally {
+      await sleep(context.adapterSettings.BACKGROUND_EXECUTE_MS)
+    }
   }
 
   async handleRequest(
-    adapterSettings: ExchangeRateTransportTypes['Settings'],
+    _adapterSettings: ExchangeRateTransportTypes['Settings'],
     param: RequestParams,
   ) {
     const providerDataRequestedUnixMs = Date.now()
-
-    const { RPC_URL, CHAIN_ID, FRAX_ETH_PRICE_CONTRACT } = adapterSettings
-
-    const provider = new ethers.providers.JsonRpcProvider(RPC_URL, CHAIN_ID)
-    const fraxEthPrice = new ethers.Contract(
-      FRAX_ETH_PRICE_CONTRACT,
-      fraxEthDualOracleAbi,
-      provider,
-    )
-
-    const { _isBadData, _priceLow, _priceHigh } =
-      (await fraxEthPrice.getPrices()) as GetPricesResponse
-
     let response: TimestampedAdapterResponse
 
-    if (_isBadData != false) {
+    try {
+      const { _isBadData, _priceLow, _priceHigh } =
+        (await this.fraxEthPrice.getPrices()) as GetPricesResponse
+
+      if (_isBadData != false) {
+        response = {
+          statusCode: 502,
+          errorMessage: 'Contract is reporting stale or bad data for getPrices.',
+          timestamps: {
+            providerDataRequestedUnixMs,
+            providerDataReceivedUnixMs: Date.now(),
+            providerIndicatedTimeUnixMs: undefined,
+          },
+        }
+      } else {
+        const price = param.priceType.toUpperCase() == 'HIGH' ? _priceHigh : _priceLow
+        response = {
+          data: {
+            result: price.toString(),
+          },
+          result: price.toString(),
+          timestamps: {
+            providerDataRequestedUnixMs,
+            providerDataReceivedUnixMs: Date.now(),
+            providerIndicatedTimeUnixMs: undefined,
+          },
+        }
+      }
+    } catch (e) {
+      const errorMessage = e instanceof Error ? e.message : 'Unknown error occurred'
       response = {
         statusCode: 502,
-        errorMessage: 'Contract is reporting stale or bad data for getPrices.',
-        timestamps: {
-          providerDataRequestedUnixMs,
-          providerDataReceivedUnixMs: Date.now(),
-          providerIndicatedTimeUnixMs: undefined,
-        },
-      }
-    } else {
-      const price = param.priceType.toUpperCase() == 'HIGH' ? _priceHigh : _priceLow
-      response = {
-        data: {
-          result: price.toString(),
-        },
-        result: price.toString(),
+        errorMessage: `Failed to fetch frxETH exchange rate: ${errorMessage}`,
         timestamps: {
           providerDataRequestedUnixMs,
           providerDataReceivedUnixMs: Date.now(),
@@ -83,7 +100,7 @@ class ExchangeRateTransport extends SubscriptionTransport<ExchangeRateTransportT
       }
     }
 
-    this.responseCache.write(this.name, [
+    await this.responseCache.write(this.name, [
       {
         params: param,
         response: response as TimestampedAdapterResponse<ExchangeRateTransportTypes['Response']>,
