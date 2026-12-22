@@ -62,7 +62,7 @@ adapters:
   - name: cryptocompare
     version: 3.5.3
   - name: data-engine
-    version: 1.9.0
+    version: 1.10.0
   - name: deep-blue
     version: 1.0.22
   - name: deutsche-boerse
@@ -106,13 +106,13 @@ adapters:
   - name: generic-api
     version: 1.4.0
   - name: glv-token
-    version: 2.2.3
+    version: 2.2.4
   - name: gm-token
     version: 1.3.4
   - name: gmx-tokens
-    version: 1.3.3
+    version: 1.3.4
   - name: gold
-    version: 1.3.11
+    version: 1.3.12
   - name: gsr
     version: 2.7.1
   - name: harris-and-trotter
@@ -240,7 +240,7 @@ adapters:
   - name: token-balance
     version: 3.7.0
   - name: tokenized-equity
-    version: 2.0.0
+    version: 2.0.1
   - name: tp
     version: 1.14.0
   - name: tradermade
