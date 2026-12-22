@@ -1,5 +1,15 @@
 # @chainlink/tokenized-equity-adapter
 
+## 2.0.0
+
+### Major Changes
+
+- [#5675](https://github.com/smartcontractkit/external-adapters-js/pull/5675) [`abd808c`](https://github.com/smartcontractkit/external-adapters-js/commit/abd808cf00e91e1c1b15c52b5861d796fa78c3ee) Thanks [@mxiao-cll](https://github.com/mxiao-cll)! - If you have BASE_RPC_URL set, rename it to BASE_MAINNET_RPC_URL and then add BASE_MAINNET_CHAIN_ID=8453
+
+### Minor Changes
+
+- [#5716](https://github.com/smartcontractkit/external-adapters-js/pull/5716) [`9513bea`](https://github.com/smartcontractkit/external-adapters-js/commit/9513bea1607f856b1f3f8623fd3e07587e75b92d) Thanks [@mxiao-cll](https://github.com/mxiao-cll)! - Support Hanwha Tokenized Equities
+
 ## 1.8.1
 
 ### Patch Changes
