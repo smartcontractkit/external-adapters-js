@@ -1,4 +1,5 @@
 export { endpoint as blended } from './blended'
+export { endpoint as compute } from './compute'
 export { endpoint as cryptoV3 } from './cryptoV3'
 export { endpoint as deutscheBoerseV11 } from './deutscheBoerseV11'
 export { endpoint as exchangeRateV7 } from './exchangeRateV7'

@@ -10,7 +10,7 @@ import {
   BlendedTimestamps,
   BlendedUnderlying,
 } from '../endpoint/blended'
-import { resolveResult } from './utils'
+import { compact, resolveResult } from './utils'
 
 type RequestParams = TypeFromDefinition<BaseEndpointTypes['Parameters']>
 
@@ -29,21 +29,6 @@ export interface BlendedResponseBody {
   }
   // The response also carries a `metadata` group. It is debug-only and its shape is not stable,
   // so the adapter deliberately neither validates nor forwards it
-}
-
-/**
- * Recursively drops keys whose value is undefined, so optional params absent from the request
- * are absent from the provider body (and the signed payload) rather than serialized as nulls.
- */
-const compact = <T>(value: T): T => {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-    return value
-  }
-  return Object.fromEntries(
-    Object.entries(value)
-      .filter(([, v]) => v !== undefined)
-      .map(([k, v]) => [k, compact(v)]),
-  ) as T
 }
 
 type HttpTransportTypes = BaseEndpointTypes & {

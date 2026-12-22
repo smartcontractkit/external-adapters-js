@@ -3,6 +3,21 @@ import Decimal from 'decimal.js'
 export const DECIMALS = 18
 
 /**
+ * Recursively drops keys whose value is undefined, so optional params absent from the request
+ * are absent from the provider body (and the signed payload) rather than serialized as nulls.
+ */
+export const compact = <T>(value: T): T => {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return value
+  }
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([, v]) => v !== undefined)
+      .map(([k, v]) => [k, compact(v)]),
+  ) as T
+}
+
+/**
  * Scales a raw integer string from `fromDecimals` to `toDecimals`.
  * Uses truncation (floor toward zero) when scaling down.
  */
