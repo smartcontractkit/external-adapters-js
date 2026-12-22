@@ -55,7 +55,7 @@ export const inputParameters = new InputParameters(
           required: false,
           type: 'string',
           description:
-            'Robinhood chain network, e.g. `mainnet` (`ROBINHOOD_<NETWORK>_RPC_URL`). Required for robinhood. The other issuers read from a fixed chain: coinbase from Base (`BASE_RPC_URL`), xstocks and ondo from Ethereum (`ETHEREUM_RPC_URL`)',
+            'Robinhood chain network, e.g. `mainnet` (`ROBINHOOD_<NETWORK>_RPC_URL`). Required for robinhood. The other issuers read from a fixed chain: xstocks and ondo from Ethereum (`ETHEREUM_RPC_URL`)',
         },
       },
     },
