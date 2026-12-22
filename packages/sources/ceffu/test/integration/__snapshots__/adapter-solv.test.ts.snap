@@ -11,9 +11,9 @@ exports[`execute solv endpoint should return success 1`] = `
       "decimal": 8,
       "value": "5000000000",
     },
-    "result": "200000000",
+    "result": "500000000000",
   },
-  "result": "200000000",
+  "result": "500000000000",
   "statusCode": 200,
   "timestamps": {
     "providerDataReceivedUnixMs": 978347471111,
