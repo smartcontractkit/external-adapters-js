@@ -1,5 +1,11 @@
 # @chainlink/data-engine-adapter
 
+## 1.10.0
+
+### Minor Changes
+
+- [#5690](https://github.com/smartcontractkit/external-adapters-js/pull/5690) [`d98abcf`](https://github.com/smartcontractkit/external-adapters-js/commit/d98abcf0fd5a9471de2b529981c7aace218e97d8) Thanks [@calvwang9](https://github.com/calvwang9)! - Add support for the Data Engine `compute` endpoint
+
 ## 1.9.0
 
 ### Minor Changes
