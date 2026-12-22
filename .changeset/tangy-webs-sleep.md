@@ -2,4 +2,4 @@
 '@chainlink/tokenized-equity-adapter': major
 ---
 
-Rename BASE_RPC_URL -> BASE_MAINNET_RPC_URL and BASE_RPC_CHAIN_ID -> BASE_MAINNET_CHAIN_ID
+If you have BASE_RPC_URL set, rename it to BASE_MAINNET_RPC_URL and then add BASE_MAINNET_CHAIN_ID=8453

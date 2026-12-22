@@ -133,6 +133,21 @@ describe('issuers', () => {
     )
   })
 
+  it('robinhood reads from the chain named in the request', () => {
+    const request = { asset: '0xa', network: 'mainnet' }
+    expect(issuers.robinhood.chain(settings, request)).toEqual(
+      expect.objectContaining({ name: 'robinhood-mainnet' }),
+    )
+    expect(issuers.robinhood.chain(settings, { ...request, chain: 'robinhood' })).toEqual(
+      expect.objectContaining({ name: 'robinhood-mainnet' }),
+    )
+    expect(issuers.robinhood.chain(settings, { ...request, chain: 'base' })).toEqual({
+      name: 'base-mainnet',
+      rpcUrl: 'base-url',
+      chainId: 8453,
+    })
+  })
+
   it('xstocks converts one whole 18 decimal share', async () => {
     Object.assign(contracts, cases.xstocks.mockContract(false))
     await issuers.xstocks.getMultiplier(cases.xstocks.request, provider)
