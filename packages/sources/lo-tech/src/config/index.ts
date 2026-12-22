@@ -13,7 +13,7 @@ export const getVenues = (value?: string): string[] =>
 export const config = new AdapterConfig(
   {
     REGION_API_KEY: {
-      description: 'Lo-Tech API key for the given ${REGION}. Region can be "US" or "ASIA"',
+      description: 'Lo-Tech API key for the given ${REGION}. Region can be "US" or "KRW" or "ASIA"',
       type: 'string',
       required: true,
       variablePlaceholder: 'REGION',
@@ -21,7 +21,7 @@ export const config = new AdapterConfig(
     },
     REGION_WS_API_ENDPOINT: {
       description:
-        'Lo-Tech websocket endpoint for the given ${REGION}. Region can be "US" or "ASIA"',
+        'Lo-Tech websocket endpoint for the given ${REGION}. Region can be "US" or "KRW" or "ASIA"',
       type: 'string',
       required: true,
       variablePlaceholder: 'REGION',

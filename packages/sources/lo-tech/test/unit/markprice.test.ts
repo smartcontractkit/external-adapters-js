@@ -108,7 +108,7 @@ describe('markprice', () => {
       })
     })
 
-    transport = new MarkPriceSocketTransport(venue)
+    transport = new MarkPriceSocketTransport(venue, false)
     await transport.initialize(dependencies, adapterSettings, endpointName, transportName)
   })
 
@@ -126,6 +126,8 @@ describe('markprice', () => {
     const params = makeStub('params', {
       base: symbol,
       exchange: venue,
+      type: 'top_of_book_perps',
+      quote_normalisation: true,
     })
     subscriptionSet.getAll.mockReturnValue([params] as never)
     const context = makeContext()
@@ -307,7 +309,12 @@ describe('markprice', () => {
 
     expect(responseCache.write).toHaveBeenCalledWith(transportName, [
       {
-        params: { base: symbol, exchange: venue },
+        params: {
+          base: symbol,
+          exchange: venue,
+          type: 'top_of_book_perps',
+          quote_normalisation: true,
+        },
         response: {
           statusCode: 502,
           errorMessage: 'invalid_permission',

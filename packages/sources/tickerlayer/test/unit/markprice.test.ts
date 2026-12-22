@@ -109,10 +109,16 @@ describe('MarkPriceWebSocketTransport', () => {
     expect(log).not.toHaveBeenCalled()
   })
 
-  const makeParams = (exchange: string, base: string, type: string) => ({
+  const makeParams = (
+    exchange: string,
+    base: string,
+    type: string,
+    quote_normalisation?: boolean,
+  ) => ({
     exchange,
     base,
     type,
+    quote_normalisation,
   })
 
   const context = makeStub('context', {
@@ -156,6 +162,42 @@ describe('MarkPriceWebSocketTransport', () => {
           quote_mode: 'tick_by_tick',
         }),
       ])
+    })
+
+    it.each<[string, ReturnType<typeof makeParams>]>([
+      ['spot', makeParams('binance', 'BTCUSDT', 'top_of_book_spot', false)],
+      [
+        'perps with quote_normalisation false',
+        makeParams('bybit', 'BTCUSDT', topOfBookType, false),
+      ],
+    ])('should subscribe to native source rows for %s', async (_label, params) => {
+      await setUpSubscription(params)
+
+      expect(receivedMessages).toEqual([
+        JSON.stringify({
+          action: 'subscribe',
+          channels: [topOfBookChannel],
+          symbols: ['BTCUSDT'],
+          sources: true,
+          quote_mode: 'tick_by_tick',
+        }),
+      ])
+    })
+
+    it('should subscribe to normalized rows for perps with quote_normalisation true', async () => {
+      await setUpSubscription(makeParams('bybit', 'BTCUSDT', topOfBookType, true))
+
+      expect(JSON.parse(receivedMessages[0])).toMatchObject({ format: 'normalized' })
+      expect(JSON.parse(receivedMessages[0])).not.toHaveProperty('sources')
+    })
+
+    it('should share one native subscription between spot and native perps of a symbol', async () => {
+      await setUpSubscription(
+        makeParams('binance', 'BTCUSDT', 'top_of_book_spot', false),
+        makeParams('binance', 'BTCUSDT', topOfBookType, false),
+      )
+
+      expect(receivedMessages).toHaveLength(1)
     })
 
     it('should share one subscription across requests that only differ by exchange', async () => {
@@ -342,6 +384,8 @@ describe('MarkPriceWebSocketTransport', () => {
       ['missing bid', { bid: undefined }],
       ['non-numeric ask', { ask: 'not-a-number' }],
       ['negative mid', { mid: '-1' }],
+      ['zero mid', { mid: '0' }],
+      ['zero bid', { bid: '0' }],
       ['empty bid', { bid: '' }],
     ])('should ignore messages with an invalid value (%s)', async (_label, overrides) => {
       await setUpSubscription(makeParams(exchange, base, markPriceType))
@@ -381,6 +425,105 @@ describe('MarkPriceWebSocketTransport', () => {
         `Invalid heartbeat/timestamp in: ${JSON.stringify(invalidMessage)}`,
       )
       log.mockClear()
+    })
+  })
+
+  describe('spot source rows', () => {
+    const base = 'BTCUSDT'
+    const exchange = 'binance'
+    const spotType = 'top_of_book_spot'
+
+    const spotMessage = (overrides: Record<string, unknown> = {}) => ({
+      type: 'venue_quote',
+      channel: topOfBookChannel,
+      symbol: base,
+      source_id: 'pv_07',
+      market_type: 'spot',
+      bid: '4999',
+      ask: '5001',
+      ts: 1_767_225_600_000,
+      ...overrides,
+    })
+
+    it('should write the book with a computed mid and the provider timestamp', async () => {
+      const params = makeParams(exchange, base, spotType, false)
+
+      const t0 = Date.now()
+      await setUpSubscription(params)
+      const t1 = Date.now()
+
+      sendMessage(spotMessage())
+
+      expect(responseCache.write).toHaveBeenCalledWith(transportName, [
+        {
+          params,
+          response: {
+            result: null,
+            data: { mid: 5000, bid: 4999, ask: 5001 },
+            timestamps: {
+              providerDataStreamEstablishedUnixMs: t0,
+              providerDataReceivedUnixMs: t1,
+              providerIndicatedTimeUnixMs: 1_767_225_600_000,
+            },
+          },
+        },
+      ])
+      expect(responseCache.write).toHaveBeenCalledTimes(1)
+    })
+
+    it.each<[string, Record<string, unknown>]>([
+      ['a replay of the last book (snapshot)', { snapshot: true }],
+      ['a row from another source', { source_id: 'pv_01' }],
+    ])('should ignore %s without logging an error', async (_label, overrides) => {
+      await setUpSubscription(makeParams(exchange, base, spotType, false))
+
+      sendMessage(spotMessage(overrides))
+
+      expect(responseCache.write).not.toHaveBeenCalled()
+    })
+
+    it.each<[string, Record<string, unknown>, string]>([
+      ['zero bid', { bid: '0' }, 'Invalid ask/bid/mid in:'],
+      ['missing ask', { ask: undefined }, 'Invalid ask/bid/mid in:'],
+      ['crossed book', { bid: '5002', ask: '5000' }, 'bid > mid or ask < mid in:'],
+      ['missing ts', { ts: undefined }, 'Invalid heartbeat/timestamp in:'],
+    ])('should ignore a book with %s', async (_label, overrides, expectedLog) => {
+      await setUpSubscription(makeParams(exchange, base, spotType, false))
+
+      const invalidMessage = spotMessage(overrides)
+      sendMessage(invalidMessage)
+
+      expect(responseCache.write).not.toHaveBeenCalled()
+      expect(log).toHaveBeenCalledWith(`${expectedLog} ${JSON.stringify(invalidMessage)}`)
+      log.mockClear()
+    })
+  })
+
+  describe('native perps source rows', () => {
+    it('should serve the venue book of the requested source', async () => {
+      const params = makeParams('bybit', 'BTCUSDT', topOfBookType, false)
+      await setUpSubscription(params)
+
+      const row = (source_id: string) => ({
+        type: 'venue_quote',
+        channel: topOfBookChannel,
+        symbol: 'BTCUSDT',
+        source_id,
+        market_type: 'perpetual',
+        bid: '4999',
+        ask: '5001',
+        ts: 1_767_225_600_000,
+      })
+      sendMessage(row('pv_01'))
+      sendMessage(row('pv_02'))
+
+      expect(responseCache.write).toHaveBeenCalledTimes(1)
+      expect(responseCache.write).toHaveBeenCalledWith(transportName, [
+        expect.objectContaining({
+          params,
+          response: expect.objectContaining({ data: { mid: 5000, bid: 4999, ask: 5001 } }),
+        }),
+      ])
     })
   })
 })

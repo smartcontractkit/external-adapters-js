@@ -1,6 +1,6 @@
 # NYFED
 
-![1.0.14](https://img.shields.io/github/package-json/v/smartcontractkit/external-adapters-js?filename=packages/sources/nyfed/package.json) ![v3](https://img.shields.io/badge/framework%20version-v3-blueviolet)
+![1.1.0](https://img.shields.io/github/package-json/v/smartcontractkit/external-adapters-js?filename=packages/sources/nyfed/package.json) ![v3](https://img.shields.io/badge/framework%20version-v3-blueviolet)
 
 This document was generated automatically. Please see [README Generator](../../scripts#readme-generator) for more info.
 
@@ -32,9 +32,10 @@ This document was generated automatically. Please see [README Generator](../../s
 
 ### Input Params
 
-| Required? |  Name  | Aliases |              Description               |  Type  | Options | Default | Depends On | Not Valid With |
-| :-------: | :----: | :-----: | :------------------------------------: | :----: | :-----: | :-----: | :--------: | :------------: |
-|    ✅     | symbol |         | Symbol of the rate you are looking for | string |         |         |            |                |
+| Required? |    Name     | Aliases |                         Description                          |  Type  | Options |    Default    | Depends On | Not Valid With |
+| :-------: | :---------: | :-----: | :----------------------------------------------------------: | :----: | :-----: | :-----------: | :--------: | :------------: |
+|    ✅     |   symbol    |         |            Symbol of the rate you are looking for            | string |         |               |            |                |
+|           | resultField |         | Field of the matching refRates entry to return as the result | string |         | `percentRate` |            |                |
 
 ### Example
 
@@ -44,7 +45,8 @@ Request:
 {
   "data": {
     "endpoint": "rate",
-    "symbol": "SOFR"
+    "symbol": "SOFR",
+    "resultField": "percentRate"
   }
 }
 ```

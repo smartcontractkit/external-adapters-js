@@ -316,3 +316,67 @@ export const mockWebSocketServer = (URL: string): MockWebsocketServer => {
 
   return mockWsServer
 }
+
+export const COMPUTE_FEED_ID = '0x000362205e10b3a147d02792eccee483dca6c7b44ecce7012cb8c6e0b68b3ae9'
+
+const computeSuccessBody = (trimPct: number, windowEndTs: number) => ({
+  result: '64640960000000000000000',
+  feedId: COMPUTE_FEED_ID,
+  method: 'trimmed_mean',
+  params: { trimPct },
+  decimals: 18,
+  windowStartTs: windowEndTs - 60,
+  windowEndTs,
+  metadata: { samples: 57, samplesUsed: 36, gHead: 1, gInt: 2, gTail: 0 },
+})
+
+export const mockComputeResponse = (): nock.Scope =>
+  nock('https://api.dataengine.chain.link')
+    .post('/api/v1/compute', { feedId: COMPUTE_FEED_ID, method: 'trimmed_mean', windowSeconds: 60 })
+    .reply(200, computeSuccessBody(20, 978347470))
+    .persist()
+
+export const mockComputeResponseWithParamsAndEndTs = (): nock.Scope =>
+  nock('https://api.dataengine.chain.link')
+    .post('/api/v1/compute', {
+      feedId: COMPUTE_FEED_ID,
+      method: 'trimmed_mean',
+      windowSeconds: 60,
+      params: { trimPct: 10 },
+      endTs: 1730000060,
+    })
+    .reply(200, computeSuccessBody(10, 1730000060))
+    .persist()
+
+export const mockComputeInsufficientDataResponse = (): nock.Scope =>
+  nock('https://api.dataengine.chain.link')
+    .post('/api/v1/compute', { feedId: '0x0006', method: 'trimmed_mean', windowSeconds: 60 })
+    .reply(
+      503,
+      { error: 'insufficient report data to compute a reliable result for this window' },
+      { 'Cache-Control': 'no-cache' },
+    )
+    .persist()
+
+export const mockComputeInvalidSettingsResponse = (): nock.Scope =>
+  nock('https://api.dataengine.chain.link')
+    .post('/api/v1/compute', {
+      feedId: COMPUTE_FEED_ID,
+      method: 'trimmed_mean',
+      windowSeconds: 60,
+      params: { trimPct: 50 },
+    })
+    .reply(400, { error: 'compute: invalid settings: trimPct must be between 0 and 49, got 50' })
+    .persist()
+
+export const mockComputeErrorResponse = (): nock.Scope =>
+  nock('https://api.dataengine.chain.link')
+    .post('/api/v1/compute', { feedId: '0x0004', method: 'trimmed_mean', windowSeconds: 60 })
+    .reply(500, { error: 'failed to compute' })
+    .persist()
+
+export const mockComputeIncompleteResponse = (): nock.Scope =>
+  nock('https://api.dataengine.chain.link')
+    .post('/api/v1/compute', { feedId: '0x0005', method: 'trimmed_mean', windowSeconds: 60 })
+    .reply(200, { feedId: '0x0005', method: 'trimmed_mean' })
+    .persist()

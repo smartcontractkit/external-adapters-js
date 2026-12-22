@@ -1,4 +1,4 @@
-import { resolveResult, scaleDecimals } from '../../src/transport/utils'
+import { compact, resolveResult, scaleDecimals } from '../../src/transport/utils'
 
 describe('scaleDecimals', () => {
   it('should scale down from 18 to 8 decimals', () => {
@@ -75,5 +75,23 @@ describe('resolveResult', () => {
 
   it('handles numeric zero value in data', () => {
     expect(resolveResult(data, 'ask')).toBe('0')
+  })
+})
+
+describe('compact', () => {
+  it('should drop undefined keys at every level', () => {
+    expect(compact({ a: 1, b: undefined, c: { d: undefined, e: 'x' } })).toEqual({
+      a: 1,
+      c: { e: 'x' },
+    })
+  })
+
+  it('should keep null, false and zero values', () => {
+    expect(compact({ a: null, b: false, c: 0 })).toEqual({ a: null, b: false, c: 0 })
+  })
+
+  it('should return non-objects and arrays unchanged', () => {
+    expect(compact('x')).toBe('x')
+    expect(compact([1, undefined])).toEqual([1, undefined])
   })
 })

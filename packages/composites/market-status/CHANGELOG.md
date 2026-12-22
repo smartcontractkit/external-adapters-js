@@ -1,5 +1,15 @@
 # @chainlink/market-status-adapter
 
+## 1.15.1
+
+### Patch Changes
+
+- [#5699](https://github.com/smartcontractkit/external-adapters-js/pull/5699) [`7ac1e68`](https://github.com/smartcontractkit/external-adapters-js/commit/7ac1e6890541ac74fac3e522a6746f1b4e2a169a) Thanks [@kyleburton-cl](https://github.com/kyleburton-cl)! - Refresh the hard-coded market-session holiday schedules for 2027 and correct the month/day-only
+  schedules that encoded the 2026 calendar. Validated against the TradingHours export for all ten
+  static markets.
+
+  Bump `@chainlink/external-adapter-framework` to 2.20.1.
+
 ## 1.15.0
 
 ### Minor Changes

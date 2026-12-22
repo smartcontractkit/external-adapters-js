@@ -22,6 +22,8 @@ export type AssetRequest = {
   registry?: string
   /** Network of the issuer's chain, for issuers with more than one */
   network?: string
+  /** Name of the issuer's chain */
+  chain?: string
 }
 
 export type MultiplierState = {

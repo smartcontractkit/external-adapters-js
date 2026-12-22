@@ -14,7 +14,7 @@ exports[`websocket markprice endpoint should reject an invalid exchange 1`] = `
 exports[`websocket markprice endpoint should reject an invalid type 1`] = `
 {
   "error": {
-    "message": "[Param: type] input is not one of valid options (top_of_book_perps,mark_price)",
+    "message": "[Param: type] input is not one of valid options (top_of_book_perps,top_of_book_spot,mark_price)",
     "name": "AdapterError",
   },
   "status": "errored",
