@@ -48,6 +48,7 @@ export class CoinpaprikaStateTransport extends StreamingTransport<TransportTypes
   requester!: Requester
 
   private connectionManager!: SSEConnectionManager
+  private lastStreamDataAt = 0
 
   async initialize(
     dependencies: TransportDependencies<TransportTypes>,
@@ -64,6 +65,20 @@ export class CoinpaprikaStateTransport extends StreamingTransport<TransportTypes
     context: EndpointContext<TransportTypes>,
     subscriptions: SubscriptionDeltas<TypeFromDefinition<TransportTypes['Parameters']>>,
   ): Promise<void> {
+    const unresponsiveTtl = context.adapterSettings.WS_SUBSCRIPTION_UNRESPONSIVE_TTL ?? 120_000
+    if (
+      this.connectionManager.connected &&
+      this.lastStreamDataAt > 0 &&
+      Date.now() - this.lastStreamDataAt > unresponsiveTtl
+    ) {
+      logger.warn({
+        msg: 'SSE stream stopped delivering data; reconnecting',
+        silentForMs: Date.now() - this.lastStreamDataAt,
+      })
+      await this.connectionManager.disconnect()
+      this.lastStreamDataAt = 0
+    }
+
     if (
       subscriptions.new.length ||
       subscriptions.stale.length ||
@@ -71,6 +86,9 @@ export class CoinpaprikaStateTransport extends StreamingTransport<TransportTypes
     ) {
       logger.debug(`Updating stream: ${subscriptions.desired.length} pairs`)
       await this.updateConnection(context, subscriptions.desired)
+      if (this.connectionManager.connected) {
+        this.lastStreamDataAt = Date.now()
+      }
     }
     await sleep(context.adapterSettings.BACKGROUND_EXECUTE_MS)
   }
@@ -115,6 +133,7 @@ export class CoinpaprikaStateTransport extends StreamingTransport<TransportTypes
   }
 
   private async handleSSEEvent(eventType: string, rawData: string): Promise<void> {
+    this.lastStreamDataAt = Date.now()
     // Handle explicit error events (stream-level errors)
     if (eventType === 'error') {
       // Parse base and quote from raw data
