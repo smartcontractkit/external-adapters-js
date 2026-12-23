@@ -87,6 +87,30 @@ describe('adapter surface and REST price fallback', () => {
 
     const missingWs = await request({ endpoint: 'price', base: 'TSLA', transport: 'ws' })
     expect(missingWs.statusCode).toBe(400)
+
+    const settings = config.settings as unknown as Record<string, string | undefined>
+    const saved = {
+      WS_API_ENDPOINT: settings.WS_API_ENDPOINT,
+      API_USERNAME: settings.API_USERNAME,
+      API_PASSWORD: settings.API_PASSWORD,
+    }
+    try {
+      settings.WS_API_ENDPOINT = 'ws://localhost:1234/dxlink'
+      settings.API_USERNAME = undefined
+      expect((await request({ endpoint: 'price', base: 'TSLA', transport: 'ws' })).statusCode).toBe(
+        400,
+      )
+      expect((await request({ endpoint: 'stock_quotes', base: 'TSLA' })).statusCode).toBe(400)
+
+      settings.API_USERNAME = 'rest-user'
+      settings.API_PASSWORD = undefined
+      expect((await request({ endpoint: 'price', base: 'TSLA', transport: 'ws' })).statusCode).toBe(
+        400,
+      )
+      expect((await request({ endpoint: 'stock_quotes', base: 'TSLA' })).statusCode).toBe(400)
+    } finally {
+      Object.assign(settings, saved)
+    }
   })
 
   it('returns 502 for provider errors', async () => {

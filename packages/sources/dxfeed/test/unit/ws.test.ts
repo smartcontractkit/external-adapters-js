@@ -148,6 +148,15 @@ describe('dxLink websocket transport', () => {
     expect((await requestJson(priceRequest)).result).toBe(102.25)
   })
 
+  it('subscribes symbols in uppercase', async () => {
+    server.setFeedData('Quote', 'TSLA', [
+      feedDataFrame('Quote', quoteRow('tsla', SIDE_TIME, SIDE_TIME + 100, 100, 101, 1, 2)),
+    ])
+    const body = await requestJson({ base: 'tsla', quote: 'USD', endpoint: 'stock_quotes' })
+    expect(body.result).toBeNull()
+    expect(server.added()).toContainEqual({ symbol: 'TSLA', type: 'Quote' })
+  })
+
   it('re-handshakes and resubscribes after TIMEOUT or CHANNEL_CLOSED', async () => {
     const setupsBefore = server.countByType('SETUP')
     const addsBefore = server.added().length

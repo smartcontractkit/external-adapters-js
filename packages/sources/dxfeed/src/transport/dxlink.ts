@@ -412,4 +412,4 @@ export abstract class DxLinkTransport<T extends BaseTransportTypes> extends WebS
 }
 
 const toSymbols = (params: object[]): Set<string> =>
-  new Set(params.map((param) => (param as { base: string }).base))
+  new Set(params.map((param) => (param as { base: string }).base.toUpperCase()))
