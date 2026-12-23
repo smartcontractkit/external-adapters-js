@@ -2,10 +2,10 @@ import {
   setEnvVariables,
   TestAdapter,
 } from '@chainlink/external-adapter-framework/util/testing-utils'
-import { NetDaniaDouble } from './netdania.double'
+import { MockXhrServer, newServer } from 'mock-xmlhttprequest'
 import { config } from '../../src/config'
 import { window } from '../../src/transport/netdania/jsApi/jsapi-nodejs'
-import { MockXhrServer, newServer } from 'mock-xmlhttprequest'
+import { NetDaniaDouble } from './netdania.double'
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
