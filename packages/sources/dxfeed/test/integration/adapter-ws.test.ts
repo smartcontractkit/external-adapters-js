@@ -93,7 +93,6 @@ describe('dxLink websocket endpoints', () => {
     setQuote('CROSS', 191, 190, 1, 2)
     setQuote('MID_OVERFLOW', Number.MAX_VALUE, Number.MAX_VALUE, 10, 20)
     setQuote('MISSING_VOLUME', 170, 172, 'NaN', 'NaN')
-    setQuote('BIG_SIZE', 100, 101, '9007199254740993', 20)
     server.setFeedData('Trade', 'TRADE:USLF24', [
       feedDataFrame('Trade', tradeRow('Trade', 'TRADE:USLF24', TRADE_TIME, 189.98)),
     ])
@@ -159,15 +158,12 @@ describe('dxLink websocket endpoints', () => {
     },
   )
 
-  it('applies the volume and size policy', async () => {
+  it('applies the volume policy', async () => {
     const missing = await ok(quote('MISSING_VOLUME'))
     expect(missing.data).toMatchObject({ bid_volume: null, ask_volume: null })
 
     const required = await testAdapter.request(quote('MISSING_VOLUME', { requireVolume: true }))
     expect(required.statusCode).toBe(502)
-
-    const big = await ok(quote('BIG_SIZE'))
-    expect(big.data.bid_volume).toBe('9007199254740993')
   })
 
   it('serves the newest price and leaves an absent provider time unset', async () => {

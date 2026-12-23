@@ -28,10 +28,9 @@ export type BaseEndpointTypes = {
       mid_price: number
       midSource: 'computed'
       bid_price: number
-      // Absent or invalid is null; an integer beyond 2^53 stays a decimal string.
-      bid_volume: number | string | null
+      bid_volume: number | null
       ask_price: number
-      ask_volume: number | string | null
+      ask_volume: number | null
     }
   }
 }

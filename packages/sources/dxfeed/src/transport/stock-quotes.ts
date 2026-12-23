@@ -116,53 +116,10 @@ const parsePrices = (event: DxLinkEvent): PriceResult => {
   return { kind: 'valid', bid, ask }
 }
 
-/**
- * The provider number grammar again, with the parts kept: an optional sign,
- * the whole digits, the fraction digits, and the exponent.
- */
-const PROVIDER_NUMBER = /^(-?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/
-
-/**
- * The exact decimal text of a provider number that denotes an integer, or null
- * when the number has a non-zero fractional part. The exponent is applied to
- * the provider digits as text, so a value beyond the safe-integer range keeps
- * every digit it published.
- */
-const exactIntegerText = (text: string): string | null => {
-  const match = PROVIDER_NUMBER.exec(text)
-  if (!match) {
-    return null
-  }
-  const [, sign, whole, fraction = '', exponentText] = match
-  const exponent = (exponentText ? Number(exponentText) : 0) - fraction.length
-  const significant = (whole + fraction).replace(/^0+/, '')
-  if (!significant) {
-    return '0'
-  }
-  if (exponent >= 0) {
-    return `${sign}${significant}${'0'.repeat(exponent)}`
-  }
-  const split = significant.length + exponent
-  if (split < 0 || /[^0]/.test(significant.slice(split))) {
-    return null
-  }
-  return `${sign}${significant.slice(0, split)}`
-}
-
-const volumeOrNull = (value: unknown): number | string | null => {
+const volumeOrNull = (value: unknown): number | null => {
   const parsed = parseNumber(value)
   if (parsed === null || !Number.isFinite(parsed) || parsed < 0) {
     return null
-  }
-  if (!Number.isSafeInteger(parsed)) {
-    // An integer beyond the safe range keeps the provider's digits as a
-    // decimal string. A JSON number is already a double, so its exact value
-    // is the most that can be carried; the decimal-point and exponent forms
-    // are expanded, never rounded through Number().
-    const exact = exactIntegerText(String(value).trim())
-    if (exact !== null) {
-      return exact
-    }
   }
   return parsed
 }
