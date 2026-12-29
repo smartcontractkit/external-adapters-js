@@ -6,10 +6,9 @@ import { InputParameters } from '@chainlink/external-adapter-framework/validatio
 import { AdapterInputError } from '@chainlink/external-adapter-framework/validation/error'
 import { config } from '../config'
 import {
-  baseToUpperCase,
-  buildPair,
   buildQuoteTransport,
-  invalidPairs,
+  getSymbol,
+  invalidSymbols,
   WsTransportTypes,
 } from '../transport/stock_quotes'
 import { FillFirstTransportRoutes } from './common'
@@ -26,6 +25,11 @@ export const inputParameters = new InputParameters(
   [
     {
       base: 'Equity:US:AAPL',
+      quote: 'USD',
+      requireVolume: false,
+    },
+    {
+      base: 'Equity:US:AAPL/USD',
       quote: 'USD',
       requireVolume: false,
     },
@@ -67,26 +71,27 @@ export const endpoint = new AdapterEndpoint({
   defaultTransport: transportRoutes.defaultTransportName(),
   customRouter: (req, settings) =>
     transportRoutes.routeRequest(
-      buildPair(req.requestContext.data),
+      getSymbol(req.requestContext.data),
       settings.MAX_SUBSCRIPTIONS_PER_TRANSPORT,
     ),
   requestTransforms: [
     (req) => {
+      const symbol = getSymbol(req.requestContext.data)
       // customInputValidation run before overrides
-      if (invalidPairs.has(buildPair(req.requestContext.data))) {
+      if (invalidSymbols.has(symbol)) {
         throw new AdapterInputError({
           statusCode: 400,
           message: 'The requested pair does not exist, is inactive, or is suspended.',
         })
       }
-      if (!req.requestContext.data.base.trim() || !req.requestContext.data.quote.trim()) {
+      if (symbol.split('/').some((part) => !part.trim())) {
         throw new AdapterInputError({
           statusCode: 400,
           message: 'base or quote cannot be empty',
         })
       }
-      req.requestContext.data.base = baseToUpperCase(req.requestContext.data.base)
-      req.requestContext.data.quote = req.requestContext.data.quote.toUpperCase()
+      req.requestContext.data.base = symbol
+      req.requestContext.data.quote = 'USD'
     },
   ],
 })

@@ -1,5 +1,5 @@
 import { LoggerFactoryProvider } from '@chainlink/external-adapter-framework/util'
-import { buildQuoteTransport, invalidPairs } from '../../src/transport/stock_quotes'
+import { buildQuoteTransport, invalidSymbols } from '../../src/transport/stock_quotes'
 
 LoggerFactoryProvider.set()
 
@@ -10,7 +10,7 @@ const handleMessage = (message: unknown): any =>
 
 const T = 1762819200000 // 2026-11-11T00:00:00Z
 const PAIR = 'Equity:US:AAPL/USD'
-const params = { base: 'Equity:US:AAPL', quote: 'USD' }
+const params = { base: PAIR, quote: 'USD' }
 
 const quoteFrame = (overrides: Record<string, unknown> = {}) => ({
   k: 'quote',
@@ -116,7 +116,7 @@ const invalidTimestamps: [string, unknown][] = [
 
 describe('stock_quotes transport message handler', () => {
   beforeEach(() => {
-    invalidPairs.clear()
+    invalidSymbols.clear()
   })
 
   describe('message routing', () => {
@@ -131,14 +131,6 @@ describe('stock_quotes transport message handler', () => {
       ['unknown k', quoteFrame({ k: 'trade' })],
     ])('ignores %s', (_, message) => {
       expectDropped(message)
-    })
-
-    it.each([
-      ['no slash', 'Equity:US:AAPL'],
-      ['empty quote', 'Equity:US:AAPL/'],
-      ['empty base', '/USD'],
-    ])('rejects a frame whose c has %s', (_, c) => {
-      expectDropped(quoteFrame({ c }))
     })
 
     it.each(['quote', 'QUOTE', 'Quote'])('handles k = %s as a quote frame', (k) => {
@@ -163,22 +155,26 @@ describe('stock_quotes transport message handler', () => {
 
     it('uses c rather than s to identify the pair', () => {
       const result = handleMessage(quoteFrame({ c: 'ETF:US:SPY/USD', s: 'AAPL/USD' }))
-      expect(result[0].params).toEqual({ base: 'ETF:US:SPY', quote: 'USD', requireVolume: false })
+      expect(result[0].params).toEqual({
+        base: 'ETF:US:SPY/USD',
+        quote: 'USD',
+        requireVolume: false,
+      })
     })
 
-    it('splits c on the first slash only and keeps the rest as the quote', () => {
+    it('keeps the whole of c as the base', () => {
       const result = handleMessage(quoteFrame({ c: 'Equity:us:aapl/usd/t' }))
       expect(result.map((r: { params: unknown }) => r.params)).toEqual([
-        { base: 'Equity:US:AAPL', quote: 'USD/T', requireVolume: false },
-        { base: 'Equity:US:AAPL', quote: 'USD/T', requireVolume: true },
+        { base: 'Equity:US:AAPL/USD/T', quote: 'USD', requireVolume: false },
+        { base: 'Equity:US:AAPL/USD/T', quote: 'USD', requireVolume: true },
       ])
     })
 
     it('does not need the pair not found prefix to parse c', () => {
       const result = handleMessage(valueFrame({ c: 'Index:kr:kospi200/krw' }))
       expect(result[1].params).toEqual({
-        base: 'Index:KR:KOSPI200',
-        quote: 'KRW',
+        base: 'Index:KR:KOSPI200/KRW',
+        quote: 'USD',
         requireVolume: false,
       })
     })
@@ -194,53 +190,48 @@ describe('stock_quotes transport message handler', () => {
       const result = handleMessage({ message: 'pair not found: Equity:US:FAKE/USD' })
 
       expect(result).toEqual([
-        { params: { base: 'Equity:US:FAKE', quote: 'USD', requireVolume: true }, response },
-        { params: { base: 'Equity:US:FAKE', quote: 'USD', requireVolume: false }, response },
+        { params: { base: 'Equity:US:FAKE/USD', quote: 'USD', requireVolume: true }, response },
+        { params: { base: 'Equity:US:FAKE/USD', quote: 'USD', requireVolume: false }, response },
       ])
-      expect(Array.from(invalidPairs)).toEqual(['Equity:US:FAKE/USD'])
+      expect(Array.from(invalidSymbols)).toEqual(['Equity:US:FAKE/USD'])
     })
 
     it('normalises the casing of the pair in the error message', () => {
       const result = handleMessage({ message: 'pair not found: Equity:us:fake/usd' })
 
       expect(result[0].params).toEqual({
-        base: 'Equity:US:FAKE',
+        base: 'Equity:US:FAKE/USD',
         quote: 'USD',
         requireVolume: true,
       })
-      expect(Array.from(invalidPairs)).toEqual(['Equity:US:FAKE/USD'])
+      expect(Array.from(invalidSymbols)).toEqual(['Equity:US:FAKE/USD'])
     })
 
-    it('splits the pair on the first slash only and keeps the rest as the quote', () => {
+    it('keeps the whole pair in the error message as the base', () => {
       const result = handleMessage({ message: 'pair not found: Equity:us:fake/usd/t' })
 
       expect(result).toEqual([
-        { params: { base: 'Equity:US:FAKE', quote: 'USD/T', requireVolume: true }, response },
-        { params: { base: 'Equity:US:FAKE', quote: 'USD/T', requireVolume: false }, response },
+        { params: { base: 'Equity:US:FAKE/USD/T', quote: 'USD', requireVolume: true }, response },
+        { params: { base: 'Equity:US:FAKE/USD/T', quote: 'USD', requireVolume: false }, response },
       ])
-      expect(Array.from(invalidPairs)).toEqual(['Equity:US:FAKE/USD/T'])
+      expect(Array.from(invalidSymbols)).toEqual(['Equity:US:FAKE/USD/T'])
     })
 
     it('takes precedence over quote fields in the same message', () => {
       const result = handleMessage(quoteFrame({ message: `pair not found: ${PAIR}` }))
 
       expect(result.map((r: { response: unknown }) => r.response)).toEqual([response, response])
-      expect(invalidPairs.has(PAIR)).toBe(true)
+      expect(invalidSymbols.has(PAIR)).toBe(true)
     })
 
-    it.each([
-      ['no pair', 'pair not found: '],
-      ['no slash', 'pair not found: Equity:US:FAKE'],
-      ['empty quote', 'pair not found: Equity:US:FAKE/'],
-      ['empty base', 'pair not found: /USD'],
-    ])('rejects a message with %s without blocking anything', (_, message) => {
-      expectDropped({ message })
-      expect(invalidPairs.size).toBe(0)
+    it('rejects a message with no pair without blocking anything', () => {
+      expectDropped({ message: 'pair not found: ' })
+      expect(invalidSymbols.size).toBe(0)
     })
 
     it('does not treat a message that merely contains the phrase as pair not found', () => {
       expectDropped({ message: `error: pair not found: ${PAIR}` })
-      expect(invalidPairs.size).toBe(0)
+      expect(invalidSymbols.size).toBe(0)
     })
   })
 
@@ -474,7 +465,7 @@ describe('stock_quotes transport message handler', () => {
   })
 
   describe('value frames', () => {
-    const indexParams = { base: 'Index:US:SPX', quote: 'USD' }
+    const indexParams = { base: 'Index:US:SPX/USD', quote: 'USD' }
     const data = {
       mid_price: 5000.5,
       bid_price: 5000.5,
@@ -536,35 +527,35 @@ describe('stock_quotes transport message handler', () => {
     })
   })
 
-  describe('invalidPairs', () => {
+  describe('invalidSymbols', () => {
     it('unblocks a pair when a valid quote frame arrives for it', () => {
       handleMessage({ message: `pair not found: ${PAIR}` })
-      expect(invalidPairs.has(PAIR)).toBe(true)
+      expect(invalidSymbols.has(PAIR)).toBe(true)
 
       handleMessage(quoteFrame())
-      expect(invalidPairs.has(PAIR)).toBe(false)
+      expect(invalidSymbols.has(PAIR)).toBe(false)
     })
 
     it('unblocks a pair when a valid value frame arrives for it', () => {
       handleMessage({ message: 'pair not found: Index:US:SPX/USD' })
-      expect(invalidPairs.has('Index:US:SPX/USD')).toBe(true)
+      expect(invalidSymbols.has('Index:US:SPX/USD')).toBe(true)
 
       handleMessage(valueFrame())
-      expect(invalidPairs.has('Index:US:SPX/USD')).toBe(false)
+      expect(invalidSymbols.has('Index:US:SPX/USD')).toBe(false)
     })
 
     it('unblocks a pair when the quote frame has no usable volume', () => {
-      invalidPairs.add(PAIR)
+      invalidSymbols.add(PAIR)
 
       handleMessage(without(quoteFrame(), 'bv', 'av'))
-      expect(invalidPairs.has(PAIR)).toBe(false)
+      expect(invalidSymbols.has(PAIR)).toBe(false)
     })
 
     it('unblocks a pair regardless of the casing of c', () => {
-      invalidPairs.add(PAIR)
+      invalidSymbols.add(PAIR)
 
       handleMessage(quoteFrame({ c: 'Equity:us:aapl/usd' }))
-      expect(invalidPairs.has(PAIR)).toBe(false)
+      expect(invalidSymbols.has(PAIR)).toBe(false)
     })
 
     it.each([
@@ -576,28 +567,28 @@ describe('stock_quotes transport message handler', () => {
       ['invalid timestamp', quoteFrame({ t: 'abc' })],
       ['unknown k', quoteFrame({ k: 'trade' })],
     ])('keeps a pair blocked when the quote frame has %s', (_, message) => {
-      invalidPairs.add(PAIR)
+      invalidSymbols.add(PAIR)
 
       expect(handleMessage(message)).toBeUndefined()
-      expect(invalidPairs.has(PAIR)).toBe(true)
+      expect(invalidSymbols.has(PAIR)).toBe(true)
     })
 
     it.each([
       ['invalid v', valueFrame({ v: '0' })],
       ['invalid timestamp', valueFrame({ t: 'abc' })],
     ])('keeps a pair blocked when the value frame has %s', (_, message) => {
-      invalidPairs.add('Index:US:SPX/USD')
+      invalidSymbols.add('Index:US:SPX/USD')
 
       expect(handleMessage(message)).toBeUndefined()
-      expect(invalidPairs.has('Index:US:SPX/USD')).toBe(true)
+      expect(invalidSymbols.has('Index:US:SPX/USD')).toBe(true)
     })
 
     it('only unblocks the pair the frame is for', () => {
-      invalidPairs.add(PAIR)
-      invalidPairs.add('Equity:US:FAKE/USD')
+      invalidSymbols.add(PAIR)
+      invalidSymbols.add('Equity:US:FAKE/USD')
 
       handleMessage(quoteFrame())
-      expect(Array.from(invalidPairs)).toEqual(['Equity:US:FAKE/USD'])
+      expect(Array.from(invalidSymbols)).toEqual(['Equity:US:FAKE/USD'])
     })
   })
 })

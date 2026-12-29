@@ -106,6 +106,17 @@ describe('websocket', () => {
     })
   })
 
+  describe('stock_quotes endpoint - base in SYMBOL/QUOTE format', () => {
+    it('should return the same cached quote as the separate base and quote format', async () => {
+      const combined = await testAdapter.request({ ...aaplUsd, base: 'Equity:US:AAPL/USD' })
+      const separate = await testAdapter.request(aaplUsd)
+
+      expect(combined.statusCode).toBe(200)
+      expect(combined.json().result).toBe(190.11)
+      expect(combined.json()).toEqual(separate.json())
+    })
+  })
+
   describe('stock_quotes endpoint - ETF:US:SPY/USD (quote frame without bid/ask)', () => {
     const expectedData = {
       mid_price: 530.25,
