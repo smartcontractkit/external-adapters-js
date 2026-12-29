@@ -31,3 +31,41 @@ export const customSubscriptionMessages = <T>(
 
   return messages
 }
+
+// Plain decimal with an optional exponent. Rejects hex, binary, octal, a leading '+',
+// thousands separators and surrounding text, all of which Number() would otherwise accept or coerce.
+const NUMBER_FORMAT = /^-?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/
+
+export const getNumber = (value: unknown) => {
+  let number: number
+  if (typeof value === 'number') {
+    number = value
+  } else if (typeof value === 'string' && NUMBER_FORMAT.test(value.trim())) {
+    number = Number(value)
+  } else {
+    return NaN
+  }
+
+  if (isFinite(number) && number >= 0) {
+    return number
+  }
+
+  return NaN
+}
+
+// Returns null for both missing and invalid time
+export const getProviderIndicatedTimeUnixMs = (time: unknown) => {
+  const ms = getNumber(time)
+  if (!isNaN(ms)) {
+    const date = new Date(ms)
+    if (2000 < date.getUTCFullYear() && date.getUTCFullYear() < 2100) {
+      return {
+        timestamps: {
+          providerIndicatedTimeUnixMs: date.getTime(),
+        },
+      }
+    }
+  }
+
+  return null
+}

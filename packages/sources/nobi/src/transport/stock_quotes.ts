@@ -1,7 +1,13 @@
 import { WebSocketTransport } from '@chainlink/external-adapter-framework/transports'
 import { makeLogger } from '@chainlink/external-adapter-framework/util/logger'
 import { BaseEndpointTypes } from '../endpoint/stock_quotes'
-import { customSubscriptionMessages, heartbeat } from './common'
+import { COMMODITY_ALL_PREFIX, FuturesResponse, handleFuturesFrames } from '../lib/futures'
+import {
+  customSubscriptionMessages,
+  getNumber,
+  getProviderIndicatedTimeUnixMs,
+  heartbeat,
+} from './common'
 
 const logger = makeLogger('NobiStockQuotesTransport')
 
@@ -22,7 +28,7 @@ export type WSResponse = {
 
 export type WsTransportTypes = BaseEndpointTypes & {
   Provider: {
-    WsMessage: WSResponse
+    WsMessage: WSResponse | FuturesResponse
   }
 }
 
@@ -38,7 +44,7 @@ export const buildQuoteTransport = () =>
     }),
     handlers: {
       heartbeat,
-      message: (message) => {
+      message: (message, context) => {
         if (message.message && message.message.startsWith('pair not found: ')) {
           const base = symbolToUpperCase(message.message.split('pair not found: ')[1] || '')
           if (!base) {
@@ -53,16 +59,23 @@ export const buildQuoteTransport = () =>
           invalidSymbols.add(getSymbol({ base, quote: 'USD' }))
           logger.warn(`Blocking symbol ${base} until EA restart.`)
 
+          const assetType = base.startsWith(COMMODITY_ALL_PREFIX) ? 'futures' : undefined
           return [
             {
-              params: { base, quote: 'USD', requireVolume: true },
+              params: { base, quote: 'USD', requireVolume: true, assetType },
               response,
             },
             {
-              params: { base, quote: 'USD', requireVolume: false },
+              params: { base, quote: 'USD', requireVolume: false, assetType },
               response,
             },
           ]
+        }
+
+        if ('price_goldman_roll' in message) {
+          const response = handleFuturesFrames(message, context.adapterSettings)
+          response.forEach((r) => invalidSymbols.delete(r.params.base))
+          return response
         }
 
         if (!message.c || !message.k) {
@@ -83,19 +96,36 @@ export const buildQuoteTransport = () =>
       },
     },
     builders: {
-      customSubscriptionMessages: (_, subscriptions) =>
-        customSubscriptionMessages(
+      customSubscriptionMessages: (_, subscriptions) => {
+        const invalidSymbolFilter = (params: { base: string; quote: string }) =>
+          !invalidSymbols.has(getSymbol(params))
+
+        const stockFilter = (params: { assetType?: string }) => params.assetType != 'futures'
+        const stockMessages = customSubscriptionMessages(
           {
-            ...subscriptions,
-            desired: subscriptions.desired.filter(
-              (params) => !invalidSymbols.has(getSymbol(params)),
-            ),
-            stale: subscriptions.stale.filter((params) => !invalidSymbols.has(getSymbol(params))),
+            desired: subscriptions.desired.filter(invalidSymbolFilter).filter(stockFilter),
+            new: subscriptions.new.filter(stockFilter),
+            stale: subscriptions.stale.filter(invalidSymbolFilter).filter(stockFilter),
           },
           getSymbol,
           'subscribe_market_data',
           'unsubscribe_market_data',
-        ),
+        )
+
+        const futuresFilter = (params: { assetType?: string }) => params.assetType === 'futures'
+        const futuresMessages = customSubscriptionMessages(
+          {
+            desired: subscriptions.desired.filter(invalidSymbolFilter).filter(futuresFilter),
+            new: subscriptions.new.filter(futuresFilter),
+            stale: subscriptions.stale.filter(invalidSymbolFilter).filter(futuresFilter),
+          },
+          getSymbol,
+          'subscribe_futures',
+          'unsubscribe_futures',
+        )
+
+        return [...stockMessages, ...futuresMessages]
+      },
     },
   })
 
@@ -221,23 +251,6 @@ const handleQuoteFrames = (params: { base: string; quote: string }, message: WSR
   )
 }
 
-// Returns null for both missing and invalid time
-const getProviderIndicatedTimeUnixMs = (time: unknown) => {
-  const ms = getNumber(time)
-  if (!isNaN(ms)) {
-    const date = new Date(ms)
-    if (2000 < date.getUTCFullYear() && date.getUTCFullYear() < 2100) {
-      return {
-        timestamps: {
-          providerIndicatedTimeUnixMs: date.getTime(),
-        },
-      }
-    }
-  }
-
-  return null
-}
-
 const isMissing = (value: unknown) =>
   value == null || (typeof value === 'string' && value.trim().length === 0)
 
@@ -247,25 +260,4 @@ const getOptionalPrice = (value: unknown) => (isMissing(value) ? null : getPrice
 const getPrice = (value: unknown) => {
   const price = getNumber(value)
   return price > 0 ? price : NaN
-}
-
-// Plain decimal with an optional exponent. Rejects hex, binary, octal, a leading '+',
-// thousands separators and surrounding text, all of which Number() would otherwise accept or coerce.
-const NUMBER_FORMAT = /^-?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/
-
-const getNumber = (value: unknown) => {
-  let number: number
-  if (typeof value === 'number') {
-    number = value
-  } else if (typeof value === 'string' && NUMBER_FORMAT.test(value.trim())) {
-    number = Number(value)
-  } else {
-    return NaN
-  }
-
-  if (isFinite(number) && number >= 0) {
-    return number
-  }
-
-  return NaN
 }

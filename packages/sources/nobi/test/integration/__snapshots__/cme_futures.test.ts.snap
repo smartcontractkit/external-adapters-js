@@ -1,0 +1,27 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`cme_futures should return the futures data 1`] = `
+{
+  "data": {
+    "ask_price": 79.75,
+    "ask_volume": null,
+    "bid_price": 79.25,
+    "bid_volume": null,
+    "contract_month": 12,
+    "expiry_date": 1800421200,
+    "last_price": null,
+    "mid_price": 79.5,
+    "price_goldman_continuous_roll": 79.125,
+    "price_goldman_roll": 79.25,
+    "roll_date": 1799902800,
+    "trading_day_of_month": 9,
+  },
+  "result": null,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1018,
+    "providerDataStreamEstablishedUnixMs": 1010,
+    "providerIndicatedTimeUnixMs": 1780358222000,
+  },
+}
+`;
