@@ -152,3 +152,33 @@ export const mockStockQuotesWebsocketServer = (
   })
   return mockWsServer
 }
+
+// Answers each subscribe_futures with one frame per pair
+export const mockFuturesWebsocketServer = (URL: string): MockWebsocketServer => {
+  const mockWsServer = new MockWebsocketServer(URL, { mock: false })
+  mockWsServer.on('connection', (socket) => {
+    socket.on('message', (message) => {
+      const parsed = JSON.parse(message.toString())
+      if (parsed.method !== 'subscribe_futures') {
+        return
+      }
+      for (const pair of parsed.params.pairs as string[]) {
+        socket.send(
+          JSON.stringify({
+            generic_symbol: pair.replace('Commodity:ALL:', ''),
+            expiry_date: '2027-01-20',
+            roll_date: '2027-01-14',
+            trading_day_of_month: 9,
+            trading_days_in_month: 22,
+            ingress_ts: 1780358222000,
+            price: 79.5,
+            spread: 0.5,
+            price_goldman_roll: 79.25,
+            price_goldman_continuous_roll: 79.125,
+          }),
+        )
+      }
+    })
+  })
+  return mockWsServer
+}
