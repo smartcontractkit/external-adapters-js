@@ -7,12 +7,41 @@ const logger = makeLogger('TiingoWebsocketReverseMappingTransport')
 interface Message {
   service: string
   messageType: string
-  data: [string, string, string, string, string, number]
+  data: [string, string, string, number, number, number, number, number]
 }
 
 const tickerIndex = 1
 const dateIndex = 2
+const bidIndex = 4
 const priceIndex = 5
+const askIndex = 7
+
+const isPositiveFiniteNumber = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0
+
+// Bid, mid and ask are only exposed for XAU/USD and XAG/USD, and only when the quote is internally consistent.
+export const buildQuoteFields = (
+  base: string,
+  quote: string,
+  bid: unknown,
+  mid: unknown,
+  ask: unknown,
+): { bid: number; mid: number; ask: number } | undefined => {
+  if (!['XAU', 'XAG'].includes(base.toUpperCase()) || quote.toUpperCase() !== 'USD') {
+    return undefined
+  }
+  if (
+    !isPositiveFiniteNumber(bid) ||
+    !isPositiveFiniteNumber(mid) ||
+    !isPositiveFiniteNumber(ask)
+  ) {
+    return undefined
+  }
+  if (!(bid <= mid && mid <= ask)) {
+    return undefined
+  }
+  return { bid, mid, ask }
+}
 
 export type WsTransportTypes = BaseEndpointTypes & {
   Provider: {
@@ -54,6 +83,13 @@ export const wsTransport: TiingoWebsocketReverseMappingTransport<WsTransportType
             response: {
               data: {
                 result: message.data[priceIndex],
+                ...(buildQuoteFields(
+                  pair.base,
+                  pair.quote,
+                  message.data[bidIndex],
+                  message.data[priceIndex],
+                  message.data[askIndex],
+                ) ?? {}),
               },
               result: message.data[priceIndex],
               timestamps: {

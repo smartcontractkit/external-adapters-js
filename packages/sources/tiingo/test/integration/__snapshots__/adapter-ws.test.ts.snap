@@ -83,6 +83,54 @@ exports[`websocket crypto_lwba endpoint should return success 1`] = `
 }
 `;
 
+exports[`websocket forex endpoint (metals bid, mid and ask) XAG/USD with crossed quote should return result only 1`] = `
+{
+  "data": {
+    "result": 42.5,
+  },
+  "result": 42.5,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 164744,
+    "providerDataStreamEstablishedUnixMs": 5050,
+    "providerIndicatedTimeUnixMs": 1793828547016,
+  },
+}
+`;
+
+exports[`websocket forex endpoint (metals bid, mid and ask) XAU/EUR should return result only 1`] = `
+{
+  "data": {
+    "result": 3390.5,
+  },
+  "result": 3390.5,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 165754,
+    "providerDataStreamEstablishedUnixMs": 5050,
+    "providerIndicatedTimeUnixMs": 1793828547016,
+  },
+}
+`;
+
+exports[`websocket forex endpoint (metals bid, mid and ask) XAU/USD should return bid, mid and ask in data 1`] = `
+{
+  "data": {
+    "ask": 3617.1,
+    "bid": 3616.5,
+    "mid": 3616.8,
+    "result": 3616.8,
+  },
+  "result": 3616.8,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 163734,
+    "providerDataStreamEstablishedUnixMs": 5050,
+    "providerIndicatedTimeUnixMs": 1793828547016,
+  },
+}
+`;
+
 exports[`websocket forex endpoint should return success 1`] = `
 {
   "data": {
