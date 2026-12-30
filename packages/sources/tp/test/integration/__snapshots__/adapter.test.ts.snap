@@ -1,5 +1,67 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
+exports[`Price Endpoint XAG/USD should return bid, mid and ask in data 1`] = `
+{
+  "data": {
+    "ask": 42.6,
+    "bid": 42.4,
+    "mid": 42.5,
+    "result": 42.5,
+  },
+  "result": 42.5,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1018,
+    "providerDataStreamEstablishedUnixMs": 1010,
+  },
+}
+`;
+
+exports[`Price Endpoint XAG/USD without a bid should return result only 1`] = `
+{
+  "data": {
+    "result": 42.5,
+  },
+  "result": 42.5,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1018,
+    "providerDataStreamEstablishedUnixMs": 1010,
+  },
+}
+`;
+
+exports[`Price Endpoint XAU/EUR should return result only 1`] = `
+{
+  "data": {
+    "result": 3390.5,
+  },
+  "result": 3390.5,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1018,
+    "providerDataStreamEstablishedUnixMs": 1010,
+  },
+}
+`;
+
+exports[`Price Endpoint XAU/USD should return bid, mid and ask in data 1`] = `
+{
+  "data": {
+    "ask": 3617.1,
+    "bid": 3616.5,
+    "mid": 3616.8,
+    "result": 3616.8,
+  },
+  "result": 3616.8,
+  "statusCode": 200,
+  "timestamps": {
+    "providerDataReceivedUnixMs": 1018,
+    "providerDataStreamEstablishedUnixMs": 1010,
+  },
+}
+`;
+
 exports[`Price Endpoint should return error on empty base 1`] = `
 {
   "error": {

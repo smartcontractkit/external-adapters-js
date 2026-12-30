@@ -1,4 +1,8 @@
 import Decimal from 'decimal.js'
+import {
+  LwbaResponseDataFields,
+  validateLwbaResponse,
+} from '@chainlink/external-adapter-framework/adapter'
 import { WebSocketTransport } from '@chainlink/external-adapter-framework/transports/websocket'
 import { makeLogger, ProviderResult } from '@chainlink/external-adapter-framework/util'
 import { BaseEndpointTypes } from '../endpoint/price'
@@ -31,6 +35,38 @@ export type WsTransportTypes = BaseEndpointTypes & {
 
 const isNum = (i: number | undefined) => typeof i === 'number'
 
+const isPositiveFiniteNumber = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0
+
+// Bid, mid and ask are only exposed for XAU/USD and XAG/USD, and only when the quote is internally consistent.
+// The framework inverts only `result` for an inverse include, so includes.json must have no inverse entry for these pairs.
+const buildQuoteFields = (
+  base: string,
+  quote: string,
+  bid: unknown,
+  mid: unknown,
+  ask: unknown,
+): Partial<LwbaResponseDataFields['Data']> => {
+  if (!['XAU', 'XAG'].includes(base.toUpperCase()) || quote.toUpperCase() !== 'USD') {
+    return {}
+  }
+  // The framework check accepts a negative or infinite number, so each value is checked first
+  if (
+    !isPositiveFiniteNumber(bid) ||
+    !isPositiveFiniteNumber(mid) ||
+    !isPositiveFiniteNumber(ask) ||
+    validateLwbaResponse(bid, mid, ask) !== ''
+  ) {
+    logger.debug({
+      msg: 'Omitting bid, mid and ask: the quote is incomplete or inconsistent',
+      base,
+      quote,
+    })
+    return {}
+  }
+  return { bid, mid, ask }
+}
+
 let providerDataStreamEstablishedUnixMs: number
 
 /*
@@ -39,7 +75,7 @@ we update the TTL of cache entries that EA is requested to provide a price durin
  */
 const updateTTL = async (transport: WebSocketTransport<WsTransportTypes>, ttl: number) => {
   const params = await transport.subscriptionSet.getAll()
-  transport.responseCache.writeTTL(transport.name, params, ttl)
+  await transport.responseCache.writeTTL(transport.name, params, ttl)
 }
 
 export const generateTransport = () => {
@@ -110,7 +146,7 @@ export const generateTransport = () => {
             msg: 'Received heartbeat message from WS, updating TTLs of active entries',
             message,
           })
-          updateTTL(tpTransport, context.adapterSettings.CACHE_MAX_AGE)
+          void updateTTL(tpTransport, context.adapterSettings.CACHE_MAX_AGE)
           return []
         }
 
@@ -139,6 +175,7 @@ export const generateTransport = () => {
           result,
           data: {
             result,
+            ...buildQuoteFields(ticker.base, ticker.quote, BID, result, ASK),
           },
           timestamps: {
             providerDataReceivedUnixMs,

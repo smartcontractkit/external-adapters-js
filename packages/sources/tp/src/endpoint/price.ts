@@ -1,4 +1,5 @@
 import {
+  LwbaResponseDataFields,
   PriceEndpoint,
   priceEndpointInputParametersDefinition,
   PriceEndpointInputParametersDefinition,
@@ -16,7 +17,9 @@ export type QueryParams = {
 
 export type BaseEndpointTypes = WebsocketTransportGenerics & {
   Parameters: typeof inputParameters.definition
-  Response: SingleNumberResultResponse
+  Response: SingleNumberResultResponse & {
+    Data: Partial<LwbaResponseDataFields['Data']>
+  }
   Settings: typeof config.settings
 }
 
