@@ -1,350 +1,81 @@
-import { MockWebsocketServer } from '@chainlink/external-adapter-framework/util/testing-utils'
 import nock from 'nock'
-export function mockPriceEndpoint(): nock.Scope {
-  return nock('https://tools.dxfeed.com/webservice/rest', { encodedQueryParams: true })
-    .get('/events.json')
-    .query({ events: 'Trade,Quote', symbols: 'TSLA' })
-    .reply(
-      200,
-      {
-        status: 'OK',
-        Trade: {
-          TSLA: {
-            eventSymbol: 'TSLA',
-            eventTime: 0,
-            time: 1636744209248,
-            timeNanoPart: 0,
-            sequence: 775394,
-            exchangeCode: 'V',
-            price: 239.255,
-            change: 0.03,
-            size: 3,
-            dayVolume: 700004,
-            dayTurnover: 167577930,
-            tickDirection: 'ZERO_UP',
-            extendedTradingHours: false,
-          },
-        },
-      },
-      [
-        'Server',
-        'nginx',
-        'Date',
-        'Fri, 12 Nov 2021 19:10:13 GMT',
-        'Content-Type',
-        'application/json',
-        'Transfer-Encoding',
-        'chunked',
-        'Connection',
-        'close',
-        'X-Origin-Nginx',
-        'tools1',
-        'Access-Control-Allow-Origin',
-        '*',
-        'Access-Control-Allow-Methods',
-        'GET, POST, OPTIONS',
-        'Access-Control-Max-Age',
-        '86400',
-        'X-Origin-Nginx',
-        'tools1',
-      ],
-    )
-    .persist()
+
+export const REST_URL = 'https://tools.dxfeed.com/webservice/rest'
+
+const REPLY_HEADERS = ['Content-Type', 'application/json', 'Connection', 'close']
+
+const tradeEvent = (symbol: string, price: number | null) => ({
+  eventSymbol: symbol,
+  eventTime: 0,
+  time: 1700000000000,
+  timeNanoPart: 0,
+  sequence: 1,
+  exchangeCode: 'V',
+  price,
+  change: 0.03,
+  size: 3,
+  dayVolume: 700004,
+  dayTurnover: 167577930,
+  tickDirection: 'ZERO_UP',
+  extendedTradingHours: false,
+})
+
+const quoteEvent = (symbol: string, bidPrice: number | null) => ({
+  eventSymbol: symbol,
+  eventTime: 0,
+  timeNanoPart: 0,
+  bidTime: 1700000000000,
+  bidExchangeCode: 'V',
+  bidPrice,
+  bidSize: 10,
+  askTime: 1700000000100,
+  askExchangeCode: 'V',
+  askPrice: 101.5,
+  askSize: 20,
+  sequence: 1,
+})
+
+type RestEventsReply = {
+  trade?: Record<string, number | null>
+  quote?: Record<string, number | null>
 }
 
-export const mockWebSocketServer = (URL: string): MockWebsocketServer => {
-  const quoteReponse = [
-    {
-      data: [
-        'Quote',
-        ['TSLA', 0, 0, 0, 1670868378000, 'O', 170.0, 148.0, 1670868370000, 'O', 172.0, 100.0],
-      ],
-      channel: '/service/data',
-    },
-  ]
-  const multiQuoteReponse = [
-    {
-      data: [
-        'Quote',
-        [
-          ...['MULTI_1', 1, 2, 3, 4, 'O', 5, 6, 7, 'O', 8, 9],
-          ...['MULTI_2', 10, 11, 12, 13, 'O', 14, 15, 16, 'O', 17, 18],
-        ],
-      ],
-      channel: '/service/data',
-    },
-  ]
-  const noBidQuoteReponse = [
-    {
-      data: [
-        'Quote',
-        ['NO_BID', 0, 0, 0, 1670868378000, 'O', 0, 148.0, 1670868370000, 'O', 172.0, 100.0],
-      ],
-      channel: '/service/data',
-    },
-  ]
-  const noAskQuoteReponse = [
-    {
-      data: [
-        'Quote',
-        ['NO_ASK', 0, 0, 0, 1670868378000, 'O', 170.0, 148.0, 1670868370000, 'O', 0, 100.0],
-      ],
-      channel: '/service/data',
-    },
-  ]
-  const noVolumeReponse = [
-    {
-      data: [
-        'Quote',
-        ['NO_VOLUME', 0, 0, 0, 1670868378000, 'O', 170.0, 'NaN', 1670868370000, 'O', 172.0, 'NaN'],
-      ],
-      channel: '/service/data',
-    },
-  ]
-  const invalidQuoteReponse = [
-    {
-      data: [
-        'Quote',
-        ['INVALID_DATA', 0, 0, 0, 1670868378000, 'O', 170.0, 148.0, 1670868370000, 'O', 0],
-      ],
-      channel: '/service/data',
-    },
-  ]
-  const nullBidQuoteResponse = [
-    {
-      data: [
-        'Quote',
-        ['NULL_BID', 0, 0, 0, 1670868378000, 'O', 'NaN', 148.0, 1670868370000, 'O', 172.0, 100.0],
-      ],
-      channel: '/service/data',
-    },
-  ]
-  const nullAskQuoteResponse = [
-    {
-      data: [
-        'Quote',
-        ['NULL_ASK', 0, 0, 0, 1670868378000, 'O', 170.0, 148.0, 1670868370000, 'O', 'NaN', 100.0],
-      ],
-      channel: '/service/data',
-    },
-  ]
-  const quoteReponseInO = [
-    {
-      data: [
-        'Quote',
-        ['OX', 0, 0, 0, 1670868378000, 'O', 170.0, 148.0, 1670868370000, 'O', 172.0, 100.0],
-      ],
-      channel: '/service/data',
-    },
-  ]
-  const quoteReponseInX = [
-    {
-      data: [
-        'Quote',
-        ['OX', 0, 0, 0, 1670868378000, 'O', 170.1, 148.1, 1670868370000, 'X', 172.1, 100.1],
-      ],
-      channel: '/service/data',
-    },
-  ]
-
-  const tradeResponse = [
-    {
-      data: [
-        'Trade',
-        [
-          'TSLA',
-          0,
-          1762376399006,
-          0,
-          12840,
-          'V',
-          462.19, // price
-          0,
-          105,
-          20398,
-          569033,
-          262343820.84,
-          'ZERO_UP',
-          true,
-        ],
-      ],
-      channel: '/service/data',
-    },
-  ]
-  const tradeResponseIgnored = [
-    {
-      data: [
-        'Trade',
-        [
-          'TSLA:USLF24',
-          0,
-          1762376399007,
-          0,
-          12840,
-          'V',
-          500, // price
-          0,
-          105,
-          20398,
-          569033,
-          262343820.84,
-          'ZERO_UP',
-          true,
-        ],
-      ],
-      channel: '/service/data',
-    },
-  ]
-  const tradeResponseOvernight = [
-    {
-      data: [
-        'TradeETH',
-        [
-          'AAPL:USLF24',
-          0,
-          762376399006,
-          0,
-          12840,
-          'V',
-          400, // price
-          0,
-          105,
-          20398,
-          569033,
-          262343820.84,
-          'ZERO_UP',
-          true,
-        ],
-      ],
-      channel: '/service/data',
-    },
-  ]
-  const tradeResponseOvernightIgnored = [
-    {
-      data: [
-        'TradeETH',
-        [
-          'AAPL:USLF24',
-          0,
-          762376399005,
-          0,
-          12840,
-          'V',
-          500, // price
-          0,
-          105,
-          20398,
-          569033,
-          262343820.84,
-          'ZERO_UP',
-          true,
-        ],
-      ],
-      channel: '/service/data',
-    },
-  ]
-  const tradeETH_AMZN = [
-    {
-      data: [
-        'TradeETH',
-        [
-          'AMZN:USLF24',
-          0,
-          200,
-          0,
-          12840,
-          'V',
-          300, // price
-          0,
-          105,
-          20398,
-          569033,
-          262343820.84,
-          'ZERO_UP',
-          true,
-        ],
-      ],
-      channel: '/service/data',
-    },
-  ]
-  const tradeAMZNOldResponse = [
-    {
-      data: [
-        'Trade',
-        [
-          'AMZN:USLF24',
-          0,
-          100,
-          0,
-          12840,
-          'V',
-          200, // price
-          0,
-          105,
-          20398,
-          569033,
-          262343820.84,
-          'ZERO_UP',
-          true,
-        ],
-      ],
-      channel: '/service/data',
-    },
-  ]
-  const invalidTradeResponse = [
-    {
-      data: [
-        'Trade',
-        [
-          'INVALID_TRADE:USLF24',
-          0,
-          1762376399006,
-          0,
-          12840,
-          'V',
-          'NaN', // price
-          0,
-          105,
-          20398,
-          569033,
-          262343820.84,
-          'ZERO_UP',
-          true,
-        ],
-      ],
-      channel: '/service/data',
-    },
-  ]
-
-  const mockWsServer = new MockWebsocketServer(URL, { mock: false })
-  mockWsServer.on('connection', (socket) => {
-    socket.send(
-      JSON.stringify([
-        {
-          channel: '/meta/connect',
-        },
-      ]),
-    )
-    socket.on('message', () => {
-      socket.send(JSON.stringify(quoteReponse))
-      socket.send(JSON.stringify(multiQuoteReponse))
-      socket.send(JSON.stringify(noBidQuoteReponse))
-      socket.send(JSON.stringify(noAskQuoteReponse))
-      socket.send(JSON.stringify(noVolumeReponse))
-      socket.send(JSON.stringify(invalidQuoteReponse))
-      socket.send(JSON.stringify(nullBidQuoteResponse))
-      socket.send(JSON.stringify(nullAskQuoteResponse))
-      socket.send(JSON.stringify(quoteReponseInO))
-      socket.send(JSON.stringify(quoteReponseInX))
-      socket.send(JSON.stringify(tradeResponse))
-      socket.send(JSON.stringify(tradeResponseIgnored))
-      socket.send(JSON.stringify(tradeResponseOvernight))
-      socket.send(JSON.stringify(tradeResponseOvernightIgnored))
-      socket.send(JSON.stringify(tradeAMZNOldResponse))
-      socket.send(JSON.stringify(tradeETH_AMZN))
-      socket.send(JSON.stringify(invalidTradeResponse))
+/**
+ * Declares the REST reply of the provider. The scope matches the documented
+ * query (`events=Trade,Quote`) and the symbols the adapter must send.
+ */
+export function mockEventsReply(reply: RestEventsReply, expectedSymbols: string[]): nock.Scope {
+  return nock(REST_URL, { encodedQueryParams: true })
+    .get('/events.json')
+    .query((query: Record<string, string | string[] | undefined>) => {
+      const requested = typeof query.symbols === 'string' ? query.symbols.split(',') : []
+      return (
+        query.events === 'Trade,Quote' &&
+        expectedSymbols.every((symbol) => requested.includes(symbol))
+      )
     })
-  })
-
-  return mockWsServer
+    .reply(
+      200,
+      () => {
+        const body: Record<string, unknown> = { status: 'OK' }
+        if (reply.trade) {
+          body.Trade = Object.fromEntries(
+            Object.entries(reply.trade).map(([symbol, price]) => [
+              symbol,
+              tradeEvent(symbol, price),
+            ]),
+          )
+        }
+        if (reply.quote) {
+          body.Quote = Object.fromEntries(
+            Object.entries(reply.quote).map(([symbol, bidPrice]) => [
+              symbol,
+              quoteEvent(symbol, bidPrice),
+            ]),
+          )
+        }
+        return body
+      },
+      REPLY_HEADERS,
+    )
 }
