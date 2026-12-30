@@ -65,6 +65,9 @@ export const priceEndpoint = new PriceEndpoint({
   aliases: ['commodities', 'forex'],
   transport: wsTransport,
   inputParameters,
+  supportsBidAsk: true,
+  // Existing result-only feeds stay byte-identical; bidAsk requests get a new feed ID.
+  quoteFieldsMode: 'opt-in',
   requestTransforms: [
     (req) => {
       // use query param streamName as replacement due to combination

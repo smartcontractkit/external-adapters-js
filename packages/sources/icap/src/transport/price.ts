@@ -1,7 +1,7 @@
-import Decimal from 'decimal.js'
 import { WebSocketTransport } from '@chainlink/external-adapter-framework/transports/websocket'
 import { makeLogger, ProviderResult } from '@chainlink/external-adapter-framework/util'
 import { BaseEndpointTypes, GeneratePriceOptions } from '@chainlink/tp-adapter'
+import Decimal from 'decimal.js'
 
 const logger = makeLogger('TpIcapPrice')
 
@@ -28,7 +28,7 @@ export type WsTransportTypes = BaseEndpointTypes & {
   }
 }
 
-const isNum = (i: number | undefined) => typeof i === 'number'
+const isNum = (i: number | undefined): i is number => typeof i === 'number'
 
 let providerDataStreamEstablishedUnixMs: number
 
@@ -123,6 +123,7 @@ export const generateTransport = (generatePriceOptions: GeneratePriceOptions) =>
           result,
           data: {
             result,
+            ...(isNum(BID) && isNum(ASK) ? { bid: BID, mid: result, ask: ASK } : {}),
           },
           timestamps: {
             providerDataReceivedUnixMs,

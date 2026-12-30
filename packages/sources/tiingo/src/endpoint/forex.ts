@@ -34,4 +34,7 @@ export const endpoint = new ForexPriceEndpoint({
   inputParameters: inputParameters,
   overrides: overrides.tiingo,
   requestTransforms: [tiingoCommonSubscriptionRequestTransform()],
+  supportsBidAsk: true,
+  // Existing result-only forex feeds stay byte-identical; bidAsk requests get a new feed ID.
+  quoteFieldsMode: 'opt-in',
 })
