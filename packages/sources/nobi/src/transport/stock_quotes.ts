@@ -26,7 +26,7 @@ export type WsTransportTypes = BaseEndpointTypes & {
   }
 }
 
-export const invalidPairs = new Set<string>()
+export const invalidSymbols = new Set<string>()
 
 export const buildQuoteTransport = () =>
   new WebSocketTransport<WsTransportTypes>({
@@ -40,9 +40,9 @@ export const buildQuoteTransport = () =>
       heartbeat,
       message: (message) => {
         if (message.message && message.message.startsWith('pair not found: ')) {
-          const { base, quote } = splitPair(message.message.split('pair not found: ')[1] || '')
-          if (!base || !quote) {
-            logger.warn(`Received invalid base or quote in error message: ${message.message}`)
+          const base = symbolToUpperCase(message.message.split('pair not found: ')[1] || '')
+          if (!base) {
+            logger.warn(`Received invalid base in error message: ${message.message}`)
             return
           }
           const response = {
@@ -50,16 +50,16 @@ export const buildQuoteTransport = () =>
             errorMessage: 'The requested pair does not exist, is inactive, or is suspended.',
           }
 
-          invalidPairs.add(buildPair({ base, quote }))
-          logger.warn(`Blocking pair ${base}/${quote} until EA restart.`)
+          invalidSymbols.add(getSymbol({ base, quote: 'USD' }))
+          logger.warn(`Blocking symbol ${base} until EA restart.`)
 
           return [
             {
-              params: { base, quote, requireVolume: true },
+              params: { base, quote: 'USD', requireVolume: true },
               response,
             },
             {
-              params: { base, quote, requireVolume: false },
+              params: { base, quote: 'USD', requireVolume: false },
               response,
             },
           ]
@@ -68,18 +68,16 @@ export const buildQuoteTransport = () =>
         if (!message.c || !message.k) {
           return
         }
-        const { base, quote } = splitPair(message.c)
-        if (!base || !quote) {
-          logger.warn(`Received invalid base or quote in message: ${message.c}`)
+        const base = symbolToUpperCase(message.c)
+        if (!base) {
+          logger.warn(`Received invalid base in message: ${message.c}`)
           return
         }
-        const params = { base, quote }
-
         if (message.k.toUpperCase() === 'VALUE') {
-          return handleValueFrames(params, message)
+          return handleValueFrames({ base, quote: 'USD' }, message)
         }
         if (message.k.toUpperCase() === 'QUOTE') {
-          return handleQuoteFrames(params, message)
+          return handleQuoteFrames({ base, quote: 'USD' }, message)
         }
         return
       },
@@ -89,27 +87,26 @@ export const buildQuoteTransport = () =>
         customSubscriptionMessages(
           {
             ...subscriptions,
-            desired: subscriptions.desired.filter((params) => !invalidPairs.has(buildPair(params))),
-            stale: subscriptions.stale.filter((params) => !invalidPairs.has(buildPair(params))),
+            desired: subscriptions.desired.filter(
+              (params) => !invalidSymbols.has(getSymbol(params)),
+            ),
+            stale: subscriptions.stale.filter((params) => !invalidSymbols.has(getSymbol(params))),
           },
-          buildPair,
+          getSymbol,
           'subscribe_market_data',
           'unsubscribe_market_data',
         ),
     },
   })
 
-export const buildPair = (params: { base: string; quote: string }) =>
-  `${baseToUpperCase(params.base)}/${params.quote.toUpperCase()}`
+// Support both {base: "Equity:US:AAPL/USD"} and {base: "Equity:US:AAPL", quote: "USD"}
+export const getSymbol = (params: { base: string; quote: string }) =>
+  params.base.includes('/')
+    ? symbolToUpperCase(params.base)
+    : `${symbolToUpperCase(params.base)}/${params.quote.toUpperCase()}`
 
 // "Index:kr:kospi200" -> "Index:KR:KOSPI200"
-export const baseToUpperCase = (base?: string) => base?.replace(/:.*/, (s) => s.toUpperCase()) || ''
-
-// "Equity:us:aapl/usd" -> { base: "Equity:US:AAPL", quote: "USD" }
-const splitPair = (pair: string) => {
-  const [base, ...rest] = pair.split('/')
-  return { base: baseToUpperCase(base), quote: rest.join('/').toUpperCase() }
-}
+const symbolToUpperCase = (base?: string) => base?.replace(/:.*/, (s) => s.toUpperCase()) || ''
 
 const handleValueFrames = (params: { base: string; quote: string }, message: WSResponse) => {
   const value = getPrice(message.v)
@@ -124,7 +121,7 @@ const handleValueFrames = (params: { base: string; quote: string }, message: WSR
     return
   }
 
-  invalidPairs.delete(buildPair(params))
+  invalidSymbols.delete(getSymbol(params))
   return [
     {
       params: { ...params, requireVolume: true },
@@ -206,7 +203,7 @@ const handleQuoteFrames = (params: { base: string; quote: string }, message: WSR
     ...timestamps,
   }
 
-  invalidPairs.delete(buildPair(params))
+  invalidSymbols.delete(getSymbol(params))
   return [
     {
       params: { ...params, requireVolume: false },
