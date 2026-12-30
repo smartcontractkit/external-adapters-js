@@ -126,10 +126,24 @@ describe('Price Endpoint', () => {
     expect(response.json()).toMatchSnapshot()
   })
 
-  it('XAG/USD should return result only', async () => {
+  it('XAG/USD should return bid, mid and ask in data', async () => {
     await testAdapter.request({ base: 'XAG', quote: 'USD' })
     await testAdapter.waitForCache(1)
     const response = await testAdapter.request({ base: 'XAG', quote: 'USD' })
+    expect(response.statusCode).toBe(200)
+    expect(response.json().data).toEqual({
+      result: 42.5,
+      bid: 42.4,
+      mid: 42.5,
+      ask: 42.6,
+    })
+    expect(response.json()).toMatchSnapshot()
+  })
+
+  it('XAG/USD without a bid should return result only', async () => {
+    await testAdapter.request({ base: 'XAG', quote: 'USD', tpSource: 'LDN' })
+    await testAdapter.waitForCache(1)
+    const response = await testAdapter.request({ base: 'XAG', quote: 'USD', tpSource: 'LDN' })
     expect(response.statusCode).toBe(200)
     expect(response.json().data).toEqual({ result: 42.5 })
     expect(response.json().data).not.toHaveProperty('bid')
