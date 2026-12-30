@@ -96,7 +96,8 @@ describe('crypto-lwba websocket', () => {
 
   describe('invariant violation handling', () => {
     it('handles a violation payload from the stream', async () => {
-      // advance the fake clock so the mocked server pushes the next message
+      // advance the fake clock so the mocked server pushes the next message.
+      // The framework rejects it on the cache write, and an error does not replace a cached value.
       testAdapter.clock.tick(1000)
       const response = await testAdapter.request(requestPayload)
       expect(response.json()).toMatchSnapshot()
