@@ -2,6 +2,8 @@
 
 ![v3](https://img.shields.io/badge/framework%20version-v3-blueviolet)
 
+**NOTE: This adapter is deprecated and should not be used.**
+
 ## Environment Variables
 
 | Required? |          Name          |                                        Description                                        |  Type  |             Options             |  Default  |
