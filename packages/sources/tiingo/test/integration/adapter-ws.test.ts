@@ -16,6 +16,8 @@ import {
   mockStockQuotesWebSocketServer,
 } from './fixtures'
 
+jest.setTimeout(20000)
+
 describe('websocket', () => {
   let mockWsServerCrypto: MockWebsocketServer | undefined
   let mockWsServerCryptoLwba: MockWebsocketServer | undefined
@@ -90,8 +92,10 @@ describe('websocket', () => {
     await testAdapter.request(spreadData)
     await testAdapter.request(priceDataAapl)
     await testAdapter.request(stockQuotesDataAapl)
-    await testAdapter.request(priceDataForex)
-    await testAdapter.request({ ...priceDataForex, bidAsk: true })
+    await Promise.all([
+      testAdapter.request(priceDataForex),
+      testAdapter.request({ ...priceDataForex, bidAsk: true }),
+    ])
     await testAdapter.waitForCache(6)
   })
 

@@ -1,9 +1,9 @@
-import { mockResponseSuccess } from './fixtures'
 import {
   TestAdapter,
   setEnvVariables,
 } from '@chainlink/external-adapter-framework/util/testing-utils'
 import * as nock from 'nock'
+import { mockResponseSuccess } from './fixtures'
 
 describe('execute http', () => {
   let spy: jest.SpyInstance
@@ -125,6 +125,18 @@ describe('execute http', () => {
       const response = await testAdapter.request(data)
       expect(response.statusCode).toBe(200)
       expect(response.json()).toMatchSnapshot()
+    })
+
+    it('should reject bidAsk on the rest transport', async () => {
+      const response = await testAdapter.request({
+        endpoint: 'forex',
+        base: 'gbp',
+        quote: 'usd',
+        transport: 'rest',
+        bidAsk: true,
+      })
+      expect(response.statusCode).toBe(400)
+      expect(response.body).toContain('does not support bidAsk')
     })
   })
 
