@@ -124,7 +124,7 @@ describe('websocket', () => {
 
     it('should return error (LWBA violation)', async () => {
       const response = await testAdapter.request(dataLwbaInvariantViolation)
-      expect(response.statusCode).toEqual(500)
+      expect(response.statusCode).toEqual(502)
       expect(response.json()).toMatchSnapshot()
     })
   })
