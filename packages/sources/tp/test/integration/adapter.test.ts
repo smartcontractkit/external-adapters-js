@@ -38,7 +38,8 @@ describe('Price Endpoint', () => {
 
     // Send initial request to start background execute and wait for cache to be filled with results
     await testAdapter.request(data)
-    await testAdapter.waitForCache()
+    await testAdapter.request({ ...data, bidAsk: true })
+    await testAdapter.waitForCache(2)
   })
 
   afterAll(async () => {
@@ -51,6 +52,17 @@ describe('Price Endpoint', () => {
   it('should return price', async () => {
     const response = await testAdapter.request({ base: 'EUR', quote: 'USD' })
     expect(response.json()).toMatchSnapshot()
+  })
+
+  it('should return bid/ask/mid when bidAsk is requested', async () => {
+    const response = await testAdapter.request({ base: 'EUR', quote: 'USD', bidAsk: true })
+    expect(response.statusCode).toBe(200)
+    expect(response.json().data).toEqual({
+      result: 1.0539,
+      bid: 1.0538,
+      mid: 1.0539,
+      ask: 1.054,
+    })
   })
 
   it('should return price for inverse pair', async () => {

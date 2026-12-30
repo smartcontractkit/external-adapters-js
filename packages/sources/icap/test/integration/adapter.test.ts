@@ -53,6 +53,7 @@ describe('Price Endpoint', () => {
 
     // Send initial request to start background execute
     await req.post('/').send({ data: { base: 'JPY', quote: 'USD' } })
+    await req.post('/').send({ data: { base: 'EUR', quote: 'USD', bidAsk: true } })
     await sleep(5000)
   })
 
@@ -76,6 +77,17 @@ describe('Price Endpoint', () => {
   it('should return price', async () => {
     const response = await makeRequest({ data: { base: 'EUR', quote: 'USD' } })
     expect(response.body).toMatchSnapshot()
+  }, 30000)
+
+  it('should return bid/ask/mid when bidAsk is requested', async () => {
+    const response = await makeRequest({ data: { base: 'EUR', quote: 'USD', bidAsk: true } })
+    expect(response.status).toBe(200)
+    expect(response.body.data).toEqual({
+      result: 1.0539,
+      bid: 1.0538,
+      mid: 1.0539,
+      ask: 1.054,
+    })
   }, 30000)
 
   it('should return price for inverse pair', async () => {

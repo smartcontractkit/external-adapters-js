@@ -31,6 +31,43 @@ export type WsTransportTypes = BaseEndpointTypes & {
 
 const isNum = (i: number | undefined) => typeof i === 'number'
 
+export type PriceFields = {
+  result: number
+  data: { result: number; bid: number; mid: number; ask: number }
+}
+
+/**
+ * Builds the price endpoint response from a TP/ICAP `fvs` quote.
+ * Mid-only updates synthesize bid=ask=mid so bidAsk variants stay cacheable.
+ */
+export const buildPriceFields = (fvs: WsMessage['fvs']): PriceFields | undefined => {
+  if (!fvs) {
+    return undefined
+  }
+
+  const { ASK, BID, MID_PRICE } = fvs
+  if (!isNum(MID_PRICE) && !(isNum(BID) && isNum(ASK))) {
+    return undefined
+  }
+
+  const result = isNum(MID_PRICE)
+    ? MID_PRICE
+    : new Decimal(ASK as number)
+        .add(BID as number)
+        .div(2)
+        .toNumber()
+
+  return {
+    result,
+    data: {
+      result,
+      bid: isNum(BID) ? BID : result,
+      mid: result,
+      ask: isNum(ASK) ? ASK : result,
+    },
+  }
+}
+
 let providerDataStreamEstablishedUnixMs: number
 
 /*
@@ -120,26 +157,16 @@ export const generateTransport = () => {
           return []
         }
 
-        const { ASK, BID, MID_PRICE } = fvs
-
-        if (!isNum(MID_PRICE) && !(isNum(BID) && isNum(ASK))) {
+        const priceFields = buildPriceFields(fvs)
+        if (!priceFields) {
           const errorMessage = '`sub` message did not include required price fields'
           logger.debug({ errorMessage, message })
           return []
         }
 
-        const result =
-          MID_PRICE ||
-          new Decimal(ASK as number)
-            .add(BID as number)
-            .div(2)
-            .toNumber()
-
         const response = {
-          result,
-          data: {
-            result,
-          },
+          result: priceFields.result,
+          data: priceFields.data,
           timestamps: {
             providerDataReceivedUnixMs,
             providerDataStreamEstablishedUnixMs,
@@ -178,6 +205,8 @@ export const generateTransport = () => {
       },
     },
   })
+  tpTransport.supportsInversion = true
+  tpTransport.supportsBidAsk = true
   return tpTransport
 }
 

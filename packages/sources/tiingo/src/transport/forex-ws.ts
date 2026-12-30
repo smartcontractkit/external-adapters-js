@@ -7,12 +7,14 @@ const logger = makeLogger('TiingoWebsocketReverseMappingTransport')
 interface Message {
   service: string
   messageType: string
-  data: [string, string, string, string, string, number]
+  data: [string, string, string, number, number, number, number, number]
 }
 
 const tickerIndex = 1
 const dateIndex = 2
+const bidIndex = 4
 const priceIndex = 5
+const askIndex = 7
 
 export type WsTransportTypes = BaseEndpointTypes & {
   Provider: {
@@ -54,6 +56,9 @@ export const wsTransport: TiingoWebsocketReverseMappingTransport<WsTransportType
             response: {
               data: {
                 result: message.data[priceIndex],
+                bid: message.data[bidIndex],
+                mid: message.data[priceIndex],
+                ask: message.data[askIndex],
               },
               result: message.data[priceIndex],
               timestamps: {
@@ -82,3 +87,7 @@ export const wsTransport: TiingoWebsocketReverseMappingTransport<WsTransportType
       },
     },
   })
+
+// FX quotes carry bid/mid/ask; cache-write inversion and bidAsk variants need the capability flags.
+wsTransport.supportsInversion = true
+wsTransport.supportsBidAsk = true
