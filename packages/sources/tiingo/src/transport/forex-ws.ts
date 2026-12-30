@@ -1,3 +1,7 @@
+import {
+  LwbaResponseDataFields,
+  validateLwbaResponse,
+} from '@chainlink/external-adapter-framework/adapter'
 import { makeLogger } from '@chainlink/external-adapter-framework/util'
 import { BaseEndpointTypes } from '../endpoint/forex'
 import { TiingoWebsocketReverseMappingTransport, wsMessageContent, wsSelectUrl } from './utils'
@@ -20,25 +24,30 @@ const isPositiveFiniteNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value > 0
 
 // Bid, mid and ask are only exposed for XAU/USD and XAG/USD, and only when the quote is internally consistent.
-export const buildQuoteFields = (
+// The framework inverts only `result` for an inverse include, so includes.json must have no inverse entry for these pairs.
+const buildQuoteFields = (
   base: string,
   quote: string,
   bid: unknown,
   mid: unknown,
   ask: unknown,
-): { bid: number; mid: number; ask: number } | undefined => {
+): Partial<LwbaResponseDataFields['Data']> => {
   if (!['XAU', 'XAG'].includes(base.toUpperCase()) || quote.toUpperCase() !== 'USD') {
-    return undefined
+    return {}
   }
+  // The framework check accepts a negative or infinite number, so each value is checked first
   if (
     !isPositiveFiniteNumber(bid) ||
     !isPositiveFiniteNumber(mid) ||
-    !isPositiveFiniteNumber(ask)
+    !isPositiveFiniteNumber(ask) ||
+    validateLwbaResponse(bid, mid, ask) !== ''
   ) {
-    return undefined
-  }
-  if (!(bid <= mid && mid <= ask)) {
-    return undefined
+    logger.debug({
+      msg: 'Omitting bid, mid and ask: the quote is incomplete or inconsistent',
+      base,
+      quote,
+    })
+    return {}
   }
   return { bid, mid, ask }
 }
@@ -83,13 +92,13 @@ export const wsTransport: TiingoWebsocketReverseMappingTransport<WsTransportType
             response: {
               data: {
                 result: message.data[priceIndex],
-                ...(buildQuoteFields(
+                ...buildQuoteFields(
                   pair.base,
                   pair.quote,
                   message.data[bidIndex],
                   message.data[priceIndex],
                   message.data[askIndex],
-                ) ?? {}),
+                ),
               },
               result: message.data[priceIndex],
               timestamps: {

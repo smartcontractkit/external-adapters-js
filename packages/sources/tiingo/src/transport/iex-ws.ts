@@ -26,7 +26,7 @@ we update the TTL of cache entries that EA is requested to provide a price durin
 */
 const updateTTL = async (transport: TiingoWebsocketTransport<WsTransportTypes>, ttl: number) => {
   const params = await transport.subscriptionSet.getAll()
-  transport.responseCache.writeTTL(transport.name, params, ttl)
+  await transport.responseCache.writeTTL(transport.name, params, ttl)
 }
 
 export const wsTransport: TiingoWebsocketTransport<WsTransportTypes> =
@@ -50,7 +50,7 @@ export const wsTransport: TiingoWebsocketTransport<WsTransportTypes> =
         // Check for a heartbeat message, refresh the TTLs of all requested entries in the cache
         if (message.messageType === 'H') {
           wsTransport.lastMessageReceivedAt = Date.now()
-          updateTTL(wsTransport, context.adapterSettings.CACHE_MAX_AGE)
+          void updateTTL(wsTransport, context.adapterSettings.CACHE_MAX_AGE)
           return []
         }
 

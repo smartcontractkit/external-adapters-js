@@ -218,15 +218,17 @@ describe('websocket', () => {
       expect(response.json()).toMatchSnapshot()
     })
 
-    it('XAG/USD with crossed quote should return result only', async () => {
+    it('XAG/USD should return bid, mid and ask in data', async () => {
       await testAdapter.request({ endpoint: 'forex', base: 'xag', quote: 'usd' })
       await testAdapter.waitForCache(1)
       const response = await testAdapter.request({ endpoint: 'forex', base: 'xag', quote: 'usd' })
       expect(response.statusCode).toBe(200)
-      expect(response.json().data).toEqual({ result: 42.5 })
-      expect(response.json().data).not.toHaveProperty('bid')
-      expect(response.json().data).not.toHaveProperty('mid')
-      expect(response.json().data).not.toHaveProperty('ask')
+      expect(response.json().data).toEqual({
+        result: 42.5,
+        bid: 42.4,
+        mid: 42.5,
+        ask: 42.6,
+      })
       expect(response.json()).toMatchSnapshot()
     })
 

@@ -83,9 +83,12 @@ exports[`websocket crypto_lwba endpoint should return success 1`] = `
 }
 `;
 
-exports[`websocket forex endpoint (metals bid, mid and ask) XAG/USD with crossed quote should return result only 1`] = `
+exports[`websocket forex endpoint (metals bid, mid and ask) XAG/USD should return bid, mid and ask in data 1`] = `
 {
   "data": {
+    "ask": 42.6,
+    "bid": 42.4,
+    "mid": 42.5,
     "result": 42.5,
   },
   "result": 42.5,

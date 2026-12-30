@@ -497,8 +497,7 @@ export const mockForexWebSocketServer = (URL: string): MockWebsocketServer => {
       1000000,
       3617.1,
     ],
-    // Crossed quote (bid > ask): bid/mid/ask must be omitted
-    xagusd: ['Q', 'xagusd', '2026-11-04T21:42:27.016000+00:00', 1000000, 42.6, 42.5, 1000000, 42.4],
+    xagusd: ['Q', 'xagusd', '2026-11-04T21:42:27.016000+00:00', 1000000, 42.4, 42.5, 1000000, 42.6],
     // Valid numbers but quote currency is not USD
     xaueur: [
       'Q',

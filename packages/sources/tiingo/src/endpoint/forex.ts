@@ -1,8 +1,10 @@
 import {
   ForexPriceEndpoint,
+  LwbaResponseDataFields,
   priceEndpointInputParametersDefinition,
 } from '@chainlink/external-adapter-framework/adapter'
 import { TransportRoutes } from '@chainlink/external-adapter-framework/transports'
+import { SingleNumberResultResponse } from '@chainlink/external-adapter-framework/util'
 import { InputParameters } from '@chainlink/external-adapter-framework/validation'
 import { config } from '../config'
 import overrides from '../config/overrides.json'
@@ -20,9 +22,8 @@ const inputParameters = new InputParameters(priceEndpointInputParametersDefiniti
 export type BaseEndpointTypes = {
   Parameters: typeof inputParameters.definition
   Settings: typeof config.settings
-  Response: {
-    Result: number
-    Data: { result: number; bid?: number; mid?: number; ask?: number }
+  Response: SingleNumberResultResponse & {
+    Data: Partial<LwbaResponseDataFields['Data']>
   }
 }
 
