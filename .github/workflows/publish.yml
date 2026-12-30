@@ -151,3 +151,30 @@ jobs:
                 body
               });
             }
+
+  # Tells deploy-dispatcher (Mr. PRIB) which adapters this run published.
+  dispatch-release-fanout:
+    name: Dispatch release fan-out
+    needs: [calculate-changes, publish-adapter-images]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Build image list
+        id: images
+        env:
+          ADAPTER_LIST: ${{ needs.calculate-changes.outputs.adapter-list }}
+        run: |
+          {
+            echo 'images<<EOF'
+            jq -r '.adapter[] | "\(.shortName)=\(.version)"' <<<"$ADAPTER_LIST"
+            echo EOF
+          } >> "$GITHUB_OUTPUT"
+      - name: Dispatch release fan-out
+        uses: smartcontractkit/.github/actions/dispatch-release-fanout@dispatch-release-fanout/v1
+        with:
+          gati-profile: ${{ secrets.GATI_PROFILE_IMAGE_BUMP_HUB }}
+          hub-repo: ${{ secrets.REPO_IMAGE_BUMP_HUB }}
+          audience: ${{ secrets.OIDC_AUDIENCE_IMAGE_BUMP_HUB }}
+          images: ${{ steps.images.outputs.images }}
