@@ -31,6 +31,33 @@ export type WsTransportTypes = BaseEndpointTypes & {
 
 const isNum = (i: number | undefined) => typeof i === 'number'
 
+const isPositiveFiniteNumber = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0
+
+// Bid, mid and ask are only exposed for XAU/USD and XAG/USD, and only when the quote is internally consistent.
+export const buildQuoteFields = (
+  base: string,
+  quote: string,
+  bid: unknown,
+  mid: unknown,
+  ask: unknown,
+): { bid: number; mid: number; ask: number } | undefined => {
+  if (!['XAU', 'XAG'].includes(base.toUpperCase()) || quote.toUpperCase() !== 'USD') {
+    return undefined
+  }
+  if (
+    !isPositiveFiniteNumber(bid) ||
+    !isPositiveFiniteNumber(mid) ||
+    !isPositiveFiniteNumber(ask)
+  ) {
+    return undefined
+  }
+  if (!(bid <= mid && mid <= ask)) {
+    return undefined
+  }
+  return { bid, mid, ask }
+}
+
 let providerDataStreamEstablishedUnixMs: number
 
 /*
@@ -139,6 +166,7 @@ export const generateTransport = () => {
           result,
           data: {
             result,
+            ...(buildQuoteFields(ticker.base, ticker.quote, BID, result, ASK) ?? {}),
           },
           timestamps: {
             providerDataReceivedUnixMs,

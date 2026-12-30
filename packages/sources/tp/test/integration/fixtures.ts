@@ -23,6 +23,57 @@ export const mockPriceResponse = {
   },
 }
 
+export const mockXauUsdPriceResponse = {
+  msg: 'sub',
+  pro: 'OMM',
+  rec: 'CESPTXAUUSDSPT:GBL.BIL.QTE.RTM!TP',
+  sta: 1,
+  img: 1,
+  fvs: {
+    ASK: 3617.1,
+    BID: 3616.5,
+    ACTIV_DATE: '2023-03-08',
+    TIMACT: '02:31:00',
+    CCY1: 'XAU',
+    MID_PRICE: 3616.8,
+    CCY2: 'USD',
+  },
+}
+
+// No BID field: bid/mid/ask must be omitted for this response
+export const mockXagUsdPriceResponse = {
+  msg: 'sub',
+  pro: 'OMM',
+  rec: 'CESPTXAGUSDSPT:GBL.BIL.QTE.RTM!TP',
+  sta: 1,
+  img: 1,
+  fvs: {
+    ASK: 42.6,
+    ACTIV_DATE: '2023-03-08',
+    TIMACT: '02:31:00',
+    CCY1: 'XAG',
+    MID_PRICE: 42.5,
+    CCY2: 'USD',
+  },
+}
+
+export const mockXauEurPriceResponse = {
+  msg: 'sub',
+  pro: 'OMM',
+  rec: 'CESPTXAUEURSPT:GBL.BIL.QTE.RTM!TP',
+  sta: 1,
+  img: 1,
+  fvs: {
+    ASK: 3390.9,
+    BID: 3390.1,
+    ACTIV_DATE: '2023-03-08',
+    TIMACT: '02:31:00',
+    CCY1: 'XAU',
+    MID_PRICE: 3390.5,
+    CCY2: 'EUR',
+  },
+}
+
 export const mockSeparateSourcePriceResponse = {
   msg: 'sub',
   pro: 'OMM',
@@ -142,6 +193,9 @@ export const mockPriceWebSocketServer = (URL: string): MockWebsocketServer => {
       socket.send(JSON.stringify(mockICPriceResponse))
       socket.send(JSON.stringify(mockSeparateSourcePriceResponse))
       socket.send(JSON.stringify(mockWTIPriceResponse))
+      socket.send(JSON.stringify(mockXauUsdPriceResponse))
+      socket.send(JSON.stringify(mockXagUsdPriceResponse))
+      socket.send(JSON.stringify(mockXauEurPriceResponse))
       setTimeout(() => {
         socket.send(JSON.stringify(mockHeartbeatResponse))
       }, 10000)

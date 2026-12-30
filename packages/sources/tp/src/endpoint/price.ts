@@ -3,7 +3,6 @@ import {
   priceEndpointInputParametersDefinition,
   PriceEndpointInputParametersDefinition,
 } from '@chainlink/external-adapter-framework/adapter'
-import { SingleNumberResultResponse } from '@chainlink/external-adapter-framework/util'
 import { config } from '../config'
 import { WebsocketTransportGenerics } from '@chainlink/external-adapter-framework/transports'
 import { InputParameters } from '@chainlink/external-adapter-framework/validation'
@@ -16,7 +15,10 @@ export type QueryParams = {
 
 export type BaseEndpointTypes = WebsocketTransportGenerics & {
   Parameters: typeof inputParameters.definition
-  Response: SingleNumberResultResponse
+  Response: {
+    Result: number
+    Data: { result: number; bid?: number; mid?: number; ask?: number }
+  }
   Settings: typeof config.settings
 }
 

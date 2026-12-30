@@ -112,6 +112,44 @@ describe('Price Endpoint', () => {
     expect(response.json()).toMatchSnapshot()
   })
 
+  it('XAU/USD should return bid, mid and ask in data', async () => {
+    await testAdapter.request({ base: 'XAU', quote: 'USD' })
+    await testAdapter.waitForCache(1)
+    const response = await testAdapter.request({ base: 'XAU', quote: 'USD' })
+    expect(response.statusCode).toBe(200)
+    expect(response.json().data).toEqual({
+      result: 3616.8,
+      bid: 3616.5,
+      mid: 3616.8,
+      ask: 3617.1,
+    })
+    expect(response.json()).toMatchSnapshot()
+  })
+
+  it('XAG/USD should return result only', async () => {
+    await testAdapter.request({ base: 'XAG', quote: 'USD' })
+    await testAdapter.waitForCache(1)
+    const response = await testAdapter.request({ base: 'XAG', quote: 'USD' })
+    expect(response.statusCode).toBe(200)
+    expect(response.json().data).toEqual({ result: 42.5 })
+    expect(response.json().data).not.toHaveProperty('bid')
+    expect(response.json().data).not.toHaveProperty('mid')
+    expect(response.json().data).not.toHaveProperty('ask')
+    expect(response.json()).toMatchSnapshot()
+  })
+
+  it('XAU/EUR should return result only', async () => {
+    await testAdapter.request({ base: 'XAU', quote: 'EUR' })
+    await testAdapter.waitForCache(1)
+    const response = await testAdapter.request({ base: 'XAU', quote: 'EUR' })
+    expect(response.statusCode).toBe(200)
+    expect(response.json().data).toEqual({ result: 3390.5 })
+    expect(response.json().data).not.toHaveProperty('bid')
+    expect(response.json().data).not.toHaveProperty('mid')
+    expect(response.json().data).not.toHaveProperty('ask')
+    expect(response.json()).toMatchSnapshot()
+  })
+
   it('should update the ttl after heartbeat is received', async () => {
     // The cache tll is 90 seconds. Mocked heartbeat message is sent after 10s after connection which should
     // update the ttl and therefore after 91 seconds (from the initial message) we can access the asset
