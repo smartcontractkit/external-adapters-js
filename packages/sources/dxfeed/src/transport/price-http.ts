@@ -101,6 +101,15 @@ export function buildDxFeedHttpTransport(): HttpTransport<HttpTransportTypes> {
             },
           }
         }
+        if (!Number.isFinite(result) || result <= 0) {
+          return {
+            ...entry,
+            response: {
+              statusCode: 502,
+              errorMessage: 'Price is invalid.',
+            },
+          }
+        }
         return {
           ...entry,
           response: {

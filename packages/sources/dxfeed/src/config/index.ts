@@ -15,7 +15,7 @@ export const config = new AdapterConfig({
     sensitive: true,
   },
   WS_API_ENDPOINT: {
-    description: 'The websocket url for dxfeed including username and password',
+    description: 'The dxLink websocket url for dxfeed.',
     type: 'string',
     sensitive: true,
   },
