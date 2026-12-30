@@ -1,5 +1,6 @@
 import {
   ForexPriceEndpoint,
+  LwbaResponseDataFields,
   priceEndpointInputParametersDefinition,
 } from '@chainlink/external-adapter-framework/adapter'
 import { TransportRoutes } from '@chainlink/external-adapter-framework/transports'
@@ -21,7 +22,9 @@ const inputParameters = new InputParameters(priceEndpointInputParametersDefiniti
 export type BaseEndpointTypes = {
   Parameters: typeof inputParameters.definition
   Settings: typeof config.settings
-  Response: SingleNumberResultResponse
+  Response: SingleNumberResultResponse & {
+    Data: Partial<LwbaResponseDataFields['Data']>
+  }
 }
 
 export const endpoint = new ForexPriceEndpoint({

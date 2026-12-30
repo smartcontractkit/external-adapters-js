@@ -201,4 +201,47 @@ describe('websocket', () => {
       expect(response.json()).toMatchSnapshot()
     })
   })
+
+  // Kept last: these advance the fake clock, which earlier tests depend on
+  describe('forex endpoint (metals bid, mid and ask)', () => {
+    it('XAU/USD should return bid, mid and ask in data', async () => {
+      await testAdapter.request({ endpoint: 'forex', base: 'xau', quote: 'usd' })
+      await testAdapter.waitForCache(1)
+      const response = await testAdapter.request({ endpoint: 'forex', base: 'xau', quote: 'usd' })
+      expect(response.statusCode).toBe(200)
+      expect(response.json().data).toEqual({
+        result: 3616.8,
+        bid: 3616.5,
+        mid: 3616.8,
+        ask: 3617.1,
+      })
+      expect(response.json()).toMatchSnapshot()
+    })
+
+    it('XAG/USD should return bid, mid and ask in data', async () => {
+      await testAdapter.request({ endpoint: 'forex', base: 'xag', quote: 'usd' })
+      await testAdapter.waitForCache(1)
+      const response = await testAdapter.request({ endpoint: 'forex', base: 'xag', quote: 'usd' })
+      expect(response.statusCode).toBe(200)
+      expect(response.json().data).toEqual({
+        result: 42.5,
+        bid: 42.4,
+        mid: 42.5,
+        ask: 42.6,
+      })
+      expect(response.json()).toMatchSnapshot()
+    })
+
+    it('XAU/EUR should return result only', async () => {
+      await testAdapter.request({ endpoint: 'forex', base: 'xau', quote: 'eur' })
+      await testAdapter.waitForCache(1)
+      const response = await testAdapter.request({ endpoint: 'forex', base: 'xau', quote: 'eur' })
+      expect(response.statusCode).toBe(200)
+      expect(response.json().data).toEqual({ result: 3390.5 })
+      expect(response.json().data).not.toHaveProperty('bid')
+      expect(response.json().data).not.toHaveProperty('mid')
+      expect(response.json().data).not.toHaveProperty('ask')
+      expect(response.json()).toMatchSnapshot()
+    })
+  })
 })

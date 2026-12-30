@@ -487,6 +487,28 @@ export const mockForexWebSocketServer = (URL: string): MockWebsocketServer => {
       1000000,
       53474.97,
     ],
+    xauusd: [
+      'Q',
+      'xauusd',
+      '2026-11-04T21:42:27.016000+00:00',
+      1000000,
+      3616.5,
+      3616.8,
+      1000000,
+      3617.1,
+    ],
+    xagusd: ['Q', 'xagusd', '2026-11-04T21:42:27.016000+00:00', 1000000, 42.4, 42.5, 1000000, 42.6],
+    // Valid numbers but quote currency is not USD
+    xaueur: [
+      'Q',
+      'xaueur',
+      '2026-11-04T21:42:27.016000+00:00',
+      1000000,
+      3390.1,
+      3390.5,
+      1000000,
+      3390.9,
+    ],
   }
   const mockWsServer = new MockWebsocketServer(URL, { mock: false })
   mockWsServer.on('connection', (socket) => {
