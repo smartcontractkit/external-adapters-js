@@ -57,3 +57,13 @@ export const getFinId = (market: Market, type: MarketType) => {
 
 export const isMarket = (v: string): v is Market =>
   Object.prototype.hasOwnProperty.call(marketToFinId, v)
+
+export const isValidTimezone = (timezone: string): boolean => {
+  if (!timezone || typeof timezone !== 'string') return false
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: timezone }).format()
+    return true
+  } catch {
+    return false
+  }
+}

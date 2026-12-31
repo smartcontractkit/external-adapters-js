@@ -7,7 +7,11 @@ import { InputParameters } from '@chainlink/external-adapter-framework/validatio
 
 import { config } from '../config'
 import { transport } from '../transport/market-session'
-import { markets } from '../transport/utils'
+import { isValidTimezone, markets } from '../transport/utils'
+import {
+  AdapterError,
+  AdapterInputError,
+} from '@chainlink/external-adapter-framework/validation/error'
 
 const inputParameters = new InputParameters({
   market: {
@@ -55,4 +59,14 @@ export const marketSessionEndpoint = new AdapterEndpoint({
       return req
     },
   ],
+  customInputValidation: (req): AdapterError | undefined => {
+    const { timezone } = req.requestContext.data
+    if (!isValidTimezone(timezone)) {
+      throw new AdapterInputError({
+        statusCode: 400,
+        message: `Invalid IANA timezone: ${timezone}`,
+      })
+    }
+    return
+  },
 })

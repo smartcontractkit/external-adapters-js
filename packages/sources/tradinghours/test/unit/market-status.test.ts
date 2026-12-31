@@ -15,7 +15,7 @@ import {
 } from '@chainlink/external-adapter-framework/adapter'
 import { isWeekendNow } from '@chainlink/external-adapter-framework/validation/market-status'
 
-import { parseMarketStatus } from '../../src/transport/market-status'
+import { parseMarketStatus, transport } from '../../src/transport/market-status'
 
 describe('parseMarketStatus', () => {
   beforeEach(() => {
@@ -133,5 +133,23 @@ describe('parseMarketStatus', () => {
         string: 'WEEKEND',
       })
     })
+  })
+})
+
+describe('market-status parseResponse', () => {
+  it('returns a 502 response when the requested fin_id is missing', () => {
+    const param = {
+      market: 'forex',
+      type: 'regular' as const,
+      weekend: '520-020:America/New_York',
+      force245MarketStatus: false,
+    }
+    const results = (transport as any).config.parseResponse([param], {
+      data: { data: {} },
+    })
+    expect(results).toHaveLength(1)
+    expect(results[0].params).toEqual(param)
+    expect(results[0].response.statusCode).toBe(502)
+    expect(results[0].response.errorMessage).toContain('US.CHNLNK.FX')
   })
 })

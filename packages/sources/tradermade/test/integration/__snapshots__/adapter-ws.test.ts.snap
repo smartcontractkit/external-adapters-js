@@ -10,6 +10,7 @@ exports[`websocket forex endpoint should return success 1`] = `
   "timestamps": {
     "providerDataReceivedUnixMs": 1018,
     "providerDataStreamEstablishedUnixMs": 1010,
+    "providerIndicatedTimeUnixMs": 1646073761745,
   },
 }
 `;

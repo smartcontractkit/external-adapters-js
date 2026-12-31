@@ -47,7 +47,7 @@ export const constructEntry = <T extends typeof inputParameters.validated>(
   params: T[],
 ) => {
   return params.map((param) => {
-    const entry = res.quotes[0]
+    const entry = res?.quotes?.[0]
     if (!entry) {
       const errorMessage = `Tradermade provided no data for ${param.base}/${param.quote}`
       logger.info(errorMessage)
@@ -68,7 +68,18 @@ export const constructEntry = <T extends typeof inputParameters.validated>(
           statusCode: 502,
         },
       }
+    } else if (!Number.isFinite(entry.mid)) {
+      const errorMessage = `Tradermade returned non-numeric mid for ${param.base}/${param.quote}`
+      logger.info(errorMessage)
+      return {
+        params: param,
+        response: {
+          errorMessage,
+          statusCode: 502,
+        },
+      }
     } else {
+      const providerTimestamp = Number(res.timestamp)
       return {
         params: param,
         response: {
@@ -76,6 +87,9 @@ export const constructEntry = <T extends typeof inputParameters.validated>(
             result: entry.mid,
           },
           result: entry.mid,
+          timestamps: Number.isFinite(providerTimestamp)
+            ? { providerIndicatedTimeUnixMs: providerTimestamp * 1000 }
+            : undefined,
         },
       }
     }
@@ -87,11 +101,31 @@ export class TraderMadeWebsocketReverseMappingTransport extends WebsocketReverse
   string
 > {
   apiKey = ''
+  private liveRequestMapping = new Map<string, ForexRequestParams>()
+
+  override setReverseMapping(value: string, params: ForexRequestParams) {
+    this.liveRequestMapping.set(value.toUpperCase(), params)
+  }
+
+  override getReverseMapping(value: string): ForexRequestParams | undefined {
+    return this.liveRequestMapping.get(value.toUpperCase())
+  }
+
+  private deleteReverseMapping(value: string) {
+    this.liveRequestMapping.delete(value.toUpperCase())
+  }
 
   override async streamHandler(
     context: EndpointContext<WsTransportTypes>,
     subscriptions: SubscriptionDeltas<ForexRequestParams>,
   ): Promise<void> {
+    for (const stale of subscriptions.stale) {
+      this.deleteReverseMapping(`${stale.base}${stale.quote}`)
+    }
+    if (subscriptions.desired.length === 0) {
+      this.liveRequestMapping.clear()
+    }
+
     if (
       this.wsConnection &&
       !this.connectionClosed() &&
@@ -112,16 +146,11 @@ export class TraderMadeWebsocketReverseMappingTransport extends WebsocketReverse
 
   override async sendMessages(
     _context: EndpointContext<WsTransportTypes>,
-    subscribes: ForexRequestParams[],
-    unsubscribes: unknown[],
+    messages: unknown[],
   ): Promise<void> {
     // Send a single message containing the entire set of subscribed symbols rather than
     // one message per symbol.
-
-    if (unsubscribes.length) {
-      // We explicitly set subscriptions.stale to empty.
-      logger.warn(`unexpected unsubscribes: ${JSON.stringify(unsubscribes)}`)
-    }
+    const subscribes = messages as ForexRequestParams[]
 
     if (!subscribes.length) {
       // No symbols to subscribe to

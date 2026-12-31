@@ -111,11 +111,20 @@ const transportConfig: HttpTransportConfig<HttpTransportTypes> = {
           }
         }
 
-        data[id] = {
-          level: parseFloat(seriesData.value),
-          pct1mo: parseFloat(seriesData.calculations.pct_changes[PCT_CHANGE_1_MONTH]),
-          pct12mo: parseFloat(seriesData.calculations.pct_changes[PCT_CHANGE_12_MONTH]),
+        const level = parseFloat(seriesData.value)
+        const pct1mo = parseFloat(seriesData.calculations.pct_changes[PCT_CHANGE_1_MONTH])
+        const pct12mo = parseFloat(seriesData.calculations.pct_changes[PCT_CHANGE_12_MONTH])
+        if (![level, pct1mo, pct12mo].every(Number.isFinite)) {
+          return {
+            params: param,
+            response: {
+              errorMessage: `Invalid numeric data for ${id}`,
+              statusCode: 502,
+            },
+          }
         }
+
+        data[id] = { level, pct1mo, pct12mo }
       }
 
       return {

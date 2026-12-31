@@ -1,4 +1,4 @@
-import { getFinId, isMarket } from '../../src/transport/utils'
+import { getFinId, isMarket, isValidTimezone } from '../../src/transport/utils'
 
 describe('getFinId', () => {
   describe('type: regular', () => {
@@ -34,5 +34,17 @@ describe('isMarket', () => {
     expect(isMarket('US:NYSE')).toBe(false)
     expect(isMarket('undefined')).toBe(false)
     expect(isMarket('toString')).toBe(false)
+  })
+})
+
+describe('isValidTimezone', () => {
+  it('accepts valid IANA timezones', () => {
+    expect(isValidTimezone('America/New_York')).toBe(true)
+    expect(isValidTimezone('UTC')).toBe(true)
+  })
+
+  it('rejects invalid timezones', () => {
+    expect(isValidTimezone('Not/A_Zone')).toBe(false)
+    expect(isValidTimezone('')).toBe(false)
   })
 })

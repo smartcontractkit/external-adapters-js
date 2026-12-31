@@ -16,6 +16,31 @@ import { config } from '../../src/transport/forex-ws'
 //Since the test is directly using transport functions, we need to initialize the logger here
 LoggerFactoryProvider.set()
 
+describe('constructEntry', () => {
+  const param = { base: 'ETH', quote: 'USD' }
+  it('returns 502 for missing quotes or non-numeric mid', () => {
+    expect(forex.constructEntry({ quotes: [] } as any, [param as any])[0].response.statusCode).toBe(
+      502,
+    )
+    expect(
+      forex.constructEntry({ quotes: [{ mid: Number.NaN }] } as any, [param as any])[0].response
+        .statusCode,
+    ).toBe(502)
+  })
+
+  it('adds provider timestamp when present', () => {
+    const result = forex.constructEntry(
+      {
+        quotes: [{ mid: 1.5, base_currency: 'ETH', quote_currency: 'USD' }],
+        timestamp: 100,
+      } as any,
+      [param as any],
+    )
+    expect(result[0].response.result).toBe(1.5)
+    expect(result[0].response.timestamps).toEqual({ providerIndicatedTimeUnixMs: 100000 })
+  })
+})
+
 describe('TraderMadeWebsocketReverseMappingTransport', () => {
   const context = {
     adapterSettings: {
@@ -110,6 +135,25 @@ describe('TraderMadeWebsocketReverseMappingTransport', () => {
       expect(connClosed).toEqual(true)
       // we close the connection however since we have a new pair ('EUR/USD') we will reconnect again
       expect(transport.connectionClosed()).toEqual(false)
+    })
+
+    it('removes reverse mappings for stale subscriptions', async () => {
+      subscriptions = {
+        desired: [{ base: 'GBP', quote: 'USD' }],
+        new: [],
+        stale: [],
+      }
+      await transport.streamHandler(context, subscriptions)
+      await sleep(100)
+      expect(transport.getReverseMapping('GBPUSD')).toBeDefined()
+
+      subscriptions = {
+        desired: [],
+        new: [],
+        stale: [{ base: 'GBP', quote: 'USD' }],
+      }
+      await transport.streamHandler(context, subscriptions)
+      expect(transport.getReverseMapping('GBPUSD')).toBeUndefined()
     })
 
     it('stale connection, closes existing connection', async () => {

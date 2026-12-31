@@ -31,6 +31,7 @@ exports[`execute nav endpoint should return success - nav 1`] = `
   "timestamps": {
     "providerDataReceivedUnixMs": 978347471111,
     "providerDataRequestedUnixMs": 978347471111,
+    "providerIndicatedTimeUnixMs": 1749859200000,
   },
 }
 `;

@@ -18,6 +18,10 @@ export const config = new AdapterConfig(
   {
     envDefaultOverrides: {
       CACHE_MAX_AGE: 60 * 20 * 1000, // 20 minutes to account for slow rate limiter, max allowed without circumventing framework max
+      // 12 requests/hour means up to 5 minutes between requests. Give the
+      // background execute a buffer beyond that so it is not timed out while
+      // waiting on the rate limiter.
+      BACKGROUND_EXECUTE_TIMEOUT: 360_000, // 6 minutes
     },
   },
 )

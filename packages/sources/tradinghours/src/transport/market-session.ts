@@ -52,7 +52,17 @@ export const transport = new HttpTransport<HttpEndpointTypes>({
         return true
       })
       .map((param) => {
-        const now = TZDate.tz(param.timezone)
+        let now: TZDate
+        try {
+          now = TZDate.tz(param.timezone)
+        } catch (e) {
+          logger.warn(
+            `Invalid timezone in background param: ${
+              param.timezone
+            }; using UTC for this request (${String(e)})`,
+          )
+          now = TZDate.tz('UTC')
+        }
         return {
           params: [param],
           request: {
@@ -65,23 +75,20 @@ export const transport = new HttpTransport<HttpEndpointTypes>({
               fin_id: getFinId(param.market as Market, param.type),
               start: formatDate(now, -LOOKBACK_DAYS),
               end: formatDate(now, 1),
-              param,
             },
           },
         }
       }),
-  parseResponse: (_, res) => {
-    return [
-      {
-        params: res.config.params.param,
-        response: {
-          result: null,
-          data: {
-            result: parseMarketSession(res.data),
-          },
+  parseResponse: (params, res) => {
+    return params.map((param) => ({
+      params: param,
+      response: {
+        result: null,
+        data: {
+          result: parseMarketSession(res.data),
         },
       },
-    ]
+    }))
   },
 })
 
@@ -92,6 +99,10 @@ const POST = 'POSTTRADINGSESSION'
 const OVERNIGHT = 'OVERNIGHT'
 
 export const parseMarketSession = (data: ResponseBody) => {
+  if (!data?.data?.schedule) {
+    logger.warn('market-session response missing schedule')
+    return []
+  }
   const transitions = data.data.schedule.map((s) => {
     const type = s.phase_type.toUpperCase().replace(/[\s-]+/g, '') // All hyphens and spaces
     const name = s.phase_name.toUpperCase().replace(/[\s-]+/g, '') // All hyphens and spaces

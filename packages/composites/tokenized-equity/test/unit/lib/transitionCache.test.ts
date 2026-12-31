@@ -22,8 +22,17 @@ const REFRESHED = [{ status: 2, timeMs: 3, endTimeMs: 4 }]
 const flushBackground = () => new Promise(process.nextTick)
 
 describe('transitionCache', () => {
+  let dateNowSpy: jest.SpyInstance
+
   beforeEach(() => {
+    // Keep elapsed real time deterministic so the boundary tests below aren't sensitive to
+    // event-loop delays between the injected clock and fetch completion.
+    dateNowSpy = jest.spyOn(Date, 'now').mockReturnValue(10_000)
     clearSessionTransitionCache()
+  })
+
+  afterEach(() => {
+    dateNowSpy.mockRestore()
   })
 
   it('blocks on the initial fetch and returns a fresh entry', async () => {

@@ -67,11 +67,17 @@ export const transport = new HttpTransport<HttpEndpointTypes>({
     ]
   },
   parseResponse: (params, res) => {
-    return params.flatMap((param) => {
+    return params.map((param) => {
       const finId = getFinId(param.market as Market, param.type)
-      if (!finId || !(finId in res.data.data)) {
+      if (!res.data?.data || !finId || !(finId in res.data.data)) {
         logger.warn(`Market data not found in response: ${param.market} (fin_id=${finId})`)
-        return []
+        return {
+          params: param,
+          response: {
+            statusCode: 502,
+            errorMessage: `Market data not found in response: ${param.market} (fin_id=${finId})`,
+          },
+        }
       }
 
       const marketStatus = parseMarketStatus(
@@ -79,18 +85,16 @@ export const transport = new HttpTransport<HttpEndpointTypes>({
         res.data.data[finId].status,
         res.data.data[finId].reason,
       )
-      return [
-        {
-          params: param,
-          response: {
+      return {
+        params: param,
+        response: {
+          result: marketStatus.status,
+          data: {
             result: marketStatus.status,
-            data: {
-              result: marketStatus.status,
-              statusString: marketStatus.string,
-            },
+            statusString: marketStatus.string,
           },
         },
-      ]
+      }
     })
   },
 })

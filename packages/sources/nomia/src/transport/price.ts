@@ -118,21 +118,37 @@ export const httpTransport = new HttpTransport<HttpTransportTypes>({
       }))
     }
 
-    // Check for missing data - keep original behavior
+    // Missing data must still produce a per-param 502 response, otherwise the
+    // request waits in the cache polling loop until it times out.
     if (!beaResults.Data?.length) {
       logger.error(`No data found in response error: ${JSON.stringify(response.data)}`)
-      return []
+      return params.map((param) => ({
+        params: param,
+        response: {
+          statusCode: 502,
+          errorMessage: 'No data found in response from BEA API',
+        },
+      }))
     }
 
     return params.map((param) => {
       const t = new URLSearchParams(param.query)
-      const record = beaResults
-        .Data!.filter(
-          (d) => d.TableName === t.get('TableName') && d.LineNumber === t.get('LineNumber'),
-        )
-        .reduce((a, b) => (a.TimePeriod > b.TimePeriod ? a : b))
+      const matchingRecords = beaResults.Data!.filter(
+        (d) => d.TableName === t.get('TableName') && d.LineNumber === t.get('LineNumber'),
+      )
+      if (matchingRecords.length === 0) {
+        return {
+          params: param,
+          response: {
+            statusCode: 502,
+            errorMessage:
+              'Record not found or DataValue is empty. Please check the query parameters.',
+          },
+        }
+      }
+      const record = matchingRecords.reduce((a, b) => (a.TimePeriod > b.TimePeriod ? a : b))
 
-      if (!record || !record.DataValue) {
+      if (record.DataValue === undefined || record.DataValue === null || record.DataValue === '') {
         return {
           params: param,
           response: {
@@ -143,6 +159,15 @@ export const httpTransport = new HttpTransport<HttpTransportTypes>({
         }
       }
       const result = Number(record.DataValue.replace(/,/g, '')) // Remove commas for parsing as a number
+      if (!Number.isFinite(result)) {
+        return {
+          params: param,
+          response: {
+            statusCode: 502,
+            errorMessage: `Invalid numeric DataValue returned by BEA API: ${record.DataValue}`,
+          },
+        }
+      }
 
       return {
         params: param,
