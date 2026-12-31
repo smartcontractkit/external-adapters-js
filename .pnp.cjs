@@ -4599,7 +4599,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./packages/sources/ceffu/",\
         "packageDependencies": [\
           ["@chainlink/ceffu-adapter", "workspace:packages/sources/ceffu"],\
-          ["@chainlink/external-adapter-framework", "npm:2.16.1"],\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
           ["@types/jest", "npm:29.5.14"],\
           ["@types/node", "npm:22.14.1"],\
           ["decimal.js", "npm:10.5.0"],\
@@ -4944,7 +4944,7 @@ const RAW_RUNTIME_STATE =
         "packageDependencies": [\
           ["@bitcoinerlab/secp256k1", "npm:1.1.1"],\
           ["@chainlink/dlc-btc-por-adapter", "workspace:packages/sources/dlc-btc-por"],\
-          ["@chainlink/external-adapter-framework", "npm:2.16.1"],\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
           ["@noble/hashes", "npm:1.4.0"],\
           ["@scure/base", "npm:1.1.9"],\
           ["@scure/btc-signer", "npm:1.2.2"],\

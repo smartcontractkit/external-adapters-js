@@ -81,8 +81,13 @@ export class SolvTransport extends SubscriptionTransport<BaseEndpointTypes> {
       getUSDRate(param.btcUsdContract, this.provider),
     ])
 
-    const result =
-      BigInt(asset.sum.mul(new Decimal(10).pow(rate.decimal * 2)).toFixed(0)) / rate.value
+    if (!asset.sum.isFinite() || rate.value <= 0n) {
+      throw new AdapterError({
+        statusCode: 502,
+        message: 'Invalid SOLV reserve or USD rate data',
+      })
+    }
+    const result = asset.sum.mul(new Decimal(rate.value.toString())).toFixed(0)
 
     return {
       data: {

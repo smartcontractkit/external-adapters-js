@@ -30,6 +30,9 @@ export class DLCBTCPorTransport extends SubscriptionTransport<TransportTypes> {
   settings!: TransportTypes['Settings']
   providers: Record<string, ethers.providers.JsonRpcProvider> = {}
   dlcManagerContracts: Record<string, ethers.Contract> = {}
+  private contractKey(networkName: string, dlcContractAddress: string): string {
+    return `${networkName}:${dlcContractAddress.toLowerCase()}`
+  }
 
   async initialize(
     dependencies: TransportDependencies<TransportTypes>,
@@ -78,21 +81,25 @@ export class DLCBTCPorTransport extends SubscriptionTransport<TransportTypes> {
 
     if (!this.providers[networkName]) {
       this.providers[networkName] = new ethers.providers.JsonRpcProvider(rpcUrl, chainId)
-      this.dlcManagerContracts[networkName] = new ethers.Contract(
+    }
+    const contractKey = this.contractKey(networkName, dlcContractAddress)
+    if (!this.dlcManagerContracts[contractKey]) {
+      this.dlcManagerContracts[contractKey] = new ethers.Contract(
         dlcContractAddress,
         abi,
         this.providers[networkName],
       )
     }
+    const dlcManagerContract = this.dlcManagerContracts[contractKey]
 
     const providerDataRequestedUnixMs = Date.now()
 
     // Get funded vault data.
-    const vaultData: RawVault[] = await this.getAllFundedDLCs(networkName)
+    const vaultData: RawVault[] = await this.getAllFundedDLCs(contractKey)
 
     // Get the Attestor Public Key from the Attestor Group
     const attestorPublicKey = getDerivedPublicKey(
-      await this.dlcManagerContracts[networkName].attestorGroupPubKey(),
+      await dlcManagerContract.attestorGroupPubKey(),
       getBitcoinNetwork(this.settings.BITCOIN_NETWORK),
     )
 
@@ -125,10 +132,14 @@ export class DLCBTCPorTransport extends SubscriptionTransport<TransportTypes> {
     }
   }
 
-  async getAllFundedDLCs(networkName: string): Promise<RawVault[]> {
+  async getAllFundedDLCs(contractKey: string): Promise<RawVault[]> {
     const allVaults: RawVault[] = []
+    const contract = this.dlcManagerContracts[contractKey]
+    if (!contract) {
+      throw new Error(`DLC manager contract not initialized for ${contractKey}`)
+    }
     for (let totalFetched = 0; ; totalFetched += this.settings.EVM_RPC_BATCH_SIZE) {
-      const fetchedVaults: RawVault[] = await this.dlcManagerContracts[networkName].getAllDLCs(
+      const fetchedVaults: RawVault[] = await contract.getAllDLCs(
         totalFetched,
         totalFetched + this.settings.EVM_RPC_BATCH_SIZE,
       )
@@ -138,7 +149,7 @@ export class DLCBTCPorTransport extends SubscriptionTransport<TransportTypes> {
         break
       }
     }
-    return allVaults
+    return allVaults.filter((vault) => vault.status === 1)
   }
 
   async verifyVaultDeposit(vault: RawVault, attestorPublicKey: Buffer) {
@@ -159,7 +170,8 @@ export class DLCBTCPorTransport extends SubscriptionTransport<TransportTypes> {
     }
 
     // Check and filter transactions that have less than [settings.CONFIRMATIONS] confirmations
-    if (fundingTransaction.confirmations < this.settings.CONFIRMATIONS) {
+    const confirmations = Number(fundingTransaction.confirmations)
+    if (!Number.isFinite(confirmations) || confirmations < this.settings.CONFIRMATIONS) {
       return 0
     }
 
