@@ -52,9 +52,34 @@ class TimeoutError extends Error {}
 export class SocketIOTransport extends StreamingTransport<SocketIOTransportTypes> {
   socket?: Socket = undefined
   confirmedSubscriptions: Set<string> | undefined = new Set()
+  private lastMessageReceivedAt = 0
+  private disconnectedAt?: number
 
   constructor() {
     super()
+  }
+
+  private resetSocket(): void {
+    const socket = this.socket
+    this.socket = undefined
+    this.confirmedSubscriptions = undefined
+    this.disconnectedAt = undefined
+    if (!socket) {
+      return
+    }
+    try {
+      if (typeof socket.removeAllListeners === 'function') {
+        socket.removeAllListeners()
+      }
+      if (typeof socket.disconnect === 'function') {
+        socket.disconnect()
+      }
+      if (typeof socket.close === 'function') {
+        socket.close()
+      }
+    } catch (error) {
+      logger.warn({ msg: 'Error while resetting socket', error })
+    }
   }
 
   override async initialize(
@@ -78,27 +103,29 @@ export class SocketIOTransport extends StreamingTransport<SocketIOTransportTypes
     providerDataStreamEstablishedTime: number,
     data: ResponseSchema,
   ): Promise<void> {
-    data.forEach((row) => {
-      this.responseCache.write(this.name, [
-        {
-          params: {
-            base: row.baseSymbol,
-            quote: row.quoteSymbol,
-          },
-          response: {
-            data: {
+    await Promise.all(
+      data.map(async (row) => {
+        await this.responseCache.write(this.name, [
+          {
+            params: {
+              base: row.baseSymbol,
+              quote: row.quoteSymbol,
+            },
+            response: {
+              data: {
+                result: row.price,
+              },
               result: row.price,
-            },
-            result: row.price,
-            timestamps: {
-              providerDataStreamEstablishedUnixMs: providerDataStreamEstablishedTime,
-              providerDataReceivedUnixMs: Date.now(),
-              providerIndicatedTimeUnixMs: row.processTimestamp * 1000,
+              timestamps: {
+                providerDataStreamEstablishedUnixMs: providerDataStreamEstablishedTime,
+                providerDataReceivedUnixMs: Date.now(),
+                providerIndicatedTimeUnixMs: row.processTimestamp * 1000,
+              },
             },
           },
-        },
-      ])
-    })
+        ])
+      }),
+    )
   }
 
   async emitAndUpdateConfirmedSubscriptions(
@@ -112,8 +139,9 @@ export class SocketIOTransport extends StreamingTransport<SocketIOTransportTypes
     // conditions between concurrent subscription updates.
     // So we need to timeout to avoid blocking all progress or keeping a race
     // condition if the background execute loop times out and continues.
+    let timeoutId: NodeJS.Timeout | undefined
     const timeoutPromise = new Promise<SubscribeResponse>((_, reject) => {
-      setTimeout(() => {
+      timeoutId = setTimeout(() => {
         reject(new TimeoutError('Timed out waiting for subscription confirmation'))
       }, context.adapterSettings.API_TIMEOUT)
     })
@@ -149,6 +177,10 @@ export class SocketIOTransport extends StreamingTransport<SocketIOTransportTypes
         logger.error({ msg: error.message, subscriptions })
       }
       throw error
+    } finally {
+      if (timeoutId) {
+        clearTimeout(timeoutId)
+      }
     }
   }
 
@@ -212,36 +244,78 @@ export class SocketIOTransport extends StreamingTransport<SocketIOTransportTypes
     subscriptions: SubscriptionDeltas<TypeFromDefinition<SocketIOTransportTypes['Parameters']>>,
   ): Promise<void> {
     let providerDataStreamEstablishedTime: number
+    const unresponsiveTtl = context.adapterSettings.WS_SUBSCRIPTION_UNRESPONSIVE_TTL ?? 120_000
+
+    if (this.socket && this.socket.connected === false) {
+      const disconnectedFor = this.disconnectedAt ? Date.now() - this.disconnectedAt : 0
+      // Socket.IO does not auto-reconnect after a server-side disconnect. If the socket has
+      // given up (or has been disconnected for longer than the liveness TTL), replace it.
+      if (this.socket.active === false || disconnectedFor > unresponsiveTtl) {
+        logger.warn({
+          msg: 'Socket remained disconnected; replacing connection',
+          disconnectedFor,
+          active: this.socket.active,
+        })
+        this.resetSocket()
+      }
+    } else if (
+      this.socket?.connected === true &&
+      this.lastMessageReceivedAt > 0 &&
+      Date.now() - this.lastMessageReceivedAt > unresponsiveTtl
+    ) {
+      logger.warn({
+        msg: 'Socket stopped delivering data; reconnecting',
+        silentForMs: Date.now() - this.lastMessageReceivedAt,
+      })
+      this.resetSocket()
+    }
 
     if (this.socket === undefined) {
       logger.info('Establish connection')
       this.socket = this.establishWsConnection(config.settings)
       providerDataStreamEstablishedTime = Date.now()
+      this.lastMessageReceivedAt = providerDataStreamEstablishedTime
+      this.disconnectedAt = undefined
 
       this.socket.on('connect', () => {
         logger.info({ msg: 'Connection open' })
         this.confirmedSubscriptions = new Set<string>()
+        this.disconnectedAt = undefined
+        this.lastMessageReceivedAt = Date.now()
       })
 
       this.socket.on('disconnect', (reason, details) => {
         logger.info({ msg: 'Connection closed', reason, details })
+        this.disconnectedAt = Date.now()
+        this.confirmedSubscriptions = undefined
+        // For a server-initiated disconnect Socket.IO sets active=false and will not reconnect.
+        if (reason === 'io server disconnect' || this.socket?.active === false) {
+          this.resetSocket()
+        }
       })
 
       this.socket.on('connect_error', (error) => {
-        if (this.socket?.active) {
-          logger.info('temporary failure, the socket will automatically try to reconnect')
-        } else {
+        if (this.socket?.active === false) {
           logger.error(error.message)
+          this.resetSocket()
+        } else {
+          logger.info('temporary failure, the socket will automatically try to reconnect')
         }
       })
 
       this.socket.on('initial_token_states', (data) => {
+        this.lastMessageReceivedAt = Date.now()
         logger.debug('received initial data:', data)
-        this.parseResponseData(providerDataStreamEstablishedTime, data)
+        void this.parseResponseData(providerDataStreamEstablishedTime, data).catch((error) =>
+          logger.error({ msg: 'Failed to process initial token states', error }),
+        )
       })
 
       this.socket.on('new_token_states', (data) => {
-        this.parseResponseData(providerDataStreamEstablishedTime, data)
+        this.lastMessageReceivedAt = Date.now()
+        void this.parseResponseData(providerDataStreamEstablishedTime, data).catch((error) =>
+          logger.error({ msg: 'Failed to process new token states', error }),
+        )
       })
     } else {
       // Await to avoid race conditions with future updates.

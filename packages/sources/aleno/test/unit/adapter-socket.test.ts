@@ -469,4 +469,19 @@ describe('SocketIOTransport', () => {
     expect(subscribeSpy).toBeCalledTimes(3)
     expect(unsubscribeSpy).toBeCalledTimes(1)
   })
+
+  it('should recreate the socket after a server-side disconnect', async () => {
+    const transport = new SocketIOTransport()
+
+    transport.streamHandler(context, emptySubscriptions)
+    await jest.advanceTimersByTimeAsync(BACKGROUND_EXECUTE_MS_SSE)
+    mockSocket.clientMock.emit('connect')
+    expect(socketIoClient.io).toBeCalledTimes(1)
+
+    // Socket.IO does not auto-reconnect after an io server disconnect.
+    mockSocket.clientMock.emit('disconnect', 'io server disconnect', {})
+
+    transport.streamHandler(context, emptySubscriptions)
+    expect(socketIoClient.io).toBeCalledTimes(2)
+  })
 })
