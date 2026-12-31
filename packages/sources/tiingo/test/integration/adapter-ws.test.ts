@@ -136,8 +136,9 @@ describe('websocket', () => {
 
       expect(lwbaTransport.transport.subscriptionSet.getAll()).toHaveLength(1)
     })
-    it('should return error (invariant violation)', async () => {
-      // fast forward to next message (which contains an invariant violation)
+    it('should keep the last good value on an invariant violation', async () => {
+      // Fast forward to the next message, which has a null bid. The write-path validator
+      // rejects it and the cache keeps the previous good quote.
       testAdapter.clock.tick(5000)
       const response = await testAdapter.request(spreadData)
       expect(response.json()).toMatchSnapshot()
