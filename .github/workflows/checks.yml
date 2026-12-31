@@ -286,7 +286,7 @@ jobs:
           # check if changed code is part of any v3 EA
           for changedFile in $changed_packages; do
             for package in "${v3_packages[@]}"; do
-              if [[ "$changedFile" == "$package"* ]]; then
+              if [[ "$changedFile" == "$package" || "$changedFile" == "$package/"* ]]; then
                 # found change in v3 EA, comparing versions
                 local_version=$(jq -r ".dependencies[\"$dependency\"]" "$package/package.json")
                 if [ "$local_version" != "$latest_version" ] && ! grep -q "^$package$" <<< "${outdated_packages[@]}"; then
