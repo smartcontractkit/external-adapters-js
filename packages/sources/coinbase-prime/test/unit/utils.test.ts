@@ -1,4 +1,4 @@
-import { getApiKeys } from '../../src/transport/utils'
+import { buildSignedRequest, getApiKeys, serializeParams, sign } from '../../src/transport/utils'
 import { config } from '../../src/config'
 import { AdapterInputError } from '@chainlink/external-adapter-framework/validation/error'
 
@@ -48,5 +48,33 @@ describe('execute', () => {
       }
       expect(call).toThrow(AdapterInputError)
     })
+  })
+})
+
+describe('buildSignedRequest', () => {
+  const params = { symbols: ['BTC', 'ETH'], cursor: 'next cursor', limit: 2 }
+
+  it('serializes arrays and scalars deterministically', () => {
+    expect(serializeParams(params)).toBe(
+      'symbols%5B%5D=BTC&symbols%5B%5D=ETH&cursor=next%20cursor&limit=2',
+    )
+  })
+
+  it('includes the query string in the signed path', () => {
+    jest.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000)
+    const signed = buildSignedRequest(
+      'GET',
+      '/v1/portfolios/p/wallets',
+      params,
+      'signing-key',
+      'access-key',
+      'passphrase',
+    )
+    const expectedPath = `/v1/portfolios/p/wallets?${serializeParams(params)}`
+    expect(signed.url).toBe(expectedPath)
+    expect(signed.headers['X-CB-ACCESS-SIGNATURE']).toBe(
+      sign(`1700000000GET${expectedPath}`, 'signing-key'),
+    )
+    jest.restoreAllMocks()
   })
 })

@@ -89,8 +89,19 @@ class ReserveTransport extends SubscriptionTransport<HttpTransportTypes> {
     const { fundId } = params
     const providerDataRequestedUnixMs = Date.now()
 
-    const token = await this.authManager.getBearerToken()
-    const { data: reserveResponse, timestamp } = await this.getReserve(fundId, token)
+    let token = await this.authManager.getBearerToken()
+    let reserveResult: ApiResponseSchema
+    try {
+      reserveResult = await this.getReserve(fundId, token)
+    } catch (error) {
+      if ((error as AdapterError)?.providerStatusCode !== 401) {
+        throw error
+      }
+      this.authManager.invalidateToken(token)
+      token = await this.authManager.getBearerToken()
+      reserveResult = await this.getReserve(fundId, token)
+    }
+    const { data: reserveResponse, timestamp } = reserveResult
 
     if (!reserveResponse) {
       throw new AdapterError({

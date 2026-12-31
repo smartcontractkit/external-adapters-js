@@ -81,7 +81,8 @@ export class CantonClient {
       data: requestData,
     }
 
-    const response = await this.requester.request<{ result: Contract[] }>(baseURL, requestConfig)
+    const requestKey = `${baseURL}:${JSON.stringify(requestData)}`
+    const response = await this.requester.request<{ result: Contract[] }>(requestKey, requestConfig)
 
     if (response.response?.status !== 200) {
       throw new Error(`Failed to query contracts: ${response.response?.statusText}`)
@@ -115,7 +116,8 @@ export class CantonClient {
       data: payload,
     }
 
-    const response = await this.requester.request<ExerciseResponse>(baseURL, requestConfig)
+    const requestKey = `${baseURL}:${JSON.stringify(payload)}`
+    const response = await this.requester.request<ExerciseResponse>(requestKey, requestConfig)
 
     if (response.response?.status !== 200) {
       throw new Error(`Failed to exercise choice: ${response.response?.statusText}`)

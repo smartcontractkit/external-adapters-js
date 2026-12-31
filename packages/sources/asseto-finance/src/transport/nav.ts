@@ -90,8 +90,18 @@ class NavTransport extends SubscriptionTransport<HttpTransportTypes> {
     const { fundId } = params
     const providerDataRequestedUnixMs = Date.now()
 
-    const token = await this.authManager.getBearerToken()
-    const navResponses = await this.getNav(fundId, token)
+    let token = await this.authManager.getBearerToken()
+    let navResponses: ApiResponseSchema
+    try {
+      navResponses = await this.getNav(fundId, token)
+    } catch (error) {
+      if ((error as AdapterError)?.providerStatusCode !== 401) {
+        throw error
+      }
+      this.authManager.invalidateToken(token)
+      token = await this.authManager.getBearerToken()
+      navResponses = await this.getNav(fundId, token)
+    }
     const navList = navResponses.data?.list as NavResponseSchema[]
     if (!navList || navList.length === 0) {
       throw new AdapterError({

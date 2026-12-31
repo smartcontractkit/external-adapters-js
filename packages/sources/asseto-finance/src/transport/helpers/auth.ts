@@ -39,6 +39,12 @@ export class AuthManager {
     return this.instance
   }
 
+  invalidateToken(token?: string): void {
+    if (!token || this.latestToken?.token === token) {
+      this.latestToken = undefined
+    }
+  }
+
   async getBearerToken(): Promise<string> {
     const now = Date.now()
     const buffer = 2 * this.settings.BACKGROUND_EXECUTE_MS
