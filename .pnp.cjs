@@ -5855,7 +5855,7 @@ const RAW_RUNTIME_STATE =
       ["workspace:packages/sources/kaiko-state", {\
         "packageLocation": "./packages/sources/kaiko-state/",\
         "packageDependencies": [\
-          ["@chainlink/external-adapter-framework", "npm:2.16.1"],\
+          ["@chainlink/external-adapter-framework", "npm:2.20.1"],\
           ["@chainlink/kaiko-state-adapter", "workspace:packages/sources/kaiko-state"],\
           ["@grpc/grpc-js", "npm:1.13.5"],\
           ["@kaiko-data/sdk-node", "npm:1.27.2"],\
