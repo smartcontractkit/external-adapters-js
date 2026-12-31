@@ -52,6 +52,10 @@ export function createLwbaWsTransport<BaseEndpointTypes extends BaseTransportTyp
   extractData: (quote: Quote) => BaseEndpointTypes['Response']['Data'],
 ) {
   const cache = new InstrumentQuoteCache()
+  // Track which socket is current so a delayed close/open callback from a replaced
+  // socket cannot clear the new connection's cache or heartbeat.
+  let activeConnection: unknown
+  let subscribedOnConnection = false
   const transport = new ProtobufWsTransport<WsTransportTypes>({
     url: (context) => `${context.adapterSettings.WS_API_ENDPOINT}/stream?format=proto`,
     options: async (context) => ({
@@ -59,7 +63,9 @@ export function createLwbaWsTransport<BaseEndpointTypes extends BaseTransportTyp
       followRedirects: true,
     }),
     handlers: {
-      open: async (_connection, context) => {
+      open: async (connection, context) => {
+        activeConnection = connection
+        subscribedOnConnection = false
         logger.info('LWBA websocket connection established')
 
         // Start heartbeat to keep connection alive
@@ -72,10 +78,22 @@ export function createLwbaWsTransport<BaseEndpointTypes extends BaseTransportTyp
         logger.error({ errorEvent }, 'LWBA websocket error')
       },
       close: (closeEvent) => {
+        const closeTarget = (closeEvent as any)?.target
+        if (
+          (activeConnection && closeTarget && closeTarget !== activeConnection) ||
+          (!activeConnection && closeTarget)
+        ) {
+          logger.debug('Ignoring close event from a replaced websocket connection')
+          return
+        }
+
         const code = (closeEvent as any)?.code
         const reason = (closeEvent as any)?.reason
         const wasClean = (closeEvent as any)?.wasClean
         logger.info({ code, reason, wasClean }, 'LWBA websocket closed')
+
+        activeConnection = undefined
+        subscribedOnConnection = false
 
         // Stop heartbeat
         transport.stopCustomHeartbeat()
@@ -96,46 +114,57 @@ export function createLwbaWsTransport<BaseEndpointTypes extends BaseTransportTyp
         if (!sm) {
           return []
         }
+        const decodedMessages = decodeMarketDataMessages(sm)
+        if (!decodedMessages.length) {
+          return []
+        }
         transport.lastMessageReceivedAt = Date.now()
-        const decoded = decodeSingleMarketData(sm)
-        if (!decoded) {
-          return []
-        }
-        const { market, md } = decoded
-        const result = processMarketData(md, cache, market)
-        if (!result) {
-          return []
-        }
-        const { isin, providerTime } = result
 
-        const quote = cache.get(market, isin)
+        const results: {
+          params: { isin: string; market: Market }
+          response: {
+            result: null
+            data: WsTransportTypes['Response']['Data']
+            timestamps: { providerIndicatedTimeUnixMs: number }
+          }
+        }[] = []
 
-        if (quote == null) {
-          logger.error({ isin, market }, 'Quote missing from cache after processing frame')
-          return []
-        }
-        const responseData = extractData(quote)
-        if (!responseData) {
-          logger.debug({ quote, isin }, 'Failed to extract response data from quote')
-          return []
-        }
-        return [
-          {
+        for (const { market, md } of decodedMessages) {
+          const result = processMarketData(md, cache, market)
+          if (!result) {
+            continue
+          }
+          const { isin, providerTime } = result
+
+          const quote = cache.get(market, isin)
+
+          if (quote == null) {
+            logger.error({ isin, market }, 'Quote missing from cache after processing frame')
+            continue
+          }
+          const responseData = extractData(quote)
+          if (!responseData) {
+            logger.debug({ quote, isin }, 'Failed to extract response data from quote')
+            continue
+          }
+          results.push({
             params: { isin, market },
             response: {
               result: null,
               data: responseData as WsTransportTypes['Response']['Data'],
               timestamps: { providerIndicatedTimeUnixMs: providerTime },
             },
-          },
-        ]
+          })
+        }
+        return results
       },
     },
     builders: {
       subscribeMessage: (p: { market: string; isin: string }) => {
         const firstForMarket = !cache.hasMarket(p.market)
         cache.activate(p.market, p.isin)
-        if (firstForMarket) {
+        if (firstForMarket || !subscribedOnConnection) {
+          subscribedOnConnection = true
           const markets = cache.getMarkets()
           const req = create(RequestSchema, {
             event: 'subscribe',
@@ -144,7 +173,7 @@ export function createLwbaWsTransport<BaseEndpointTypes extends BaseTransportTyp
               stream: markets.map((m) => ({ stream: m })),
             }),
           })
-          logger.info({ markets }, 'Subscribing market streams (first activation for this market)')
+          logger.info({ markets }, 'Subscribing market streams')
           return toBinary(RequestSchema, req)
         }
         logger.debug(
@@ -339,28 +368,30 @@ function processMarketData(
   return null
 }
 
-function decodeSingleMarketData(sm: StreamMessage): { market: Market; md: MarketData } | undefined {
+function decodeMarketDataMessages(sm: StreamMessage): { market: Market; md: MarketData }[] {
   const msgs = sm.messages ?? []
-  if (msgs.length !== 1) {
-    logger.warn({ count: msgs.length }, 'Expected exactly one message in StreamMessage')
-    return
+  if (msgs.length === 0) {
+    logger.warn({ count: 0 }, 'StreamMessage had no messages')
+    return []
   }
   const subs = sm.subs ?? ''
-  let market
+  let market: Market
   if (isMarket(subs)) {
     market = subs
   } else {
     logger.error({ subs }, 'Unsupported market/stream identifier in StreamMessage.subs')
-    return
+    return []
   }
-  const anyMsg = msgs[0]
-  try {
-    const md = fromBinary(MarketDataSchema, anyMsg.value)
-    return { market, md }
-  } catch (err) {
-    logger.error({ err }, 'Failed to decode MarketData from StreamMessage')
-    return
+  const decoded: { market: Market; md: MarketData }[] = []
+  for (const anyMsg of msgs) {
+    try {
+      const md = fromBinary(MarketDataSchema, anyMsg.value)
+      decoded.push({ market, md })
+    } catch (err) {
+      logger.error({ err }, 'Failed to decode MarketData from StreamMessage')
+    }
   }
+  return decoded
 }
 
 function isMarket(x: string): x is Market {

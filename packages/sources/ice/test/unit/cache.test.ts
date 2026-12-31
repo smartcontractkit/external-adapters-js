@@ -127,6 +127,34 @@ describe('A LocalPriceCache', () => {
     })
   })
 
+  it('must reject non-finite and out-of-order updates', () => {
+    const localCache = new LocalPriceCache()
+    const prime = localCache.coalesceAndGet({
+      instrument: 'EURUSD',
+      data: { bid: 1.1, mid: 1.2, ask: 1.3, ts: 100, timezone: 'GMT' },
+    })
+
+    expect(
+      localCache.coalesceAndGet({
+        instrument: 'EURUSD',
+        data: { ask: Number.NaN, ts: 101 },
+      }),
+    ).toStrictEqual(prime)
+    expect(
+      localCache.coalesceAndGet({
+        instrument: 'EURUSD',
+        data: { ask: 1.4, ts: 99 },
+      }),
+    ).toStrictEqual(prime)
+
+    const updated = localCache.coalesceAndGet({
+      instrument: 'EURUSD',
+      data: { ask: 1.4, ts: 100 },
+    })
+    expect(updated.ask).toBe(1.4)
+    expect(updated.version).toBe(2)
+  })
+
   it('must coalesce all the updates correctly', () => {
     for (const update of rawUpdates) {
       const ppu: PartialPriceUpdate | null = Utils.mkPartialPriceUpdate(update)

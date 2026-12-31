@@ -85,12 +85,16 @@ describe('getNavPrice', () => {
 
     const result = await getNavPrice(1, '09:08:00', '12:00:00')
 
-    expect(mockNavExecute).toHaveBeenCalledWith({
-      fundId: 1,
-      reportValue: 'net_asset_value',
-      startTime: '09:08:00',
-      endTime: '12:00:00',
-    })
+    expect(mockNavExecute).toHaveBeenCalledWith(
+      {
+        fundId: 1,
+        reportValue: 'net_asset_value',
+        startTime: '09:08:00',
+        endTime: '12:00:00',
+      },
+      0,
+      false,
+    )
     expect(result).toBe(10.5)
   })
 

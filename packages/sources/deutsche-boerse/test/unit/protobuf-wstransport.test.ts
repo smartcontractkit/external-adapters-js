@@ -41,15 +41,19 @@ describe('ProtobufWsTransport helpers', () => {
 describe('ProtobufWsTransport heartbeat + establishWsConnection', () => {
   let transport: ProtobufWsTransport<Dummy>
   let mockWsConnection: any
+  let wsListeners: Record<string, (data?: any) => void>
 
   beforeEach(() => {
     jest.useFakeTimers()
     transport = new ProtobufWsTransport<Dummy>({} as any)
+    wsListeners = {}
 
     // Mock WebSocket connection
     mockWsConnection = {
       ping: jest.fn(),
-      on: jest.fn(),
+      on: jest.fn((event: string, cb: (data?: any) => void) => {
+        wsListeners[event] = cb
+      }),
       readyState: WebSocket.OPEN,
       addEventListener: jest.fn(),
     }
@@ -92,15 +96,29 @@ describe('ProtobufWsTransport heartbeat + establishWsConnection', () => {
     expect(mockWsConnection.ping).toHaveBeenCalledTimes(2)
   })
 
-  test('startCustomHeartbeat updates lastMessageReceivedAt when sending ping', () => {
+  test('startCustomHeartbeat does not mark connection alive merely by sending ping', () => {
     const intervalMs = 30000
     const cacheMaxAge = 60000
-    const initialTime = Date.now()
+    ;(transport as any).lastMessageReceivedAt = 123
 
     transport.startCustomHeartbeat(intervalMs, cacheMaxAge)
     jest.advanceTimersByTime(intervalMs)
 
-    expect((transport as any).lastMessageReceivedAt).toBeGreaterThanOrEqual(initialTime)
+    expect(mockWsConnection.ping).toHaveBeenCalledTimes(1)
+    expect((transport as any).lastMessageReceivedAt).toBe(123)
+  })
+
+  test('pong activity updates lastMessageReceivedAt', async () => {
+    const spy = jest
+      .spyOn(WebSocketTransport.prototype as any, 'establishWsConnection')
+      .mockResolvedValue(mockWsConnection)
+
+    ;(transport as any).lastMessageReceivedAt = 0
+    await transport.establishWsConnection({ adapterSettings: {} } as any, 'ws://example', {})
+    wsListeners.pong?.()
+
+    expect(spy).toHaveBeenCalled()
+    expect((transport as any).lastMessageReceivedAt).toBeGreaterThan(0)
   })
 
   // ping/pong handlers are now attached in establishWsConnection
@@ -114,6 +132,14 @@ describe('ProtobufWsTransport heartbeat + establishWsConnection', () => {
     expect(spy).toHaveBeenCalled()
     expect(mockWsConnection.on).toHaveBeenCalledWith('ping', expect.any(Function))
     expect(mockWsConnection.on).toHaveBeenCalledWith('pong', expect.any(Function))
+  })
+
+  test('starting a second custom heartbeat replaces the first interval', () => {
+    transport.startCustomHeartbeat(30000, 60000)
+    transport.startCustomHeartbeat(30000, 60000)
+
+    jest.advanceTimersByTime(30000)
+    expect(mockWsConnection.ping).toHaveBeenCalledTimes(1)
   })
 
   test('stopCustomHeartbeat clears the interval', () => {

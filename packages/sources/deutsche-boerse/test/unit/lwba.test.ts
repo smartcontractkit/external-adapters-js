@@ -151,6 +151,60 @@ describe('LWBA websocket transport base functionality', () => {
     expect(res).toEqual([])
   })
 
+  test('processes all messages in a multi-message StreamMessage', () => {
+    const t = createLwbaWsTransport(mockExtractData) as any
+    t.config.builders.subscribeMessage({ market: MARKET, isin: ISIN })
+    const buf = makeStreamBufferTwoMsgs(
+      {
+        Instrmt: { Sym: ISIN },
+        Dat: create(DataSchema, { Px: dec(BigInt(100), -2), Tm: BigInt(1) } as any),
+      } as any,
+      {
+        Instrmt: { Sym: ISIN },
+        Dat: create(DataSchema, { Px: dec(BigInt(200), -2), Tm: BigInt(2) } as any),
+      } as any,
+    )
+    const out = t.config.handlers.message(buf)
+    expect(out).toHaveLength(2)
+    expect(out[0].response.data.latestPrice).toBe(1)
+    expect(out[1].response.data.latestPrice).toBe(2)
+  })
+
+  test('stale close from a replaced connection cannot clear cache or stop new heartbeat', async () => {
+    jest.useFakeTimers()
+    const t = createLwbaWsTransport(mockExtractData) as any
+    const startHeartbeat = jest.spyOn(t, 'startCustomHeartbeat').mockImplementation(() => undefined)
+    const stopHeartbeat = jest.spyOn(t, 'stopCustomHeartbeat').mockImplementation(() => undefined)
+    const context = {
+      adapterSettings: { HEARTBEAT_INTERVAL_MS: 1000, CACHE_MAX_AGE: 60000 },
+    }
+    const conn1 = { id: 'conn1' }
+    const conn2 = { id: 'conn2' }
+
+    await t.config.handlers.open(conn1, context)
+    expect(t.config.builders.subscribeMessage({ market: MARKET, isin: ISIN })).toBeInstanceOf(
+      Uint8Array,
+    )
+
+    await t.config.handlers.open(conn2, context)
+    // Even though the cache still has the market, the new socket must subscribe.
+    expect(t.config.builders.subscribeMessage({ market: MARKET, isin: ISIN })).toBeInstanceOf(
+      Uint8Array,
+    )
+    stopHeartbeat.mockClear()
+
+    t.config.handlers.close({ code: 1006, target: conn1 })
+    expect(stopHeartbeat).not.toHaveBeenCalled()
+    // Cache is still populated and the new socket is still considered subscribed.
+    expect(t.config.builders.subscribeMessage({ market: MARKET, isin: OTHER })).toBeUndefined()
+
+    t.config.handlers.close({ code: 1006, target: conn2 })
+    expect(stopHeartbeat).toHaveBeenCalledTimes(1)
+
+    startHeartbeat.mockRestore()
+    stopHeartbeat.mockRestore()
+    jest.useRealTimers()
+  })
   test('ignores multi-message StreamMessage', () => {
     const t = createLwbaWsTransport(mockExtractData) as any
     t.config.builders.subscribeMessage({ market: MARKET, isin: ISIN })

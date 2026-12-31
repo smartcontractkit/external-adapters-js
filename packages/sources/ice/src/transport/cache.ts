@@ -4,6 +4,12 @@ import { makeLogger } from '@chainlink/external-adapter-framework/util'
 
 const logger = makeLogger('ice: LocalPriceCache')
 
+const isValidPrice = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0
+
+const isValidTimestamp = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0
+
 export class LocalPriceCache {
   private underlying: Map<string, FullPriceUpdate> = new Map()
 
@@ -12,10 +18,10 @@ export class LocalPriceCache {
     logger.trace(`coalesceAndGet: ${JSON.stringify(got)} against ${JSON.stringify(update)}`)
     if (!got) {
       if (
-        !update.data.bid ||
-        !update.data.mid ||
-        !update.data.ask ||
-        !update.data.ts ||
+        !isValidPrice(update.data.bid) ||
+        !isValidPrice(update.data.mid) ||
+        !isValidPrice(update.data.ask) ||
+        !isValidTimestamp(update.data.ts) ||
         !update.data.timezone
       ) {
         throw new Error(
@@ -37,9 +43,25 @@ export class LocalPriceCache {
       this.underlying.set(update.instrument, prime)
       return prime
     } else {
+      const incoming = this.filterUndefined(update.data)
+      const invalidField = ['bid', 'mid', 'ask'].find(
+        (field) => field in incoming && !isValidPrice(incoming[field]),
+      )
+      const invalidTs = 'ts' in incoming && !isValidTimestamp(incoming.ts)
+      const staleTs =
+        update.data.ts !== undefined && got.ts !== undefined && update.data.ts < got.ts
+      if (invalidField || invalidTs || staleTs) {
+        logger.warn(
+          `Ignoring invalid/stale update for ${update.instrument}: ${JSON.stringify(
+            update.data,
+          )} (current ts=${got.ts})`,
+        )
+        return got
+      }
+
       const coalesced: FullPriceUpdate = {
         ...got,
-        ...this.filterUndefined(update.data),
+        ...incoming,
         ...{
           version: got.version + 1,
         },

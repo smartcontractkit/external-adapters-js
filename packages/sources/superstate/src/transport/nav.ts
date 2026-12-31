@@ -44,6 +44,8 @@ export class NavTransport implements Transport<BaseEndpointTypes> {
   settings!: BaseEndpointTypes['Settings']
   endpointName!: string
   fundsMap!: Map<string, RequestParams>
+  private fundsLastSeen = new Map<string, number>()
+  private retryTimers = new Map<string, NodeJS.Timeout>()
 
   async initialize(
     dependencies: TransportDependencies<BaseEndpointTypes>,
@@ -60,17 +62,51 @@ export class NavTransport implements Transport<BaseEndpointTypes> {
     this.runScheduler(settings.NAV_CRON_INTERVAL_MIN)
   }
 
+  private paramsKey(param: RequestParams): string {
+    return `${param.fundId}+${param.reportValue}+${param.startTime}+${param.endTime}`
+  }
+
+  private pruneFundsMap(now: number) {
+    const maxAgeMs = this.settings.CACHE_MAX_AGE ?? 24 * 60 * 60 * 1000
+    for (const [key, lastSeen] of this.fundsLastSeen.entries()) {
+      if (now - lastSeen > maxAgeMs) {
+        this.fundsMap.delete(key)
+        this.fundsLastSeen.delete(key)
+      }
+    }
+
+    const maxEntries = this.settings.CACHE_MAX_ITEMS ?? 10_000
+    while (this.fundsMap.size > maxEntries) {
+      let oldestKey: string | undefined
+      let oldestSeen = Infinity
+      for (const [key, lastSeen] of this.fundsLastSeen.entries()) {
+        if (lastSeen < oldestSeen) {
+          oldestSeen = lastSeen
+          oldestKey = key
+        }
+      }
+      if (!oldestKey) {
+        break
+      }
+      this.fundsMap.delete(oldestKey)
+      this.fundsLastSeen.delete(oldestKey)
+    }
+  }
+
   // registerRequest is invoked on every valid request to EA
   // Adds fundId in the request to a SET
   async registerRequest(req: AdapterRequest<typeof inputParameters.validated>) {
     const { fundId, reportValue, startTime, endTime } = req.requestContext.data
-    const mapKey = `${fundId}+${reportValue}+${startTime}+${endTime}`
+    const mapKey = this.paramsKey(req.requestContext.data)
+    const now = Date.now()
     if (!this.fundsMap.has(mapKey)) {
-      this.fundsMap.set(mapKey, req.requestContext.data)
       logger.info(
         `Added new fund id - ${fundId} - reportValue ${reportValue} - window ${startTime}-${endTime}`,
       )
     }
+    this.fundsMap.set(mapKey, req.requestContext.data)
+    this.fundsLastSeen.set(mapKey, now)
+    this.pruneFundsMap(now)
   }
 
   // foregroundExecute is executed when there is a new request/fundId that is not in the cache
@@ -83,6 +119,7 @@ export class NavTransport implements Transport<BaseEndpointTypes> {
   // Runs 'execute' function every day between startTime & endTime once per interval minutes (if fundIdsSet is not empty)
   runScheduler(interval: number) {
     schedule.scheduleJob(`*/${interval} * * * *`, () => {
+      this.pruneFundsMap(Date.now())
       this.fundsMap.forEach((param) => {
         const { fundId, reportValue, startTime, endTime } = param
         if (isInTimeRange(startTime, endTime, TZ)) {
@@ -102,7 +139,25 @@ export class NavTransport implements Transport<BaseEndpointTypes> {
   // Makes a request to DP and saves the response in the cache.
   // In case the DP returns stale data the function will be executed again several times
   // before finalizing and saving the last returned data to a cache.
-  async execute(param: RequestParams, retryCount = 0) {
+  private scheduleRetry(param: RequestParams, retryCount: number) {
+    const key = this.paramsKey(param)
+    if (this.retryTimers.has(key)) {
+      logger.debug(`Retry already scheduled for ${key}; not scheduling another`)
+      return
+    }
+    const timer = setTimeout(() => {
+      this.retryTimers.delete(key)
+      void this.execute(param, retryCount + 1, true).catch((err) => {
+        logger.error(
+          `Retry execution failed for ${key}: ${err instanceof Error ? err.message : String(err)}`,
+        )
+      })
+    }, this.settings.RETRY_INTERVAL_MS)
+    timer.unref?.()
+    this.retryTimers.set(key, timer)
+  }
+
+  async execute(param: RequestParams, retryCount = 0, allowRetry = true) {
     const providerDataRequestedUnixMs = Date.now()
     const apiResponse = await this.makeRequest(param.fundId)
     const providerDataReceivedUnixMs = Date.now()
@@ -144,8 +199,10 @@ export class NavTransport implements Transport<BaseEndpointTypes> {
               this.settings.RETRY_INTERVAL_MS
             } ms`,
           )
+          if (allowRetry) {
+            this.scheduleRetry(param, retryCount)
+          }
           retryCount++
-          setTimeout(() => this.execute(param, retryCount), this.settings.RETRY_INTERVAL_MS)
           // We don't `return` here and let the value be stored in cache on purpose.
           // This way the EA will respond with the latest value from DP (even though it's not the value that the EA expects),
           // while it tries to get a fresh update.

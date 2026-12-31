@@ -14,16 +14,18 @@ export class ProtobufWsTransport<
   private customHeartbeatInterval?: ReturnType<typeof setInterval>
 
   startCustomHeartbeat(intervalMs: number, cacheMaxAge: number): void {
-    this.stopHeartbeat() // Clear any existing interval
+    this.stopCustomHeartbeat() // Clear any existing interval
+    this.stopHeartbeat()
 
     this.customHeartbeatInterval = setInterval(() => {
       if (this.wsConnection && this.wsConnection.readyState === WebSocket.OPEN) {
         logger.debug('Sending WebSocket ping')
         this.wsConnection.ping()
-        // Update lastMessageReceivedAt when sending ping, since the server
-        // may not respond with pong frames during low-activity periods
-        this.lastMessageReceivedAt = Date.now()
-        this.updateTTL(cacheMaxAge)
+        // Liveness must come from received messages or pong frames, not from
+        // successfully calling ping(), otherwise half-open sockets never fail over.
+        void this.updateTTL(cacheMaxAge).catch((err) =>
+          logger.error({ err }, 'Failed to update response cache TTL'),
+        )
       }
     }, intervalMs)
   }
@@ -37,7 +39,7 @@ export class ProtobufWsTransport<
 
   private async updateTTL(ttl: number) {
     const params = await this.subscriptionSet.getAll()
-    this.responseCache.writeTTL(this.name, params, ttl)
+    await this.responseCache.writeTTL(this.name, params, ttl)
   }
 
   override async establishWsConnection(

@@ -31,6 +31,9 @@ describe('execute', () => {
 
     config.initialize()
     config.validate()
+    expect(config.settings.WS_SUBSCRIPTION_TTL).toBeGreaterThanOrEqual(
+      config.settings.CACHE_MAX_AGE,
+    )
 
     netDaniaDouble = NetDaniaDouble.getInstance(config.settings)
 

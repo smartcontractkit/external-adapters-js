@@ -59,6 +59,9 @@ export const config = new AdapterConfig(
     // This ensures cached prices persist during off-market hours while the connection remains healthy
     envDefaultOverrides: {
       CACHE_MAX_AGE: 300_000, // 5 minutes
+      // Keep subscriptions alive at least as long as cached prices so stale cache
+      // entries are not dropped before the provider heartbeat can refresh them.
+      WS_SUBSCRIPTION_TTL: 360_000, // 6 minutes
     },
   },
 )

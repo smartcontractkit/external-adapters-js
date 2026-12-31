@@ -46,12 +46,16 @@ export const getTransactions = async (
 }
 
 export const getNavPrice = async (fundId: number, startTime: string, endTime: string) => {
-  const report = await navTransport.execute({
-    fundId,
-    reportValue: NetAssetValue,
-    startTime,
-    endTime,
-  })
+  const report = await navTransport.execute(
+    {
+      fundId,
+      reportValue: NetAssetValue,
+      startTime,
+      endTime,
+    },
+    0,
+    false,
+  )
   if (!report || !report.result || report.result == 0) {
     throw new Error(`Unable to fetch nav for ${fundId}, received ${JSON.stringify(report)}`)
   } else {
