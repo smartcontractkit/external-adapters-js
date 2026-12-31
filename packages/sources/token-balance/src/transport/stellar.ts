@@ -123,7 +123,14 @@ export class StellarTransport extends SubscriptionTransport<BaseEndpointTypes> {
       requestConfig,
     )
 
-    return result.response.data.result.entries.map((entry, index) => {
+    const keyToAddress = new Map(addresses.map((a) => [this.getAddressKey(a.address), a.address]))
+
+    const entries = result.response.data?.result?.entries ?? []
+    return entries.map((entry) => {
+      const address = keyToAddress.get(entry.key)
+      if (!address) {
+        throw new Error(`Unexpected ledger entry key in response: ${entry.key}`)
+      }
       const entryXdrB64 = entry.xdr
       const data = xdr.LedgerEntryData.fromXDR(entryXdrB64, 'base64')
       if (data.type !== 'account') {
@@ -131,7 +138,7 @@ export class StellarTransport extends SubscriptionTransport<BaseEndpointTypes> {
       }
       const stroops = data.value.balance.toString()
       return {
-        address: addresses[index].address,
+        address,
         balance: stroops,
         decimals: RESULT_DECIMALS,
       }

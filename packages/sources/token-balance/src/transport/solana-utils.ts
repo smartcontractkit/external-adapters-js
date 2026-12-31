@@ -26,7 +26,7 @@ export const getToken = async (
         // specified.
         return a.network == undefined || a.network.toLowerCase() == 'solana'
       })
-      .filter((a) => a.token?.toLowerCase() == token)
+      .filter((a) => a.token?.toLowerCase() === token.toLowerCase())
       .flatMap((a) =>
         a.wallets.map((wallet) => ({
           token: new PublicKey(a.contractAddress),
