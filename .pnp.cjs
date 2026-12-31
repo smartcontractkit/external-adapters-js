@@ -22182,10 +22182,10 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["http-cache-semantics", [\
-      ["npm:4.1.1", {\
-        "packageLocation": "./.yarn/cache/http-cache-semantics-npm-4.1.1-1120131375-362d5ed66b.zip/node_modules/http-cache-semantics/",\
+      ["npm:4.3.0", {\
+        "packageLocation": "./.yarn/cache/http-cache-semantics-npm-4.3.0-ee45f76976-3f7b17565d.zip/node_modules/http-cache-semantics/",\
         "packageDependencies": [\
-          ["http-cache-semantics", "npm:4.1.1"]\
+          ["http-cache-semantics", "npm:4.3.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -24006,7 +24006,7 @@ const RAW_RUNTIME_STATE =
           ["@npmcli/agent", "npm:4.0.0"],\
           ["@npmcli/redact", "npm:4.0.0"],\
           ["cacache", "npm:20.0.3"],\
-          ["http-cache-semantics", "npm:4.1.1"],\
+          ["http-cache-semantics", "npm:4.3.0"],\
           ["make-fetch-happen", "npm:15.0.5"],\
           ["minipass", "npm:7.1.2"],\
           ["minipass-fetch", "npm:5.0.2"],\
